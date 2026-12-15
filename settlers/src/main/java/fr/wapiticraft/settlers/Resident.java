@@ -1,0 +1,455 @@
+package fr.wapiticraft.settlers;
+
+import fr.wapiticraft.settlers.domain.ResidentProfile;
+import fr.wapiticraft.settlers.domain.ResidentAge;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageType;
+import java.util.UUID;
+import java.util.LinkedHashSet;
+import java.util.EnumSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+public final class Resident extends PathfinderMob {
+    private static final EntityDataAccessor<Integer> LOOK=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> PROFILE_NAME=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> CHILD=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> FOOD=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> APPLAUDING=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> INTEREST=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private BlockPos villageAnchor;
+    private final ResidentInterest interest=new ResidentInterest();
+    private final ResidentMusicMemory musicMemory=new ResidentMusicMemory();
+    ResidentMusicMemory musicMemory(){return musicMemory;}
+    ResidentInterest interest(){return interest;}
+    public int foodPoints(){return entityData.get(FOOD);}
+    public int interestPoints(){return entityData.get(INTEREST);}
+    static final ResourceKey<DamageType> OLD_AGE=ResourceKey.create(Registries.DAMAGE_TYPE,
+        ResourceLocation.fromNamespaceAndPath(Settlers.ID,"old_age"));
+    private SettlerChildhood childhood;
+    private ResidentAge life;
+    private boolean movingOut,joiningCradle;
+    private ResidentProfile identity;
+    private final ResidentDialogue dialogue=new ResidentDialogue();
+    private final LinkedHashSet<UUID> listeners=new LinkedHashSet<>();
+
+    ResidentDialogue dialogue() { return dialogue; }
+
+    void pauseFor(UUID viewer) {
+        listeners.add(viewer);
+        getNavigation().stop();
+        setSpeed(0);
+    }
+
+    void resumeFor(UUID viewer) { listeners.remove(viewer); }
+
+    boolean isTalking() { return listener()!=null; }
+
+    SettlerChildhood childhood(){return childhood;}
+    boolean movingOut(){return movingOut;}
+    void arrivedAtNewHome(BlockPos home){movingOut=false;villageAnchor=home.immutable();}
+    void homeChanged(){movingOut=true;homeLife.invalidate();}
+    void beginCradleArrival(){joiningCradle=true;}
+    boolean joiningCradle(){return joiningCradle;}
+    void arrivedAtCradle(){joiningCradle=false;}
+    void adoptSurname(String family){
+        var old=profile();
+        applyProfile(new ResidentProfile(old.givenName(),family,old.gender(),old.sex(),old.orientation(),
+            old.genes(),old.personality(),old.interest(),old.look(),old.parentA(),old.parentB(),old.surnameParent()));
+    }
+
+    @Override public boolean isBaby(){return entityData!=null&&entityData.get(CHILD);}
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> accessor){
+        super.onSyncedDataUpdated(accessor);
+        if(CHILD.equals(accessor)) refreshDimensions();
+    }
+
+    private ResidentAge rollAge(int cradleDays,long ticks){
+        return new ResidentAge(cradleDays,7*cradleDays+getRandom().nextInt(2*cradleDays+1),ticks);
+    }
+
+    ResidentAge age(){
+        if(life==null){
+            int cradleDays=3+getRandom().nextInt(4);
+            int arrivalDays=cradleDays+getRandom().nextInt(cradleDays/2+1);
+            life=rollAge(cradleDays,(long)arrivalDays*ResidentAge.DAY);
+        }
+        return life;
+    }
+
+    // Also used by the operator's single-resident command. No calendar, hunger or NPC catch-up.
+    void advanceAge(long ticks){
+        if(!(level() instanceof ServerLevel level)||!isAlive())return;
+        age().advance(ticks);
+        applyAge(level);
+        if(isAlive())CivicBook.get(level).seen(level,this,false);
+    }
+
+    private void applyAge(ServerLevel level){
+        if(childhood!=null&&age().adult())ageUp(level);
+        if(age().oldAge())hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+            .getHolderOrThrow(OLD_AGE)),Float.MAX_VALUE);
+    }
+
+    void startChildhood(SettlerChildhood data){
+        life=rollAge(3+getRandom().nextInt(4),0);
+        childhood=data;villageAnchor=data.home().pos();movingOut=false;
+        entityData.set(CHILD,true);
+    }
+
+    void moveCradle(GlobalPos home) {
+        if(childhood!=null){childhood=new SettlerChildhood(home);villageAnchor=home.pos();}
+    }
+
+    private void ageUp(ServerLevel level){
+        var prior=childhood;
+        if(prior==null) return;
+        getNavigation().stop();
+        if(isSleeping()) stopSleeping();
+        SettlerFamilies.get(level).finish(level,this,prior.home());
+        childhood=null;joiningCradle=false;movingOut=true;villageAnchor=blockPosition();
+        entityData.set(CHILD,false);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,getX(),getY()+1.1,getZ(),7,.24,.27,.24,.025);
+    }
+
+    private Player listener() {
+        for (var id:listeners) {
+            var player=level().getPlayerByUUID(id);
+            if (player!=null && player.isAlive() && distanceToSqr(player)<=36.0) return player;
+        }
+        return null;
+    }
+
+    private final class ListenGoal extends Goal {
+        ListenGoal() { setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK)); }
+        @Override public boolean canUse() { return listener()!=null && !isSleeping() && !isInWaterOrBubble(); }
+        @Override public void start() { getNavigation().stop(); }
+        @Override public void tick() {
+            var speaker=listener();
+            if (speaker==null) return;
+            getNavigation().stop();
+            setSpeed(0);
+            getLookControl().setLookAt(speaker,28f,24f);
+        }
+    }
+    private long civicEpoch=-1;
+    private boolean registeredCivicThisLoad;
+    private boolean legacyCivicStampMissing;
+    private boolean firstInterestTick=true;
+    static void civicJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){
+        if(e.getLevel() instanceof ServerLevel && e.getEntity() instanceof Resident r
+                &&r.legacyCivicStampMissing&&!e.loadedFromDisk()){
+            r.civicEpoch=-1;r.legacyCivicStampMissing=false;
+        }
+    }
+    private final java.util.LinkedHashSet<java.util.UUID> mourned=new java.util.LinkedHashSet<>();
+    boolean mourned(java.util.UUID id){return mourned.contains(id);}
+    void rememberMourned(java.util.UUID id){
+        if(id==null)return;
+        mourned.add(id);while(mourned.size()>32)mourned.removeFirst();
+    }
+    void resumeAfterLoad(){
+        if(getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity
+                &&level().getBlockState(getVehicle().blockPosition()).getBlock() instanceof VenueSeat)stopRiding();
+    }
+    void adminRemove(ServerLevel level){
+        if(isSleeping())stopSleeping();
+        if(childhood!=null)SettlerFamilies.get(level).finish(level,this,childhood.home());
+        SettlerBeds.get(level).release(getUUID());
+        discard();
+    }
+    private final ResidentHome homeLife=new ResidentHome();
+    ResidentHome homeLife(){return homeLife;}
+    private final ResidentShopLife shopLife = new ResidentShopLife();
+    private final ResidentHunger hunger = new ResidentHunger();
+    private final ResidentHungerSpeech hungerSpeech = new ResidentHungerSpeech();
+    ResidentHunger hunger() { return hunger; }
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(LOOK,-1);
+        builder.define(CHILD,false);
+        builder.define(PROFILE_NAME,"");
+        builder.define(FOOD,20);
+        builder.define(INTEREST,75);
+        builder.define(APPLAUDING,false);
+    }
+
+    public BlockPos venueChair() {
+        var vehicle=getVehicle();
+        if (!(vehicle instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity)) return null;
+        var pos=vehicle.blockPosition();
+        return level().getBlockState(pos).getBlock() instanceof VenueSeat ? pos : null;
+    }
+    public boolean isApplauding(){return entityData.get(APPLAUDING);}
+    void applauding(boolean value){entityData.set(APPLAUDING,value);}
+
+    public int lookCode() { return entityData.get(LOOK); }
+
+    @Override public Component getName() {
+        var name=entityData.get(PROFILE_NAME);
+        return hasCustomName() || name.isEmpty() ? super.getName() : Component.literal(name);
+    }
+
+    ResidentProfile profile() {
+        if(identity==null) applyProfile(ResidentProfile.founder(getUUID()));
+        return identity;
+    }
+
+    private void applyProfile(ResidentProfile profile) {
+        identity=profile;
+        if (!level().isClientSide) {
+            entityData.set(LOOK,profile.look().packed());
+            entityData.set(PROFILE_NAME,profile.fullName());
+        }
+    }
+
+    /** The future birth system calls this after giving the newborn its own UUID. */
+    void inheritFrom(Resident first,ResidentProfile.ParentRole firstRole,Resident second,ResidentProfile.ParentRole secondRole,UUID surnameParent) {
+        var a=new ResidentProfile.Parent(first.getUUID(),first.profile(),firstRole);
+        var b=new ResidentProfile.Parent(second.getUUID(),second.profile(),secondRole);
+        applyProfile(ResidentProfile.child(getUUID(),a,b,surnameParent));
+    }
+
+    ResidentShopLife shopLife() { return shopLife; }
+    public Resident(EntityType<? extends Resident> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+        setCanPickUpLoot(false);
+        if (getNavigation() instanceof GroundPathNavigation ground) {
+            ground.setCanOpenDoors(true);
+            ground.setCanPassDoors(true);
+        }
+    }
+
+    @Override protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new SettlerTravel.Navigation(this, level);
+    }
+
+    static AttributeSupplier.Builder residentAttributes() {
+        return createMobAttributes().add(Attributes.FOLLOW_RANGE, 40.0D).add(Attributes.MOVEMENT_SPEED, 0.25D).add(Attributes.ATTACK_DAMAGE,2.0D);
+    }
+
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(-1, new ListenGoal());
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(2, new SettlerDefenseGoal(this));
+        goalSelector.addGoal(3, new SettlerHomeGoal(this,true));
+        goalSelector.addGoal(4, new SettlerAdoptionGoal(this));
+        goalSelector.addGoal(4, new SettlerCradleGoal(this));
+        goalSelector.addGoal(4, new SettlerBedGoal(this));
+        goalSelector.addGoal(5, new SettlerReturnGoal(this));
+        goalSelector.addGoal(6, new SettlerHomeGoal(this,false));
+        goalSelector.addGoal(5, new SettlerOutingGoal(this,true));
+        goalSelector.addGoal(7, new SettlerOutingGoal(this,false));
+        goalSelector.addGoal(7, new SettlerCompanionGoal(this));
+        goalSelector.addGoal(8, new SettlerMourningGoal(this));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(9, new SettlerShopGoal(this));
+        goalSelector.addGoal(10, new SettlerMigrationGoal(this));
+        goalSelector.addGoal(11, new VillageStroll());
+    }
+
+    @Override public void tick() {
+        if (level() instanceof ServerLevel civicLevel) {
+            if(firstInterestTick){firstInterestTick=false;interest.recoverConcertReturn(civicLevel,this);resumeAfterLoad();}
+            var civic=CivicBook.get(civicLevel);
+            boolean newborn=civicEpoch<0;
+            if(newborn)civicEpoch=civic.epoch();
+            if(civicEpoch!=civic.epoch()){adminRemove(civicLevel);return;}
+            if(!registeredCivicThisLoad||newborn||(tickCount+getId())%100==0){
+                civic.seen(civicLevel,this,newborn&&isBaby());registeredCivicThisLoad=true;
+            }
+            if (villageAnchor==null) villageAnchor=blockPosition();
+            if (identity==null) profile(); // Old residents get a stable profile without changing house or inventory.
+        }
+        if (level() instanceof ServerLevel && !listeners.isEmpty() && listener()!=null && !isInWaterOrBubble()) {
+            // Drop the previous path's horizontal momentum immediately; gravity remains normal.
+            var motion=getDeltaMovement();
+            setDeltaMovement(0,motion.y,0);
+        }
+        super.tick();
+        if (level() instanceof ServerLevel level && isAlive()) {
+            age().advance(1);
+            if((childhood!=null&&age().adult())||age().oldAge()){
+                applyAge(level);
+                if(!isAlive())return;
+                CivicBook.get(level).seen(level,this,false);
+            }
+            // The vanilla damage source does not have the player's Peaceful/half-heart floor.
+            // Shopping has already ticked, so a meal on this tick can prevent the damage.
+            if(!isBaby())homeLife.emergencyFood(level,this);
+            if (hunger.tick()) hurt(level.damageSources().starve(), 1.0F);
+            if (!isAlive()) return;
+            interest.tick(this,level);
+            if(tickCount==1)musicMemory.useLegacyFavorite(this);
+            musicMemory.observe(this,level);
+            entityData.set(FOOD,hunger.points());
+            entityData.set(INTEREST,interest.score());
+            if ((tickCount + getId()) % 40 == 0) hungerSpeech.tick(this, level);
+            if (childhood==null) {
+                if ((tickCount+getId())%20==0) shopLife.observeLocation(this, level);
+                if (!interest.migrant() && (tickCount+getId())%40==0) SettlerCouples.get(level).observe(this,level);
+                if ((tickCount+getId())%100==0) SettlerFamilies.get(level).visitHome(this,level);
+            }
+            if(isSleeping()) {
+                if(childhood!=null) {
+                    var crib=childhood.home();
+                    if(!SettlerBedGoal.bedtime(level)||!crib.dimension().equals(level.dimension())
+                            ||!getSleepingPos().filter(crib.pos()::equals).isPresent()
+                            ||!SettlerCradle.belongs(level,crib.pos(),getUUID())) stopSleeping();
+                } else {
+                    var claim=SettlerBeds.get(level).claimOf(getUUID());
+                    if (hunger.urgent() || interest.showSoon(level) || SettlerFamilies.get(level).soloChildUrgent(level,this)|| !SettlerBedGoal.bedtime(level)||claim==null||!claim.dimension().equals(level.dimension())
+                            ||!getSleepingPos().filter(claim.pos()::equals).isPresent()) stopSleeping();
+                }
+            }
+        }
+    }
+
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (villageAnchor != null) tag.putLong("VillageAnchor", villageAnchor.asLong());
+        tag.put("ShopLife", shopLife.save(registryAccess()));
+        tag.put("HomeLife",homeLife.save(registryAccess()));
+        tag.putLong("CivicEpoch",civicEpoch);
+        var attended=new net.minecraft.nbt.ListTag();
+        for(var uid:mourned){var row=new CompoundTag();row.putUUID("ID",uid);attended.add(row);}
+        tag.put("Mourned",attended);
+        tag.put("SettlerHunger", hunger.save());
+        tag.put("SettlerInterest",interest.save());
+        var sightings=musicMemory.save();
+        if(!sightings.isEmpty()) tag.put("SettlerMusicMemory",sightings);
+        if(childhood!=null) tag.put("SettlerChildhood",childhood.save());
+        if(movingOut) tag.putBoolean("SettlerMovingOut",true);
+        if(joiningCradle)tag.putBoolean("SettlerJoiningCradle",true);
+        if (level() instanceof ServerLevel level) {
+            tag.put("ResidentProfile",ResidentProfileTags.save(profile()));
+            var lifespan=age();
+            var timeline=new CompoundTag();
+            timeline.putInt("CradleDays",lifespan.cradleDays());
+            timeline.putInt("LifespanDays",lifespan.lifespanDays());
+            timeline.putLong("Ticks",lifespan.ticks());
+            tag.put("SettlerAge",timeline);
+            // Read-only snapshots for inspection; the world registries remain authoritative.
+            var bonding=SettlerCouples.get(level).bond(getUUID());
+            if(bonding!=null) {
+                var bond=new CompoundTag();bond.putUUID("Partner",bonding.partner());
+                bond.putString("Name",bonding.name());bond.putBoolean("Bereaved",bonding.bereaved());
+                tag.put("SettlerBond",bond);
+            }
+            var claimed=SettlerBeds.get(level).claimOf(getUUID());
+            if(claimed!=null) {
+                var bed=new CompoundTag();bed.putLong("Head",claimed.pos().asLong());
+                bed.putString("Dimension",claimed.dimension().location().toString());tag.put("SettlerBedClaim",bed);
+            }
+        }
+    }
+
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        villageAnchor = tag.contains("VillageAnchor", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("VillageAnchor")) : null;
+        shopLife.load(tag.getCompound("ShopLife"), registryAccess());
+        homeLife.load(registryAccess(),tag.getCompound("HomeLife"));
+        legacyCivicStampMissing=!tag.contains("CivicEpoch",net.minecraft.nbt.Tag.TAG_LONG);
+        civicEpoch=legacyCivicStampMissing?0:tag.getLong("CivicEpoch");
+        mourned.clear();
+        for(var raw:tag.getList("Mourned",net.minecraft.nbt.Tag.TAG_COMPOUND)){
+            var row=(CompoundTag)raw;if(row.hasUUID("ID"))rememberMourned(row.getUUID("ID"));
+        }
+        hunger.load(tag.getCompound("SettlerHunger"));
+        interest.load(tag.getCompound("SettlerInterest"));
+        musicMemory.load(tag.getCompound("SettlerMusicMemory"));
+        var oldChild=tag.getCompound("SettlerChildhood");
+        childhood=SettlerChildhood.load(oldChild);
+        var timeline=tag.getCompound("SettlerAge");
+        if(timeline.contains("Ticks",Tag.TAG_LONG)&&timeline.contains("CradleDays",Tag.TAG_INT)
+                &&timeline.contains("LifespanDays",Tag.TAG_INT)){
+            life=new ResidentAge(timeline.getInt("CradleDays"),timeline.getInt("LifespanDays"),timeline.getLong("Ticks"));
+        }else if(childhood!=null){
+            int days=Math.clamp(oldChild.getInt("Days"),3,6);
+            life=rollAge(days,Math.clamp(oldChild.getLong("Elapsed"),0,(long)days*ResidentAge.DAY));
+        }else life=null;
+        entityData.set(CHILD,childhood!=null);
+        movingOut=childhood==null&&tag.getBoolean("SettlerMovingOut");
+        joiningCradle=childhood!=null&&tag.getBoolean("SettlerJoiningCradle");
+        if (!level().isClientSide && tag.contains("ResidentProfile",Tag.TAG_COMPOUND))
+            applyProfile(ResidentProfileTags.read(tag.getCompound("ResidentProfile"),getUUID()));
+        else identity=null;
+    }
+
+    /** A background activity only: doors, floating and returning to bed take priority. */
+    private final class VillageStroll extends RandomStrollGoal {
+        // Keep daily activity in ticking chunks even when nobody stands next to the village.
+        VillageStroll() { super(Resident.this, .75D, 100, false); }
+
+        @Override public boolean canUse() {
+            return !Resident.this.isSleeping() && !interest.migrant() && super.canUse();
+        }
+
+        @Override public boolean canContinueToUse() {
+            return !Resident.this.isSleeping() && !interest.migrant() && super.canContinueToUse();
+        }
+
+        @Override protected Vec3 getPosition() {
+            if (!(level() instanceof ServerLevel level) || villageAnchor == null) return null;
+            var bed = childhood==null ? SettlerBeds.get(level).claimOf(getUUID()) : null;
+            BlockPos home=childhood!=null ? childhood.home().pos() : bed!=null&&bed.dimension().equals(level.dimension()) ? bed.pos() : villageAnchor;
+            Vec3 center=Vec3.atBottomCenterOf(home);
+            int radius=childhood!=null ? 5 : movingOut ? 24 : 16;
+            double here = position().distanceToSqr(center);
+            for (int i = 0; i < 3; i++) {
+                Vec3 candidate = LandRandomPos.getPos(Resident.this, 8, 3);
+                if (candidate == null || !level.hasChunkAt(BlockPos.containing(candidate))) continue;
+                double there = candidate.distanceToSqr(center);
+                if (there <= radius*radius || there < here) return candidate;
+            }
+            return null;
+        }
+    }
+
+    // Two residents following opposite routes must not shove one another in an endless loop.
+    @Override protected void doPush(Entity other) {
+        if (!(other instanceof Resident)) super.doPush(other);
+    }
+
+    @Override public void die(DamageSource source) {
+        super.die(source);
+        if (!isAlive() && level() instanceof ServerLevel level) {
+            CivicBook.get(level).death(level,this,source);
+            if (isSleeping()) stopSleeping();
+            if(childhood!=null) SettlerFamilies.get(level).finish(level,this,childhood.home());
+            SettlerCouples.get(level).died(this,level);
+            SettlerBeds.get(level).release(getUUID());
+        }
+    }
+}

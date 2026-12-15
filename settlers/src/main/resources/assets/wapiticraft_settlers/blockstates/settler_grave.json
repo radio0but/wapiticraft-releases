@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "wapiticraft_settlers:block/settler_grave"
+    }
+  }
+}

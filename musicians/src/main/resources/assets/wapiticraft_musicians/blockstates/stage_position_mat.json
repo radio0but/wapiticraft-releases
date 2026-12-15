@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "singer=false": {
+      "model": "minecraft:block/blue_carpet"
+    },
+    "singer=true": {
+      "model": "minecraft:block/red_carpet"
+    }
+  }
+}

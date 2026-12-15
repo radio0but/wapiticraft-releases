@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wapiticraft_settlers:block/shop_marker"
+    },
+    "facing=east": {
+      "model": "wapiticraft_settlers:block/shop_marker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wapiticraft_settlers:block/shop_marker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wapiticraft_settlers:block/shop_marker",
+      "y": 270
+    }
+  }
+}

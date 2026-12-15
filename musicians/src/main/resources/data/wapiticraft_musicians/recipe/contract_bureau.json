@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["PPP", "LCL", "PPP"],
+  "key": {
+    "P": { "item": "minecraft:oak_planks" },
+    "L": { "item": "minecraft:paper" },
+    "C": { "item": "minecraft:cartography_table" }
+  },
+  "result": {
+    "id": "wapiticraft_musicians:contract_bureau",
+    "count": 1
+  }
+}

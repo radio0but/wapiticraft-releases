@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "wapiticraft_settlers:block/civic_panel"
+    }
+  }
+}

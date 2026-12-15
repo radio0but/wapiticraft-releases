@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,occupied=true": {
+      "model": "wapiticraft_settlers:block/settler_cradle"
+    },
+    "facing=north,occupied=false": {
+      "model": "wapiticraft_settlers:block/settler_cradle"
+    },
+    "facing=east,occupied=true": {
+      "model": "wapiticraft_settlers:block/settler_cradle",
+      "y": 90
+    },
+    "facing=east,occupied=false": {
+      "model": "wapiticraft_settlers:block/settler_cradle",
+      "y": 90
+    },
+    "facing=south,occupied=true": {
+      "model": "wapiticraft_settlers:block/settler_cradle",
+      "y": 180
+    },
+    "facing=south,occupied=false": {
+      "model": "wapiticraft_settlers:block/settler_cradle",
+      "y": 180
+    },
+    "facing=west,occupied=true": {
+      "model": "wapiticraft_settlers:block/settler_cradle",
+      "y": 270
+    },
+    "facing=west,occupied=false": {
+      "model": "wapiticraft_settlers:block/settler_cradle",
+      "y": 270
+    }
+  }
+}

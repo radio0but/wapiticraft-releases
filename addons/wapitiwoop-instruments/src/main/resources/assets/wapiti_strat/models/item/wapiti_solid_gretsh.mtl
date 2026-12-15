@@ -1,0 +1,3 @@
+newmtl SolidGretshSurface
+Kd 1.0 1.0 1.0
+map_Kd wapiti_strat:item/wapiti_solid_gretsh

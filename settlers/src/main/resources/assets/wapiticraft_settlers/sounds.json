@@ -1,0 +1,10 @@
+{
+  "audience.clap": {
+    "subtitle": "subtitles.wapiticraft_settlers.audience.clap",
+    "sounds": [
+      "wapiticraft_settlers:audience/clap_1",
+      "wapiticraft_settlers:audience/clap_2",
+      "wapiticraft_settlers:audience/clap_3"
+    ]
+  }
+}

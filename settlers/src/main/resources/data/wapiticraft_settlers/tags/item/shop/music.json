@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:note_block",
+    "minecraft:jukebox",
+    "minecraft:music_disc_13",
+    "minecraft:music_disc_cat",
+    "minecraft:music_disc_chirp",
+    "minecraft:music_disc_blocks",
+    "minecraft:music_disc_far",
+    "minecraft:music_disc_otherside",
+    "minecraft:music_disc_relic",
+    {
+      "id": "wapiticraft_tools:piano",
+      "required": false
+    },
+    {
+      "id": "wapiticraft_tools:electric_guitar",
+      "required": false
+    },
+    {
+      "id": "wapiticraft_tools:drumsticks",
+      "required": false
+    },
+    {
+      "id": "wapiticraft_tools:guitar_amplifier",
+      "required": false
+    }
+  ]
+}

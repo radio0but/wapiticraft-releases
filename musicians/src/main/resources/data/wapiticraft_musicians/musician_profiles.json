@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "dry_wit": {
+      "dialogue_set": "dry_wit",
+      "hunger_interval_ticks": 3600,
+      "skills": {
+        "guitar": 82,
+        "singing": 38,
+        "piano": 44,
+        "drums": 57
+      }
+    },
+    "dramatic_diva": {
+      "dialogue_set": "dramatic_diva",
+      "hunger_interval_ticks": 3000,
+      "skills": {
+        "guitar": 74,
+        "singing": 42,
+        "piano": 61,
+        "drums": 39
+      }
+    },
+    "chaotic_optimist": {
+      "dialogue_set": "chaotic_optimist",
+      "hunger_interval_ticks": 2400,
+      "skills": {
+        "guitar": 55,
+        "singing": 63,
+        "piano": 48,
+        "drums": 72
+      }
+    },
+    "sleepy_beat": {
+      "dialogue_set": "sleepy_beat",
+      "hunger_interval_ticks": 5400,
+      "skills": {
+        "guitar": 43,
+        "singing": 51,
+        "piano": 45,
+        "drums": 78
+      }
+    },
+    "snack_scholar": {
+      "dialogue_set": "snack_scholar",
+      "hunger_interval_ticks": 4800,
+      "skills": {
+        "guitar": 46,
+        "singing": 62,
+        "piano": 71,
+        "drums": 34
+      }
+    },
+    "roadie_roamer": {
+      "dialogue_set": "roadie_roamer",
+      "hunger_interval_ticks": 2100,
+      "skills": {
+        "guitar": 67,
+        "singing": 72,
+        "piano": 35,
+        "drums": 58
+      }
+    },
+    "diner_regular": {
+      "dialogue_set": "diner_regular",
+      "hunger_interval_ticks": 1800,
+      "skills": {
+        "guitar": 54,
+        "singing": 31,
+        "piano": 49,
+        "drums": 66
+      }
+    },
+    "quiet_composer": {
+      "dialogue_set": "quiet_composer",
+      "hunger_interval_ticks": 6000,
+      "skills": {
+        "guitar": 41,
+        "singing": 46,
+        "piano": 92,
+        "drums": 28
+      }
+    },
+    "garden_groover": {
+      "dialogue_set": "garden_groover",
+      "hunger_interval_ticks": 3600,
+      "skills": {
+        "guitar": 62,
+        "singing": 44,
+        "piano": 57,
+        "drums": 51
+      }
+    },
+    "campfire_chorder": {
+      "dialogue_set": "campfire_chorder",
+      "hunger_interval_ticks": 3000,
+      "skills": {
+        "guitar": 88,
+        "singing": 51,
+        "piano": 39,
+        "drums": 43
+      }
+    },
+    "metronome_mind": {
+      "dialogue_set": "metronome_mind",
+      "hunger_interval_ticks": 4200,
+      "skills": {
+        "guitar": 47,
+        "singing": 58,
+        "piano": 52,
+        "drums": 91
+      }
+    },
+    "bassline_bard": {
+      "dialogue_set": "bassline_bard",
+      "hunger_interval_ticks": 2100,
+      "skills": {
+        "guitar": 39,
+        "singing": 94,
+        "piano": 42,
+        "drums": 61
+      }
+    },
+    "keyboard_cloud": {
+      "dialogue_set": "keyboard_cloud",
+      "hunger_interval_ticks": 6000,
+      "skills": {
+        "guitar": 33,
+        "singing": 40,
+        "piano": 95,
+        "drums": 46
+      }
+    },
+    "backbeat_buddy": {
+      "dialogue_set": "backbeat_buddy",
+      "hunger_interval_ticks": 1800,
+      "skills": {
+        "guitar": 58,
+        "singing": 46,
+        "piano": 32,
+        "drums": 90
+      }
+    },
+    "thrift_shop_star": {
+      "dialogue_set": "thrift_shop_star",
+      "hunger_interval_ticks": 4200,
+      "skills": {
+        "guitar": 73,
+        "singing": 55,
+        "piano": 63,
+        "drums": 48
+      }
+    },
+    "early_bird": {
+      "dialogue_set": "early_bird",
+      "hunger_interval_ticks": 2400,
+      "skills": {
+        "guitar": 65,
+        "singing": 48,
+        "piano": 57,
+        "drums": 69
+      }
+    },
+    "midnight_melody": {
+      "dialogue_set": "midnight_melody",
+      "hunger_interval_ticks": 3000,
+      "skills": {
+        "guitar": 71,
+        "singing": 36,
+        "piano": 84,
+        "drums": 42
+      }
+    },
+    "gentle_jam": {
+      "dialogue_set": "gentle_jam",
+      "hunger_interval_ticks": 4800,
+      "skills": {
+        "guitar": 57,
+        "singing": 64,
+        "piano": 70,
+        "drums": 55
+      }
+    },
+    "festival_fan": {
+      "dialogue_set": "festival_fan",
+      "hunger_interval_ticks": 1800,
+      "skills": {
+        "guitar": 76,
+        "singing": 62,
+        "piano": 47,
+        "drums": 73
+      }
+    },
+    "pocket_practicer": {
+      "dialogue_set": "pocket_practicer",
+      "hunger_interval_ticks": 3600,
+      "skills": {
+        "guitar": 68,
+        "singing": 71,
+        "piano": 65,
+        "drums": 67
+      }
+    }
+  }
+}

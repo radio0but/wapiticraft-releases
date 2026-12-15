@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "wapiticraft_settlers:block/settler_fridge_upper_face",
+    "side": "wapiticraft_settlers:block/settler_fridge_upper_side",
+    "top": "wapiticraft_settlers:block/settler_fridge_upper_side"
+  }
+}

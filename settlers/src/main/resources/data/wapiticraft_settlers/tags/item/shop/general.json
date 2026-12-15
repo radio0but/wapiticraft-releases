@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:torch",
+    "minecraft:coal",
+    "minecraft:charcoal",
+    "minecraft:stick",
+    "minecraft:paper",
+    "minecraft:string",
+    "minecraft:leather",
+    "minecraft:bucket",
+    "minecraft:lead",
+    "minecraft:map",
+    "minecraft:compass",
+    "minecraft:shears",
+    {
+      "id": "create:shaft",
+      "required": false
+    }
+  ]
+}

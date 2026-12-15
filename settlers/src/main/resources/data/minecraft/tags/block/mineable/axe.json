@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "wapiticraft_settlers:shop_marker",
+    "wapiticraft_settlers:shop_display"
+  ]
+}

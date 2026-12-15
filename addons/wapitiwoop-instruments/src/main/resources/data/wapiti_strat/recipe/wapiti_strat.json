@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  S",
+    " WC",
+    "W W"
+  ],
+  "key": {
+    "S": { "item": "minecraft:stick" },
+    "W": { "tag": "minecraft:planks" },
+    "C": { "item": "wapiticraft_tools:instrument_string" }
+  },
+  "result": {
+    "id": "wapiti_strat:wapiti_strat",
+    "count": 1
+  }
+}

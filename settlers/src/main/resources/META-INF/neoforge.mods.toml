@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="AGPL-3.0-only (code); see NOTICE for assets"
+
+[[mods]]
+modId="wapiticraft_settlers"
+version="0.1.2"
+displayName="Wapiticraft Settlers"
+description="Autonomous residents, households, shops and concerts."
+
+[[dependencies.wapiticraft_settlers]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.wapiticraft_settlers]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.233,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.wapiticraft_settlers]]
+modId="wapiticraft_tools"
+type="required"
+versionRange="[0.2.34,)"
+ordering="AFTER"
+side="BOTH"

@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:flower_pot",
+    "minecraft:painting",
+    "minecraft:item_frame",
+    "minecraft:lantern",
+    "minecraft:candle",
+    "#minecraft:candles",
+    "#minecraft:flowers",
+    "minecraft:decorated_pot",
+    "minecraft:glow_item_frame",
+    "minecraft:sea_lantern"
+  ]
+}

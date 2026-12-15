@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "CSC",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:spruce_planks"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "S": {
+      "item": "minecraft:spruce_sign"
+    }
+  },
+  "result": {
+    "id": "wapiticraft_settlers:shop_marker",
+    "count": 1
+  }
+}

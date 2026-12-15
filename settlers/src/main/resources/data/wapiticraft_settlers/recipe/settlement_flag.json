@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["GWG", "GDG", " S "],
+  "key": {
+    "G": { "item": "minecraft:gold_block" },
+    "W": { "tag": "minecraft:wool" },
+    "D": { "item": "minecraft:diamond" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": { "id": "wapiticraft_settlers:settlement_flag", "count": 1 }
+}

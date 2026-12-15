@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,style=rustic": {
+      "model": "wapiticraft_settlers:block/shop_display"
+    },
+    "facing=east,style=rustic": {
+      "model": "wapiticraft_settlers:block/shop_display",
+      "y": 90
+    },
+    "facing=south,style=rustic": {
+      "model": "wapiticraft_settlers:block/shop_display",
+      "y": 180
+    },
+    "facing=west,style=rustic": {
+      "model": "wapiticraft_settlers:block/shop_display",
+      "y": 270
+    },
+    "facing=north,style=light_oak": {
+      "model": "wapiticraft_settlers:block/shop_display_light_oak"
+    },
+    "facing=east,style=light_oak": {
+      "model": "wapiticraft_settlers:block/shop_display_light_oak",
+      "y": 90
+    },
+    "facing=south,style=light_oak": {
+      "model": "wapiticraft_settlers:block/shop_display_light_oak",
+      "y": 180
+    },
+    "facing=west,style=light_oak": {
+      "model": "wapiticraft_settlers:block/shop_display_light_oak",
+      "y": 270
+    },
+    "facing=north,style=stone": {
+      "model": "wapiticraft_settlers:block/shop_display_stone"
+    },
+    "facing=east,style=stone": {
+      "model": "wapiticraft_settlers:block/shop_display_stone",
+      "y": 90
+    },
+    "facing=south,style=stone": {
+      "model": "wapiticraft_settlers:block/shop_display_stone",
+      "y": 180
+    },
+    "facing=west,style=stone": {
+      "model": "wapiticraft_settlers:block/shop_display_stone",
+      "y": 270
+    },
+    "facing=north,style=copper": {
+      "model": "wapiticraft_settlers:block/shop_display_copper"
+    },
+    "facing=east,style=copper": {
+      "model": "wapiticraft_settlers:block/shop_display_copper",
+      "y": 90
+    },
+    "facing=south,style=copper": {
+      "model": "wapiticraft_settlers:block/shop_display_copper",
+      "y": 180
+    },
+    "facing=west,style=copper": {
+      "model": "wapiticraft_settlers:block/shop_display_copper",
+      "y": 270
+    }
+  }
+}

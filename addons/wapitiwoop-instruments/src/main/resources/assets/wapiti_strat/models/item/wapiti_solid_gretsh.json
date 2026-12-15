@@ -1,0 +1,17 @@
+{
+  "loader": "neoforge:obj",
+  "model": "wapiti_strat:models/item/wapiti_solid_gretsh.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "flip_v": true,
+  "emissive_ambient": false,
+  "display": {
+    "gui": { "rotation": [2, 3, -43], "translation": [0.75, -0.25, 0], "scale": [1.25, 1.25, 1.25] },
+    "ground": { "rotation": [90, 0, 0], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9] },
+    "fixed": { "rotation": [2, 180, 0], "translation": [-1.4, 1.95, -1.45], "scale": [2.69, 2.69, 2.69] },
+    "thirdperson_righthand": { "rotation": [26, 182, -43], "translation": [-1.5, 0.25, -0.75], "scale": [1.75, 1.75, 1.75] },
+    "thirdperson_lefthand": { "rotation": [26, 182, -43], "translation": [-1.5, 0.25, -0.75], "scale": [1.75, 1.75, 1.75] },
+    "firstperson_righthand": { "rotation": [0, 180, 90], "translation": [0, 2, 0], "scale": [1.05, 1.05, 1.05] },
+    "firstperson_lefthand": { "rotation": [0, 180, 90], "translation": [0, 2, 0], "scale": [1.05, 1.05, 1.05] }
+  }
+}

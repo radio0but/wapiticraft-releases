@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:red_bed" },
+    { "item": "minecraft:note_block" }
+  ],
+  "result": {
+    "id": "wapiticraft_musicians:musician_bed",
+    "count": 1
+  }
+}

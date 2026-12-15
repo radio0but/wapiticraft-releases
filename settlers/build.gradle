@@ -1,0 +1,70 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+version = '0.1.2'
+group = 'fr.wapiticraft.settlers'
+base.archivesName = 'wapiticraft_settlers'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = rootProject.neo_version
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run/client')
+        }
+        server {
+            server()
+            gameDirectory = project.file('run/server')
+            programArguments.add('--nogui')
+        }
+    }
+    mods {
+        wapiticraft_settlers { sourceSet sourceSets.main }
+        wapiticraft_tools { sourceSet rootProject.sourceSets.main }
+        if (providers.gradleProperty('withMusicians').isPresent()) {
+            wapiticraft_musicians { sourceSet project(':musicians').sourceSets.main }
+        }
+    }
+}
+
+sourceSets {
+    campaignCheck {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+tasks.register('checkCampaign', JavaExec) {
+    dependsOn tasks.named('campaignCheckClasses')
+    classpath = sourceSets.campaignCheck.runtimeClasspath
+    mainClass = 'fr.wapiticraft.settlers.domain.CampaignCheck'
+    enableAssertions = true
+}
+tasks.named('check') { dependsOn tasks.named('checkCampaign') }
+
+tasks.register('checkResidentProfile', JavaExec) {
+    dependsOn tasks.named('campaignCheckClasses')
+    classpath = sourceSets.campaignCheck.runtimeClasspath
+    mainClass = 'fr.wapiticraft.settlers.domain.ProfileCheck'
+}
+tasks.named('check') { dependsOn tasks.named('checkResidentProfile') }
+
+tasks.register('checkChildhood', JavaExec) {
+    dependsOn tasks.named('campaignCheckClasses')
+    classpath = sourceSets.campaignCheck.runtimeClasspath
+    mainClass = 'fr.wapiticraft.settlers.domain.ChildhoodCheck'
+}
+tasks.named('check') { dependsOn tasks.named('checkChildhood') }
+
+repositories { maven { url = "https://maven.createmod.net" } }
+dependencies {
+    compileOnly("com.simibubi.create:create-${rootProject.minecraft_version}:6.0.10-280:slim") { transitive = false }
+    compileOnly("net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1") { transitive = false }
+}
+
+// Keep the managed launcher/server alias stable between Wapiticraft releases.
+tasks.named('jar') { archiveFileName = 'wapiticraft_settlers-0.1.0.jar' }
+
+// Package software license and module-specific asset credits.
+tasks.named("jar") { from(rootProject.file("LICENSE")); from("NOTICE.md") }

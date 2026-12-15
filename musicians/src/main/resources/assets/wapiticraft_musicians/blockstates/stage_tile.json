@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "wapiticraft_musicians:block/stage_tile"
+    }
+  }
+}

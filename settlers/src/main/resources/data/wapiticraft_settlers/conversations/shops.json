@@ -1,0 +1,223 @@
+{
+  "root": [
+    {
+      "to": "here",
+      "label": "here",
+      "when": "here"
+    },
+    {
+      "to": "visit",
+      "label": "visit",
+      "when": "has_visit"
+    },
+    {
+      "to": "partner",
+      "label": "partner",
+      "when": "has_partner"
+    },
+    {
+      "to": "tastes",
+      "label": "tastes",
+      "when": "always"
+    },
+    {
+      "to": "interest",
+      "label": "interest",
+      "when": "always"
+    }
+  ],
+  "here": [
+    {
+      "to": "visit",
+      "label": "visit",
+      "when": "has_visit"
+    },
+    {
+      "to": "tastes",
+      "label": "tastes",
+      "when": "always"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "visit": [
+    {
+      "to": "feeling",
+      "label": "liked",
+      "when": "took"
+    },
+    {
+      "to": "next",
+      "label": "try_elsewhere",
+      "when": "empty"
+    },
+    {
+      "to": "next",
+      "label": "problem",
+      "when": "unreachable"
+    },
+    {
+      "to": "next",
+      "label": "another_time",
+      "when": "entered"
+    },
+    {
+      "to": "tastes",
+      "label": "tastes",
+      "when": "always"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "feeling": [
+    {
+      "to": "next",
+      "label": "another_time",
+      "when": "has_visit"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "next": [
+    {
+      "to": "tastes",
+      "label": "tastes",
+      "when": "always"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "tastes": [
+    {
+      "to": "musician",
+      "label": "musician",
+      "when": "musician_seen"
+    },
+    {
+      "to": "other_taste",
+      "label": "other_taste",
+      "when": "always"
+    },
+    {
+      "to": "here",
+      "label": "here",
+      "when": "here"
+    },
+    {
+      "to": "visit",
+      "label": "visit",
+      "when": "has_visit"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "partner": [
+    {
+      "to": "visit",
+      "label": "visit",
+      "when": "has_visit"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "other_taste": [
+    {
+      "to": "food_request",
+      "label": "food_request",
+      "when": "always"
+    },
+    {
+      "to": "collection_request",
+      "label": "collection_request",
+      "when": "always"
+    },
+    {
+      "to": "visit",
+      "label": "visit",
+      "when": "has_visit"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "interest": [
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "musician": [
+    {
+      "to": "book_artist",
+      "label": "book_artist",
+      "when": "booking_available"
+    },
+    {
+      "to": "tastes",
+      "label": "tastes",
+      "when": "always"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "book_artist": [
+    {
+      "to": "musician",
+      "label": "musician",
+      "when": "musician_seen"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "food_request": [
+    {
+      "to": "other_taste",
+      "label": "other_taste",
+      "when": "always"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ],
+  "collection_request": [
+    {
+      "to": "other_taste",
+      "label": "other_taste",
+      "when": "always"
+    },
+    {
+      "to": "root",
+      "label": "back",
+      "when": "always"
+    }
+  ]
+}

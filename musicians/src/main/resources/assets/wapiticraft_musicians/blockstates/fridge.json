@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "wapiticraft_musicians:block/fridge"
+    },
+    "half=upper": {
+      "model": "wapiticraft_musicians:block/fridge_top"
+    }
+  }
+}

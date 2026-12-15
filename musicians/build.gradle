@@ -1,0 +1,73 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+version = '0.1.2'
+group = 'fr.wapiticraft.musicians'
+base.archivesName = 'wapiticraft_musicians'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = rootProject.neo_version
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run/client-fresh')
+        }
+        server {
+            server()
+            gameDirectory = project.file(providers.gradleProperty('musiciansTargetTestDir')
+                    .getOrElse('run/dev-server'))
+            programArgument '--nogui'
+            systemProperty 'neoforge.enableGameTest', 'true'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'wapiticraft_musicians'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            // Allow a fresh, isolated world for diagnostics without reusing a locked run directory.
+            gameDirectory = project.file(providers.gradleProperty('musiciansGameTestDir')
+                    .getOrElse('run/gametest'))
+            loggingConfigFile = project.file('config/gametest-log4j2.xml')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'wapiticraft_musicians'
+            systemProperty 'wapiticraft_musicians.disableSkinNetwork', 'true'
+        }
+    }
+    mods {
+        wapiticraft_musicians { sourceSet sourceSets.main }
+        wapiticraft_tools { sourceSet rootProject.sourceSets.main }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+}
+
+dependencies {
+    compileOnly("net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1") { transitive = false }
+    // Toolkit is provided as a separate mod; never embed its classes in our jar.
+    compileOnly project(':')
+    compileOnly("com.simibubi.create:create-${rootProject.minecraft_version}:6.0.10-280:slim") { transitive = false }
+}
+
+def generateMusiciansMetadata = tasks.register('generateMusiciansMetadata', ProcessResources) {
+    def properties = [neo_version: rootProject.neo_version,
+                      minecraft_version_range: rootProject.minecraft_version_range,
+                      loader_version_range: rootProject.loader_version_range,
+                      toolkit_version: rootProject.mod_version,
+                      musicians_version: project.version]
+    inputs.properties properties
+    expand properties
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateMusiciansMetadata
+neoForge.ideSyncTask generateMusiciansMetadata
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Keep the managed launcher/server alias stable between Wapiticraft releases.
+tasks.named('jar') { archiveFileName = 'wapiticraft_musicians-0.1.0.jar' }
+
+// Package software license and module-specific asset credits.
+tasks.named("jar") { from(rootProject.file("LICENSE")); from("NOTICE.md") }
