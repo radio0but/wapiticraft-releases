@@ -1,0 +1,6 @@
+{
+  "parent": "wapiticraft_tools:block/drum_crash_item",
+  "textures": {
+    "cymbal": "wapiticraft_tools:item/drum_cymbal"
+  }
+}

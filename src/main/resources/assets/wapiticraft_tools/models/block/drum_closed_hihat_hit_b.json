@@ -1,0 +1,107 @@
+{
+  "textures": {
+    "shell": "minecraft:block/spruce_planks",
+    "head": "minecraft:block/smooth_stone",
+    "metal": "minecraft:block/iron_block",
+    "cymbal": "minecraft:block/gold_block",
+    "particle": "minecraft:block/gold_block"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        0,
+        7
+      ],
+      "to": [
+        9,
+        10,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        10,
+        2
+      ],
+      "to": [
+        14,
+        11,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cymbal"
+        },
+        "south": {
+          "texture": "#cymbal"
+        },
+        "east": {
+          "texture": "#cymbal"
+        },
+        "west": {
+          "texture": "#cymbal"
+        },
+        "up": {
+          "texture": "#cymbal"
+        },
+        "down": {
+          "texture": "#cymbal"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        11,
+        2
+      ],
+      "to": [
+        14,
+        12,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cymbal"
+        },
+        "south": {
+          "texture": "#cymbal"
+        },
+        "east": {
+          "texture": "#cymbal"
+        },
+        "west": {
+          "texture": "#cymbal"
+        },
+        "up": {
+          "texture": "#cymbal"
+        },
+        "down": {
+          "texture": "#cymbal"
+        }
+      }
+    }
+  ]
+}

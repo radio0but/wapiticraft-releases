@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WGW",
+    "W P",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:planks"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "P": {
+      "item": "wapiticraft_tools:music_processor"
+    }
+  },
+  "result": {
+    "id": "wapiticraft_tools:piano_roll_terminal",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "wapiticraft_tools:block/drum_mid_tom_item",
+  "textures": {
+    "shell": "wapiticraft_tools:item/drum_shell",
+    "head": "wapiticraft_tools:item/drum_head_detail"
+  }
+}

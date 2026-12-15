@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WTW",
+    "WCN",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:planks"
+    },
+    "T": {
+      "item": "wapiticraft_tools:vacuum_tube"
+    },
+    "N": {
+      "item": "minecraft:note_block"
+    },
+    "C": {
+      "item": "wapiticraft_tools:circuit_board"
+    }
+  },
+  "result": {
+    "id": "wapiticraft_tools:guitar_amplifier",
+    "count": 1
+  }
+}

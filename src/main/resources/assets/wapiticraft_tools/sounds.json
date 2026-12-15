@@ -1,0 +1,12 @@
+{
+  "drum_kick": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/kick", "type": "file" }] },
+  "drum_snare": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/snare", "type": "file" }] },
+  "drum_clap": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/clap", "type": "file" }] },
+  "drum_closed_hihat": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/closed_hihat", "type": "file" }] },
+  "drum_open_hihat": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/open_hihat", "type": "file" }] },
+  "drum_floor_tom": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/floor_tom", "type": "file" }] },
+  "drum_mid_tom": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/mid_tom", "type": "file" }] },
+  "drum_high_tom": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/high_tom", "type": "file" }] },
+  "drum_crash": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/crash", "type": "file" }] },
+  "drum_ride": { "sounds": [{ "name": "wapiticraft_tools:drumkits/wapiticraft/ride", "type": "file" }] }
+}

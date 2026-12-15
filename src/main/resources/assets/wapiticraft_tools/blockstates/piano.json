@@ -1,0 +1,304 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "half": "lower",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_upper",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_upper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_upper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_upper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "north",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_arm_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "east",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_arm_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "south",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_arm_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "west",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_arm_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "north",
+        "right": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_arm_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "east",
+        "right": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_arm_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "south",
+        "right": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_arm_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "facing": "west",
+        "right": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_arm_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "north",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_side_left_upper",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "east",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_side_left_upper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "south",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_side_left_upper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "west",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_side_left_upper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "north",
+        "right": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_side_right_upper",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "east",
+        "right": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_side_right_upper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "south",
+        "right": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_side_right_upper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "west",
+        "right": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_side_right_upper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "north",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_frequency_slots",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "east",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_frequency_slots",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "south",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_frequency_slots",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "facing": "west",
+        "left": "false"
+      },
+      "apply": {
+        "model": "wapiticraft_tools:block/piano_frequency_slots",
+        "y": 270
+      }
+    }
+  ]
+}

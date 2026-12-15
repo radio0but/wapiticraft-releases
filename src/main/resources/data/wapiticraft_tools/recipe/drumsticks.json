@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S",
+    "TS"
+  ],
+  "key": {
+    "S": { "item": "minecraft:stick" },
+    "T": { "item": "minecraft:string" }
+  },
+  "result": {
+    "id": "wapiticraft_tools:drumsticks",
+    "count": 1
+  }
+}

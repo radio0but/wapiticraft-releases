@@ -1,0 +1,107 @@
+{
+  "textures": {
+    "base": "minecraft:block/polished_deepslate",
+    "stem": "minecraft:block/iron_block",
+    "head": "minecraft:block/gray_concrete",
+    "grille": "minecraft:block/light_gray_concrete",
+    "particle": "minecraft:block/polished_deepslate"
+  },
+  "elements": [
+    {
+      "from": [
+        7.25,
+        0.0,
+        7.25
+      ],
+      "to": [
+        8.75,
+        11.851851851851851,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stem"
+        },
+        "south": {
+          "texture": "#stem"
+        },
+        "east": {
+          "texture": "#stem"
+        },
+        "west": {
+          "texture": "#stem"
+        },
+        "up": {
+          "texture": "#stem"
+        },
+        "down": {
+          "texture": "#stem"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        11.851851851851851,
+        6
+      ],
+      "to": [
+        10,
+        16.0,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#head"
+        },
+        "south": {
+          "texture": "#head"
+        },
+        "east": {
+          "texture": "#head"
+        },
+        "west": {
+          "texture": "#head"
+        },
+        "up": {
+          "texture": "#head"
+        },
+        "down": {
+          "texture": "#head"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        12.444444444444443,
+        5.8
+      ],
+      "to": [
+        9,
+        15.407407407407407,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#grille"
+        },
+        "south": {
+          "texture": "#grille"
+        },
+        "east": {
+          "texture": "#grille"
+        },
+        "west": {
+          "texture": "#grille"
+        },
+        "up": {
+          "texture": "#grille"
+        },
+        "down": {
+          "texture": "#grille"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "textures": {
+    "body": "minecraft:block/dark_oak_planks",
+    "white": "minecraft:block/calcite",
+    "black": "minecraft:block/blackstone"
+  },
+  "elements": [
+    {
+      "from": [
+        15.99,
+        0,
+        5
+      ],
+      "to": [
+        16,
+        15,
+        16
+      ],
+      "faces": {
+        "east": {
+          "texture": "#body"
+        }
+      }
+    },
+    {
+      "from": [
+        15.99,
+        15,
+        4
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "east": {
+          "texture": "#body"
+        }
+      }
+    },
+    {
+      "from": [
+        15.99,
+        2,
+        4
+      ],
+      "to": [
+        16,
+        3,
+        5
+      ],
+      "faces": {
+        "east": {
+          "texture": "#body"
+        }
+      }
+    }
+  ]
+}

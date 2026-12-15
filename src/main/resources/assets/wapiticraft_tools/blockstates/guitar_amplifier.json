@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=north,powered=false,mode=standby": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_standby"
+    },
+    "facing=north,powered=false,mode=computer": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer"
+    },
+    "facing=north,powered=false,mode=microphone": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_microphone"
+    },
+    "facing=north,powered=false,mode=drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_drum"
+    },
+    "facing=north,powered=false,mode=computer_drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer_drum"
+    },
+    "facing=north,powered=false,mode=guitar": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_guitar"
+    },
+    "facing=north,powered=true,mode=standby": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_standby"
+    },
+    "facing=north,powered=true,mode=computer": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer"
+    },
+    "facing=north,powered=true,mode=microphone": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_microphone"
+    },
+    "facing=north,powered=true,mode=drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_drum"
+    },
+    "facing=north,powered=true,mode=computer_drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer_drum"
+    },
+    "facing=north,powered=true,mode=guitar": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_guitar"
+    },
+    "facing=east,powered=false,mode=standby": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_standby",
+      "y": 90
+    },
+    "facing=east,powered=false,mode=computer": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer",
+      "y": 90
+    },
+    "facing=east,powered=false,mode=microphone": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_microphone",
+      "y": 90
+    },
+    "facing=east,powered=false,mode=drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_drum",
+      "y": 90
+    },
+    "facing=east,powered=false,mode=computer_drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer_drum",
+      "y": 90
+    },
+    "facing=east,powered=false,mode=guitar": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_guitar",
+      "y": 90
+    },
+    "facing=east,powered=true,mode=standby": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_standby",
+      "y": 90
+    },
+    "facing=east,powered=true,mode=computer": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer",
+      "y": 90
+    },
+    "facing=east,powered=true,mode=microphone": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_microphone",
+      "y": 90
+    },
+    "facing=east,powered=true,mode=drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_drum",
+      "y": 90
+    },
+    "facing=east,powered=true,mode=computer_drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer_drum",
+      "y": 90
+    },
+    "facing=east,powered=true,mode=guitar": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_guitar",
+      "y": 90
+    },
+    "facing=south,powered=false,mode=standby": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_standby",
+      "y": 180
+    },
+    "facing=south,powered=false,mode=computer": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer",
+      "y": 180
+    },
+    "facing=south,powered=false,mode=microphone": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_microphone",
+      "y": 180
+    },
+    "facing=south,powered=false,mode=drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_drum",
+      "y": 180
+    },
+    "facing=south,powered=false,mode=computer_drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer_drum",
+      "y": 180
+    },
+    "facing=south,powered=false,mode=guitar": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_guitar",
+      "y": 180
+    },
+    "facing=south,powered=true,mode=standby": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_standby",
+      "y": 180
+    },
+    "facing=south,powered=true,mode=computer": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer",
+      "y": 180
+    },
+    "facing=south,powered=true,mode=microphone": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_microphone",
+      "y": 180
+    },
+    "facing=south,powered=true,mode=drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_drum",
+      "y": 180
+    },
+    "facing=south,powered=true,mode=computer_drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer_drum",
+      "y": 180
+    },
+    "facing=south,powered=true,mode=guitar": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_guitar",
+      "y": 180
+    },
+    "facing=west,powered=false,mode=standby": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_standby",
+      "y": 270
+    },
+    "facing=west,powered=false,mode=computer": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer",
+      "y": 270
+    },
+    "facing=west,powered=false,mode=microphone": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_microphone",
+      "y": 270
+    },
+    "facing=west,powered=false,mode=drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_drum",
+      "y": 270
+    },
+    "facing=west,powered=false,mode=computer_drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer_drum",
+      "y": 270
+    },
+    "facing=west,powered=false,mode=guitar": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_guitar",
+      "y": 270
+    },
+    "facing=west,powered=true,mode=standby": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_standby",
+      "y": 270
+    },
+    "facing=west,powered=true,mode=computer": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer",
+      "y": 270
+    },
+    "facing=west,powered=true,mode=microphone": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_microphone",
+      "y": 270
+    },
+    "facing=west,powered=true,mode=drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_drum",
+      "y": 270
+    },
+    "facing=west,powered=true,mode=computer_drum": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_computer_drum",
+      "y": 270
+    },
+    "facing=west,powered=true,mode=guitar": {
+      "model": "wapiticraft_tools:block/guitar_amplifier_guitar",
+      "y": 270
+    }
+  }
+}

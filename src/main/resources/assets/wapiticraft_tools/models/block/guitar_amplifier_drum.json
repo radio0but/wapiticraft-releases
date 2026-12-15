@@ -1,0 +1,6 @@
+{
+  "parent": "wapiticraft_tools:block/guitar_amplifier",
+  "textures": {
+    "indicator": "minecraft:block/yellow_concrete"
+  }
+}

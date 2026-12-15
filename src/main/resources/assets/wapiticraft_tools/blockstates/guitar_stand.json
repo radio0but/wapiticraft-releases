@@ -1,0 +1,132 @@
+{
+  "variants": {
+    "half=lower,has_guitar=false,custom_instrument=false,facing=north": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 0
+    },
+    "half=lower,has_guitar=false,custom_instrument=false,facing=east": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 90
+    },
+    "half=lower,has_guitar=false,custom_instrument=false,facing=south": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 180
+    },
+    "half=lower,has_guitar=false,custom_instrument=false,facing=west": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 270
+    },
+    "half=lower,has_guitar=false,custom_instrument=true,facing=north": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 0
+    },
+    "half=lower,has_guitar=false,custom_instrument=true,facing=east": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 90
+    },
+    "half=lower,has_guitar=false,custom_instrument=true,facing=south": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 180
+    },
+    "half=lower,has_guitar=false,custom_instrument=true,facing=west": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 270
+    },
+    "half=lower,has_guitar=true,custom_instrument=false,facing=north": {
+      "model": "wapiticraft_tools:block/guitar_stand_guitar_lower",
+      "y": 0
+    },
+    "half=lower,has_guitar=true,custom_instrument=false,facing=east": {
+      "model": "wapiticraft_tools:block/guitar_stand_guitar_lower",
+      "y": 90
+    },
+    "half=lower,has_guitar=true,custom_instrument=false,facing=south": {
+      "model": "wapiticraft_tools:block/guitar_stand_guitar_lower",
+      "y": 180
+    },
+    "half=lower,has_guitar=true,custom_instrument=false,facing=west": {
+      "model": "wapiticraft_tools:block/guitar_stand_guitar_lower",
+      "y": 270
+    },
+    "half=lower,has_guitar=true,custom_instrument=true,facing=north": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 0
+    },
+    "half=lower,has_guitar=true,custom_instrument=true,facing=east": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 90
+    },
+    "half=lower,has_guitar=true,custom_instrument=true,facing=south": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 180
+    },
+    "half=lower,has_guitar=true,custom_instrument=true,facing=west": {
+      "model": "wapiticraft_tools:block/guitar_stand_lower",
+      "y": 270
+    },
+    "half=upper,has_guitar=false,custom_instrument=false,facing=north": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 0
+    },
+    "half=upper,has_guitar=false,custom_instrument=false,facing=east": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 90
+    },
+    "half=upper,has_guitar=false,custom_instrument=false,facing=south": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 180
+    },
+    "half=upper,has_guitar=false,custom_instrument=false,facing=west": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 270
+    },
+    "half=upper,has_guitar=false,custom_instrument=true,facing=north": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 0
+    },
+    "half=upper,has_guitar=false,custom_instrument=true,facing=east": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 90
+    },
+    "half=upper,has_guitar=false,custom_instrument=true,facing=south": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 180
+    },
+    "half=upper,has_guitar=false,custom_instrument=true,facing=west": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 270
+    },
+    "half=upper,has_guitar=true,custom_instrument=false,facing=north": {
+      "model": "wapiticraft_tools:block/guitar_stand_guitar_upper",
+      "y": 0
+    },
+    "half=upper,has_guitar=true,custom_instrument=false,facing=east": {
+      "model": "wapiticraft_tools:block/guitar_stand_guitar_upper",
+      "y": 90
+    },
+    "half=upper,has_guitar=true,custom_instrument=false,facing=south": {
+      "model": "wapiticraft_tools:block/guitar_stand_guitar_upper",
+      "y": 180
+    },
+    "half=upper,has_guitar=true,custom_instrument=false,facing=west": {
+      "model": "wapiticraft_tools:block/guitar_stand_guitar_upper",
+      "y": 270
+    },
+    "half=upper,has_guitar=true,custom_instrument=true,facing=north": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 0
+    },
+    "half=upper,has_guitar=true,custom_instrument=true,facing=east": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 90
+    },
+    "half=upper,has_guitar=true,custom_instrument=true,facing=south": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 180
+    },
+    "half=upper,has_guitar=true,custom_instrument=true,facing=west": {
+      "model": "wapiticraft_tools:block/guitar_stand_upper",
+      "y": 270
+    }
+  }
+}

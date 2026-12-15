@@ -1,0 +1,235 @@
+{
+  "textures": {
+    "shell": "minecraft:block/spruce_planks",
+    "head": "minecraft:block/smooth_stone",
+    "metal": "minecraft:block/iron_block",
+    "cymbal": "minecraft:block/gold_block",
+    "particle": "minecraft:block/gold_block"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        -10,
+        7
+      ],
+      "to": [
+        9,
+        17,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        17,
+        0
+      ],
+      "to": [
+        6,
+        18,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cymbal"
+        },
+        "south": {
+          "texture": "#cymbal"
+        },
+        "east": {
+          "texture": "#cymbal"
+        },
+        "west": {
+          "texture": "#cymbal"
+        },
+        "up": {
+          "texture": "#cymbal"
+        },
+        "down": {
+          "texture": "#cymbal"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        17,
+        0
+      ],
+      "to": [
+        16,
+        18,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cymbal"
+        },
+        "south": {
+          "texture": "#cymbal"
+        },
+        "east": {
+          "texture": "#cymbal"
+        },
+        "west": {
+          "texture": "#cymbal"
+        },
+        "up": {
+          "texture": "#cymbal"
+        },
+        "down": {
+          "texture": "#cymbal"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        17,
+        0
+      ],
+      "to": [
+        10,
+        18,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cymbal"
+        },
+        "south": {
+          "texture": "#cymbal"
+        },
+        "east": {
+          "texture": "#cymbal"
+        },
+        "west": {
+          "texture": "#cymbal"
+        },
+        "up": {
+          "texture": "#cymbal"
+        },
+        "down": {
+          "texture": "#cymbal"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        17,
+        10
+      ],
+      "to": [
+        10,
+        18,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cymbal"
+        },
+        "south": {
+          "texture": "#cymbal"
+        },
+        "east": {
+          "texture": "#cymbal"
+        },
+        "west": {
+          "texture": "#cymbal"
+        },
+        "up": {
+          "texture": "#cymbal"
+        },
+        "down": {
+          "texture": "#cymbal"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        17,
+        7
+      ],
+      "to": [
+        9,
+        18,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        18,
+        6
+      ],
+      "to": [
+        10,
+        20,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cymbal"
+        },
+        "south": {
+          "texture": "#cymbal"
+        },
+        "east": {
+          "texture": "#cymbal"
+        },
+        "west": {
+          "texture": "#cymbal"
+        },
+        "up": {
+          "texture": "#cymbal"
+        },
+        "down": {
+          "texture": "#cymbal"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "H ",
+    "WI",
+    " W"
+  ],
+  "key": {
+    "H": {
+      "item": "wapiticraft_tools:drum_head"
+    },
+    "W": {
+      "tag": "minecraft:planks"
+    },
+    "I": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "id": "wapiticraft_tools:drum_mid_tom",
+    "count": 1
+  }
+}

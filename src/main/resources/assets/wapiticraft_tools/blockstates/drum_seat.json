@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "wapiticraft_tools:block/drum_seat"
+      }
+    }
+  ]
+}

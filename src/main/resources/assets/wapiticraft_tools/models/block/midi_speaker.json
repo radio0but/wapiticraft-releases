@@ -1,0 +1,55 @@
+{
+  "textures": {
+    "cabinet": "minecraft:block/note_block",
+    "grille": "minecraft:block/black_concrete",
+    "cone": "minecraft:block/light_gray_concrete",
+    "cap": "minecraft:block/polished_blackstone_bricks",
+    "indicator": "minecraft:block/lime_concrete"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0], "to": [16, 2, 16],
+      "faces": {
+        "north": { "texture": "#cap" }, "south": { "texture": "#cap" },
+        "east": { "texture": "#cap" }, "west": { "texture": "#cap" },
+        "up": { "texture": "#cap" }, "down": { "texture": "#cap" }
+      }
+    },
+    {
+      "from": [1, 2, 1], "to": [15, 16, 15],
+      "faces": {
+        "north": { "texture": "#cabinet" }, "south": { "texture": "#cabinet" },
+        "east": { "texture": "#cabinet" }, "west": { "texture": "#cabinet" },
+        "up": { "texture": "#cabinet" }, "down": { "texture": "#cabinet" }
+      }
+    },
+    {
+      "from": [3, 3, 0.9], "to": [13, 13, 1.1],
+      "faces": {
+        "north": { "texture": "#grille" }, "south": { "texture": "#grille" },
+        "east": { "texture": "#cabinet" }, "west": { "texture": "#cabinet" },
+        "up": { "texture": "#cabinet" }, "down": { "texture": "#cabinet" }
+      }
+    },
+    {
+      "from": [5, 5, 0.7], "to": [11, 11, 0.9],
+      "faces": {
+        "north": { "texture": "#cone" }, "south": { "texture": "#cone" },
+        "east": { "texture": "#grille" }, "west": { "texture": "#grille" },
+        "up": { "texture": "#grille" }, "down": { "texture": "#grille" }
+      }
+    },
+    {
+      "from": [7, 7, 0.5], "to": [9, 9, 0.7],
+      "faces": {
+        "north": { "texture": "#cap" }, "south": { "texture": "#cap" },
+        "east": { "texture": "#cone" }, "west": { "texture": "#cone" },
+        "up": { "texture": "#cone" }, "down": { "texture": "#cone" }
+      }
+    },
+    {
+      "from": [7, 14, 0.8], "to": [9, 15, 1.0],
+      "faces": { "north": { "texture": "#indicator" }, "south": { "texture": "#indicator" }, "east": { "texture": "#indicator" }, "west": { "texture": "#indicator" }, "up": { "texture": "#indicator" }, "down": { "texture": "#indicator"} }
+    }
+  ]
+}

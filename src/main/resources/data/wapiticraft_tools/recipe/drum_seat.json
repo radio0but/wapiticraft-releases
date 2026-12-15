@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LLL",
+    " S ",
+    "S S"
+  ],
+  "key": {
+    "L": { "item": "minecraft:leather" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": {
+    "id": "wapiticraft_tools:drum_seat",
+    "count": 1
+  }
+}

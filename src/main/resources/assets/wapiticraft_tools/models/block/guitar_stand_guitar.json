@@ -1,0 +1,27 @@
+{
+  "textures": {
+    "wood": "minecraft:block/spruce_planks",
+    "metal": "minecraft:block/iron_block",
+    "body": "minecraft:block/red_concrete",
+    "dark": "minecraft:block/black_concrete",
+    "neck": "minecraft:block/dark_oak_planks",
+    "strings": "minecraft:block/iron_block",
+    "particle": "minecraft:block/spruce_planks"
+  },
+  "elements": [
+    { "from": [2, 0, 6], "to": [14, 2, 10], "faces": { "north": { "texture": "#wood" }, "south": { "texture": "#wood" }, "east": { "texture": "#wood" }, "west": { "texture": "#wood" }, "up": { "texture": "#wood" }, "down": { "texture": "#wood" } } },
+    { "from": [3, 2, 7], "to": [5, 12, 9], "faces": { "north": { "texture": "#wood" }, "south": { "texture": "#wood" }, "east": { "texture": "#wood" }, "west": { "texture": "#wood" }, "up": { "texture": "#wood" }, "down": { "texture": "#wood" } } },
+    { "from": [11, 2, 7], "to": [13, 12, 9], "faces": { "north": { "texture": "#wood" }, "south": { "texture": "#wood" }, "east": { "texture": "#wood" }, "west": { "texture": "#wood" }, "up": { "texture": "#wood" }, "down": { "texture": "#wood" } } },
+    { "from": [7, 2, 8], "to": [9, 11, 10], "faces": { "north": { "texture": "#wood" }, "south": { "texture": "#wood" }, "east": { "texture": "#wood" }, "west": { "texture": "#wood" }, "up": { "texture": "#wood" }, "down": { "texture": "#wood" } } },
+    { "from": [5, 11, 7], "to": [11, 13, 10], "faces": { "north": { "texture": "#metal" }, "south": { "texture": "#metal" }, "east": { "texture": "#metal" }, "west": { "texture": "#metal" }, "up": { "texture": "#metal" }, "down": { "texture": "#metal" } } },
+    { "from": [4, 3, 4], "to": [12, 7, 7], "faces": { "north": { "texture": "#body" }, "south": { "texture": "#body" }, "east": { "texture": "#body" }, "west": { "texture": "#body" }, "up": { "texture": "#body" }, "down": { "texture": "#body" } } },
+    { "from": [5, 7, 4], "to": [7, 10, 7], "faces": { "north": { "texture": "#body" }, "south": { "texture": "#body" }, "east": { "texture": "#body" }, "west": { "texture": "#body" }, "up": { "texture": "#body" }, "down": { "texture": "#body" } } },
+    { "from": [9, 7, 4], "to": [11, 10, 7], "faces": { "north": { "texture": "#body" }, "south": { "texture": "#body" }, "east": { "texture": "#body" }, "west": { "texture": "#body" }, "up": { "texture": "#body" }, "down": { "texture": "#body" } } },
+    { "from": [7, 8, 4], "to": [9, 14, 7], "faces": { "north": { "texture": "#neck" }, "south": { "texture": "#neck" }, "east": { "texture": "#neck" }, "west": { "texture": "#neck" }, "up": { "texture": "#neck" }, "down": { "texture": "#neck" } } },
+    { "from": [6, 14, 4], "to": [10, 16, 7], "faces": { "north": { "texture": "#neck" }, "south": { "texture": "#neck" }, "east": { "texture": "#neck" }, "west": { "texture": "#neck" }, "up": { "texture": "#neck" }, "down": { "texture": "#neck" } } },
+    { "from": [5, 4, 3.7], "to": [11, 7, 4], "faces": { "north": { "texture": "#dark" }, "south": { "texture": "#dark" }, "east": { "texture": "#dark" }, "west": { "texture": "#dark" }, "up": { "texture": "#dark" }, "down": { "texture": "#dark" } } },
+    { "from": [7.25, 5, 3.6], "to": [7.5, 15, 3.8], "faces": { "north": { "texture": "#strings" }, "south": { "texture": "#strings" }, "east": { "texture": "#strings" }, "west": { "texture": "#strings" }, "up": { "texture": "#strings" }, "down": { "texture": "#strings" } } },
+    { "from": [8, 5, 3.6], "to": [8.25, 15, 3.8], "faces": { "north": { "texture": "#strings" }, "south": { "texture": "#strings" }, "east": { "texture": "#strings" }, "west": { "texture": "#strings" }, "up": { "texture": "#strings" }, "down": { "texture": "#strings" } } },
+    { "from": [8.75, 5, 3.6], "to": [9, 15, 3.8], "faces": { "north": { "texture": "#strings" }, "south": { "texture": "#strings" }, "east": { "texture": "#strings" }, "west": { "texture": "#strings" }, "up": { "texture": "#strings" }, "down": { "texture": "#strings" } } }
+  ]
+}

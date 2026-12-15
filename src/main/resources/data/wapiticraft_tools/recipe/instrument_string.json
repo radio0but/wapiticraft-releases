@@ -1,0 +1,17 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "wapiticraft_tools:copper_wire"
+    }
+  ],
+  "results": [
+    {
+      "id": "wapiticraft_tools:instrument_string",
+      "count": 2
+    }
+  ]
+}

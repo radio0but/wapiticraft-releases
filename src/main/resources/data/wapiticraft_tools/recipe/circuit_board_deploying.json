@@ -1,0 +1,16 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    {
+      "item": "create:copper_sheet"
+    },
+    {
+      "item": "wapiticraft_tools:copper_wire"
+    }
+  ],
+  "results": [
+    {
+      "id": "wapiticraft_tools:circuit_board"
+    }
+  ]
+}

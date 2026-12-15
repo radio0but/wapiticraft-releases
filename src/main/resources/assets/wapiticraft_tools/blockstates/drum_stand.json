@@ -1,0 +1,229 @@
+{
+  "variants": {
+    "instrument=empty,facing=north,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_empty"
+    },
+    "instrument=empty,facing=north,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_empty"
+    },
+    "instrument=empty,facing=north,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_empty"
+    },
+    "instrument=empty,facing=east,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 90
+    },
+    "instrument=empty,facing=east,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 90
+    },
+    "instrument=empty,facing=east,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 90
+    },
+    "instrument=empty,facing=south,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 180
+    },
+    "instrument=empty,facing=south,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 180
+    },
+    "instrument=empty,facing=south,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 180
+    },
+    "instrument=empty,facing=west,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 270
+    },
+    "instrument=empty,facing=west,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 270
+    },
+    "instrument=empty,facing=west,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_empty",
+      "y": 270
+    },
+    "instrument=snare,facing=north,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_snare"
+    },
+    "instrument=snare,facing=north,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_snare_hit_a"
+    },
+    "instrument=snare,facing=north,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_snare_hit_b"
+    },
+    "instrument=snare,facing=east,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_snare",
+      "y": 90
+    },
+    "instrument=snare,facing=east,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_snare_hit_a",
+      "y": 90
+    },
+    "instrument=snare,facing=east,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_snare_hit_b",
+      "y": 90
+    },
+    "instrument=snare,facing=south,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_snare",
+      "y": 180
+    },
+    "instrument=snare,facing=south,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_snare_hit_a",
+      "y": 180
+    },
+    "instrument=snare,facing=south,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_snare_hit_b",
+      "y": 180
+    },
+    "instrument=snare,facing=west,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_snare",
+      "y": 270
+    },
+    "instrument=snare,facing=west,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_snare_hit_a",
+      "y": 270
+    },
+    "instrument=snare,facing=west,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_snare_hit_b",
+      "y": 270
+    },
+    "instrument=low_tom,facing=north,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom"
+    },
+    "instrument=low_tom,facing=north,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom_hit_a"
+    },
+    "instrument=low_tom,facing=north,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom_hit_b"
+    },
+    "instrument=low_tom,facing=east,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom",
+      "y": 90
+    },
+    "instrument=low_tom,facing=east,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom_hit_a",
+      "y": 90
+    },
+    "instrument=low_tom,facing=east,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom_hit_b",
+      "y": 90
+    },
+    "instrument=low_tom,facing=south,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom",
+      "y": 180
+    },
+    "instrument=low_tom,facing=south,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom_hit_a",
+      "y": 180
+    },
+    "instrument=low_tom,facing=south,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom_hit_b",
+      "y": 180
+    },
+    "instrument=low_tom,facing=west,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom",
+      "y": 270
+    },
+    "instrument=low_tom,facing=west,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom_hit_a",
+      "y": 270
+    },
+    "instrument=low_tom,facing=west,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_low_tom_hit_b",
+      "y": 270
+    },
+    "instrument=mid_tom,facing=north,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom"
+    },
+    "instrument=mid_tom,facing=north,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom_hit_a"
+    },
+    "instrument=mid_tom,facing=north,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom_hit_b"
+    },
+    "instrument=mid_tom,facing=east,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom",
+      "y": 90
+    },
+    "instrument=mid_tom,facing=east,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom_hit_a",
+      "y": 90
+    },
+    "instrument=mid_tom,facing=east,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom_hit_b",
+      "y": 90
+    },
+    "instrument=mid_tom,facing=south,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom",
+      "y": 180
+    },
+    "instrument=mid_tom,facing=south,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom_hit_a",
+      "y": 180
+    },
+    "instrument=mid_tom,facing=south,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom_hit_b",
+      "y": 180
+    },
+    "instrument=mid_tom,facing=west,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom",
+      "y": 270
+    },
+    "instrument=mid_tom,facing=west,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom_hit_a",
+      "y": 270
+    },
+    "instrument=mid_tom,facing=west,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_mid_tom_hit_b",
+      "y": 270
+    },
+    "instrument=high_tom,facing=north,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom"
+    },
+    "instrument=high_tom,facing=north,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom_hit_a"
+    },
+    "instrument=high_tom,facing=north,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom_hit_b"
+    },
+    "instrument=high_tom,facing=east,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom",
+      "y": 90
+    },
+    "instrument=high_tom,facing=east,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom_hit_a",
+      "y": 90
+    },
+    "instrument=high_tom,facing=east,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom_hit_b",
+      "y": 90
+    },
+    "instrument=high_tom,facing=south,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom",
+      "y": 180
+    },
+    "instrument=high_tom,facing=south,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom_hit_a",
+      "y": 180
+    },
+    "instrument=high_tom,facing=south,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom_hit_b",
+      "y": 180
+    },
+    "instrument=high_tom,facing=west,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom",
+      "y": 270
+    },
+    "instrument=high_tom,facing=west,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom_hit_a",
+      "y": 270
+    },
+    "instrument=high_tom,facing=west,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_stand_high_tom_hit_b",
+      "y": 270
+    }
+  }
+}

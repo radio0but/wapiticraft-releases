@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " T ",
+    "PCR",
+    "PPP"
+  ],
+  "key": {
+    "T": {
+      "item": "wapiticraft_tools:vacuum_tube"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "wapiticraft_tools:circuit_board"
+    }
+  },
+  "result": {
+    "id": "wapiticraft_tools:soundkit_console",
+    "count": 1
+  }
+}

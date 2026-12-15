@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "wapiticraft_tools:electric_guitar",
+    "wapiticraft_tools:drum_kick",
+    "wapiticraft_tools:drum_snare",
+    "wapiticraft_tools:drum_low_tom",
+    "wapiticraft_tools:drum_mid_tom",
+    "wapiticraft_tools:drum_high_tom"
+  ]
+}

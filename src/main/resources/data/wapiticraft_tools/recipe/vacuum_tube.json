@@ -1,0 +1,63 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "minecraft:glass_pane"
+  },
+  "transitional_item": {
+    "id": "wapiticraft_tools:incomplete_component"
+  },
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "wapiticraft_tools:incomplete_component"
+        },
+        {
+          "item": "wapiticraft_tools:copper_wire"
+        }
+      ],
+      "results": [
+        {
+          "id": "wapiticraft_tools:incomplete_component"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "wapiticraft_tools:incomplete_component"
+        },
+        {
+          "item": "minecraft:iron_nugget"
+        }
+      ],
+      "results": [
+        {
+          "id": "wapiticraft_tools:incomplete_component"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "wapiticraft_tools:incomplete_component"
+        }
+      ],
+      "results": [
+        {
+          "id": "wapiticraft_tools:incomplete_component"
+        }
+      ]
+    }
+  ],
+  "loops": 1,
+  "results": [
+    {
+      "id": "wapiticraft_tools:vacuum_tube",
+      "count": 2
+    }
+  ]
+}

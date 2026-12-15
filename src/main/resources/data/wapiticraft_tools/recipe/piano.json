@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "WNW",
+    "S S"
+  ],
+  "key": {
+    "C": {
+      "item": "wapiticraft_tools:instrument_string"
+    },
+    "W": {
+      "tag": "minecraft:planks"
+    },
+    "N": {
+      "item": "minecraft:note_block"
+    },
+    "S": {
+      "tag": "minecraft:wooden_slabs"
+    }
+  },
+  "result": {
+    "id": "wapiticraft_tools:piano",
+    "count": 1
+  }
+}

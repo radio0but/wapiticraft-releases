@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WTW",
+    "WCW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:planks"
+    },
+    "T": {
+      "item": "wapiticraft_tools:vacuum_tube"
+    },
+    "C": {
+      "item": "wapiticraft_tools:circuit_board"
+    }
+  },
+  "result": {
+    "id": "wapiticraft_tools:midi_speaker",
+    "count": 1
+  }
+}

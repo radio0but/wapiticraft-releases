@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_floor_tom"
+    },
+    "facing=north,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_a"
+    },
+    "facing=north,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_b"
+    },
+    "facing=north,hit_frame=3": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_a"
+    },
+    "facing=north,hit_frame=4": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_b"
+    },
+    "facing=east,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_floor_tom",
+      "y": 90
+    },
+    "facing=east,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_a",
+      "y": 90
+    },
+    "facing=east,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_b",
+      "y": 90
+    },
+    "facing=east,hit_frame=3": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_a",
+      "y": 90
+    },
+    "facing=east,hit_frame=4": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_b",
+      "y": 90
+    },
+    "facing=south,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_floor_tom",
+      "y": 180
+    },
+    "facing=south,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_a",
+      "y": 180
+    },
+    "facing=south,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_b",
+      "y": 180
+    },
+    "facing=south,hit_frame=3": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_a",
+      "y": 180
+    },
+    "facing=south,hit_frame=4": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_b",
+      "y": 180
+    },
+    "facing=west,hit_frame=0": {
+      "model": "wapiticraft_tools:block/drum_floor_tom",
+      "y": 270
+    },
+    "facing=west,hit_frame=1": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_a",
+      "y": 270
+    },
+    "facing=west,hit_frame=2": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_b",
+      "y": 270
+    },
+    "facing=west,hit_frame=3": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_a",
+      "y": 270
+    },
+    "facing=west,hit_frame=4": {
+      "model": "wapiticraft_tools:block/drum_floor_tom_hit_b",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "wapiticraft_tools:block/instrument_seat_base",
+  "textures": {
+    "bottom": "minecraft:block/dark_oak_planks",
+    "top": "minecraft:block/brown_wool",
+    "side": "minecraft:block/dark_oak_planks",
+    "particle": "minecraft:block/brown_wool"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "create:pressing",
+  "ingredients": [
+    {
+      "item": "wapiticraft_tools:treated_hide"
+    }
+  ],
+  "results": [
+    {
+      "id": "wapiticraft_tools:drum_head",
+      "count": 2
+    }
+  ]
+}

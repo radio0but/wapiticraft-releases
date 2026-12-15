@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,powered=false": { "model": "wapiticraft_tools:block/piano_roll_terminal" },
+    "facing=east,powered=false": { "model": "wapiticraft_tools:block/piano_roll_terminal", "y": 90 },
+    "facing=south,powered=false": { "model": "wapiticraft_tools:block/piano_roll_terminal", "y": 180 },
+    "facing=west,powered=false": { "model": "wapiticraft_tools:block/piano_roll_terminal", "y": 270 },
+    "facing=north,powered=true": { "model": "wapiticraft_tools:block/piano_roll_terminal" },
+    "facing=east,powered=true": { "model": "wapiticraft_tools:block/piano_roll_terminal", "y": 90 },
+    "facing=south,powered=true": { "model": "wapiticraft_tools:block/piano_roll_terminal", "y": 180 },
+    "facing=west,powered=true": { "model": "wapiticraft_tools:block/piano_roll_terminal", "y": 270 }
+  }
+}

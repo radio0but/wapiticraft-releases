@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wapiticraft_tools:block/microphone"
+    },
+    "facing=east": {
+      "model": "wapiticraft_tools:block/microphone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wapiticraft_tools:block/microphone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wapiticraft_tools:block/microphone",
+      "y": 270
+    }
+  }
+}
+

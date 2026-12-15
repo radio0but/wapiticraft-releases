@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IT ",
+    " C ",
+    " P "
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "wapiticraft_tools:vacuum_tube"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "item": "wapiticraft_tools:circuit_board"
+    }
+  },
+  "result": {
+    "id": "wapiticraft_tools:microphone",
+    "count": 1
+  }
+}
