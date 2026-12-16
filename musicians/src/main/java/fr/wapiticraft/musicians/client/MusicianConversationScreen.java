@@ -17,7 +17,7 @@ public final class MusicianConversationScreen extends Screen {
     private int stagePage;
     private String confirmationLineKey = "";
     private static final int PANEL_W = 310;
-    private static final int PANEL_H = 265;
+    private static final int PANEL_H = 238;
 
     private MusicianConversationScreen(MusicianConversation.View view) {
         super(Component.translatable("screen.wapiticraft_musicians.conversation.title"));
@@ -40,19 +40,19 @@ public final class MusicianConversationScreen extends Screen {
                 var option = view.stageOptions().get(i);
                 addRenderableWidget(Button.builder(option.label(), b ->
                         choose("place_" + Long.toUnsignedString(option.position().asLong(), 36)))
-                        .bounds(left + 19, top + 164 + (i - first) * 22, 272, 20).build());
+                        .bounds(left + 19, top + 149 + (i - first) * 20, 272, 20).build());
             }
             var previous = addRenderableWidget(Button.builder(Component.literal("‹"), b -> {
                 stagePage--;
                 rebuildWidgets();
-            }).bounds(left + 19, top + 234, 34, 20).build());
+            }).bounds(left + 19, top + 211, 34, 20).build());
             previous.active = stagePage > 0;
             addRenderableWidget(Button.builder(Component.translatable("screen.wapiticraft_musicians.conversation.back"),
-                    b -> choose("back")).bounds(left + 58, top + 234, 194, 20).build());
+                    b -> choose("back")).bounds(left + 58, top + 211, 194, 20).build());
             var next = addRenderableWidget(Button.builder(Component.literal("›"), b -> {
                 stagePage++;
                 rebuildWidgets();
-            }).bounds(left + 257, top + 234, 34, 20).build());
+            }).bounds(left + 257, top + 211, 34, 20).build());
             next.active = end < view.stageOptions().size();
             return;
         }
@@ -74,12 +74,12 @@ public final class MusicianConversationScreen extends Screen {
         int buttonW = 132;
         int gap = 8;
         int startX = left + 19;
-        int startY = top + 164;
+        int startY = top + 162;
         for (int i = 0; i < choices.length; i++) {
             final String action = choices[i][0];
             int x = startX + (i % cols) * (buttonW + gap);
-            int y = startY + (i / cols) * 22;
-            if (y + 20 > top + PANEL_H - 5) break;
+            int y = startY + (i / cols) * 18;
+            if (y + 16 > top + PANEL_H - 5) break;
             addRenderableWidget(Button.builder(Component.translatable("screen.wapiticraft_musicians.conversation." + choices[i][1]), b -> {
                 if ("invite".equals(action)) {
                     confirmingRecruitment = true;
@@ -87,7 +87,7 @@ public final class MusicianConversationScreen extends Screen {
                     rebuildWidgets();
                 }
                 else choose(action);
-            }).bounds(x, y, buttonW, 20).build());
+            }).bounds(x, y, buttonW, 16).build());
         }
     }
 
@@ -136,7 +136,7 @@ public final class MusicianConversationScreen extends Screen {
         if (confirmingRecruitment) {
             drawWrapped(graphics, Component.translatable(confirmationLineKey), left + 20, top + 89, 270, 0xFFFFFFFF, 3);
             drawWrapped(graphics, Component.translatable("screen.wapiticraft_musicians.conversation.confirm_prompt", view.name()),
-                left + 20, top + 125, 270, 0xFFFFE3A3, 2);
+                left + 20, top + 125, 270, 0xFFFFE3A3, 3);
         } else {
             drawWrapped(graphics, Component.translatable(view.responseKey()), left + 20, top + 87, 270, 0xFFFFFFFF, 4);
             drawFood(graphics, left + 20, top + 129);

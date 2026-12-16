@@ -141,7 +141,7 @@ final class SettlerBeds extends SavedData {
             UUID a=owner(level,p);
             if(a!=null && !keep.contains(a)) {
                 var bond=couples.bond(a);
-                if(bond!=null&&bond.bereaved()&&SettlerFamilies.get(level).hasDependent(level,a))continue;
+                if(bond!=null&&bond.bereaved())continue;
                 release(a);
                 UUID partner=couples.partner(a);
                 if(partner!=null) release(partner);
@@ -192,6 +192,25 @@ final class SettlerBeds extends SavedData {
         // Free both old claims only once the replacement is confirmed, on the same server tick.
         if(move){release(a);release(b);}
         assign(level,p.first(),a);assign(level,p.second(),b);return true;
+    }
+
+    /** Reserve the vacant half in the existing household, without touching its resident or cradle. */
+    boolean joinWidowedHome(ServerLevel level,Resident survivor,Resident newcomer){
+        UUID host=survivor.getUUID(),guest=newcomer.getUUID();
+        var home=validClaim(level,host);
+        if(home==null||!SettlerBed.hasLoadedPair(level,home.pos()))return false;
+        var group=row(level,home.pos());
+        if(!group.complete()||group.slots().size()<2
+                ||group.slots().stream().anyMatch(p->owner(level,p)!=null&&!host.equals(owner(level,p))))return false;
+        int index=group.slots().indexOf(home.pos());
+        for(int neighbor:new int[]{index-1,index+1}){
+            if(neighbor<0||neighbor>=group.slots().size())continue;
+            var free=group.slots().get(neighbor);
+            if(owner(level,free)!=null||!SettlerBed.hasLoadedPair(level,free)
+                    ||SettlerBedGoal.route(level,newcomer,free)==null)continue;
+            release(guest);assign(level,free,guest);return true;
+        }
+        return false;
     }
 
     private void assign(ServerLevel level,BlockPos head,UUID resident) {

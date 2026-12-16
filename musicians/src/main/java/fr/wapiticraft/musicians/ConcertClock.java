@@ -52,6 +52,8 @@ public final class ConcertClock {
         ConcertClock clock = forServer(server);
         ServerLevel overworld = server.overworld();
         Snapshot snapshot = clock.snapshot(overworld, System.nanoTime());
+        OggStagePlayback.tick(overworld,snapshot);
+        VinylPlayback.tick(server);
         if (server.getTickCount() % RECONCILE_INTERVAL_TICKS == 0) {
             ScheduledShowData.get(overworld).expireRealShows(System.currentTimeMillis());
             ScheduledShowData.get(overworld).reconcileScheduled(clock, snapshot,

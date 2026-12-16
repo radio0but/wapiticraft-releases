@@ -16,6 +16,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -29,11 +32,22 @@ import net.minecraft.world.phys.BlockHitResult;
 public final class FridgeBlock extends BaseEntityBlock {
     public static final MapCodec<FridgeBlock> CODEC = simpleCodec(FridgeBlock::new);
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
-    public FridgeBlock(Properties properties) { super(properties); registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER)); }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(HALF); }
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public FridgeBlock(Properties properties) {
+        super(properties);
+        // Keep the old model's default for fridges saved before the facing property existed.
+        registerDefaultState(stateDefinition.any().setValue(HALF,DoubleBlockHalf.LOWER).setValue(FACING,Direction.NORTH));
+    }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(HALF,FACING); }
     @Nullable @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
-        return pos.getY() < context.getLevel().getMaxBuildHeight() - 1 && context.getLevel().getBlockState(pos.above()).canBeReplaced(context) ? defaultBlockState() : null;
+        return pos.getY() < context.getLevel().getMaxBuildHeight() - 1 && context.getLevel().getBlockState(pos.above()).canBeReplaced(context) ? defaultBlockState().setValue(FACING,context.getHorizontalDirection().getOpposite()) : null;
+    }
+    @Override protected BlockState rotate(BlockState state,Rotation rotation) {
+        return state.setValue(FACING,rotation.rotate(state.getValue(FACING)));
+    }
+    @Override protected BlockState mirror(BlockState state,Mirror mirror) {
+        return rotate(state,mirror.getRotation(state.getValue(FACING)));
     }
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }

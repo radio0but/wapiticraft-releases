@@ -24,6 +24,7 @@ final class ResidentShopLife {
     void familyMeal(long now){nextFamilyMeal=now+38_000;}
     private long nextInterest,nextGear;
     private ItemStack possession = ItemStack.EMPTY;
+    java.util.Collection<Visit> knownVisits(){return java.util.List.copyOf(visits.values());}
     private UUID current;
     private String currentName = "";
 
@@ -35,7 +36,10 @@ final class ResidentShopLife {
         if (now == null ? current == null : now.equals(current)) return;
         current = now;
         currentName = place == null ? "" : place.name();
-        if (place != null) entered(place, level.getGameTime());
+        if(place!=null){
+            resident.lifeStory().visited(place,CivicBook.day(level));
+            entered(place,level.getGameTime());
+        }
     }
 
     private void entered(ShopMarker shop, long now) {
@@ -139,7 +143,13 @@ final class ResidentShopLife {
     void homeMeal(Resident resident,long now){
         nextMeal=now+(resident.hunger().points()<=14?200:3200);
     }
-    void tookHome(ShopMarker shop,ShopCategory intent,ItemStack item,long now){
+    private void shopped(Resident resident,ServerLevel level,ShopMarker shop){
+        if(!shop.shopId().equals(current)){
+            current=shop.shopId();currentName=shop.name();resident.lifeStory().visited(shop,CivicBook.day(level));
+        }
+    }
+    void tookHome(Resident resident,ServerLevel level,ShopMarker shop,ShopCategory intent,ItemStack item,long now){
+        shopped(resident,level,shop);
         switch(intent){
             case GROCER -> nextMeal=now+200;
             case EQUIPMENT -> nextGear=now+6400;
@@ -148,6 +158,7 @@ final class ResidentShopLife {
         remember(shop,Outcome.TOOK,item,now);
     }
     void took(Resident resident, ServerLevel level, ShopMarker shop, ShopCategory goal, ItemStack item, long now) {
+        shopped(resident,level,shop);
         if (goal == ShopCategory.GROCER) {
             var food = item.get(net.minecraft.core.component.DataComponents.FOOD);
             if (food != null) {

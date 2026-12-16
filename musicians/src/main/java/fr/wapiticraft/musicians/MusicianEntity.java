@@ -155,6 +155,11 @@ public final class MusicianEntity extends PathfinderMob implements GuitarPerform
         nextAutonomousPerformanceTick = Long.MIN_VALUE;
         if (!isGuitarPracticing()) setPerformanceState(null, false);
     }
+    boolean waitingAtBandStation(java.util.UUID contract) {
+        return goalSelector.getAvailableGoals().stream().filter(goal->goal.isRunning())
+                .anyMatch(goal->goal.getGoal() instanceof ShowTravelGoal show && show.waitingAtBandStation(contract));
+    }
+
     boolean holdsShowSeat() {
         return goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning())
                 .anyMatch(goal -> goal.getGoal() instanceof ShowTravelGoal show && show.holdsShowSeat());

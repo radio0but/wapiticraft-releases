@@ -17,7 +17,15 @@ final class CivicBook extends SavedData {
     private static final Factory<CivicBook> FACTORY=new Factory<>(CivicBook::new,CivicBook::load);
     final LinkedHashMap<UUID,Person> people=new LinkedHashMap<>();
     final Map<String,Cemetery> cemeteries=new LinkedHashMap<>();
+    private final Map<UUID,LifeStory.Archive> portraits=new HashMap<>();
+    LifeStory.Archive portrait(UUID id){return portraits.get(id);}
     private final Map<UUID,Adoption> adoptions=new LinkedHashMap<>();
+    private final Map<UnionKey,Union> unions=new LinkedHashMap<>();
+    record UnionKey(UUID a,UUID b){
+        static UnionKey of(UUID a,UUID b){return a.compareTo(b)<0?new UnionKey(a,b):new UnionKey(b,a);}
+    }
+    record Union(UnionKey pair,long start,long end){}
+    Collection<Union> unions(){return Collections.unmodifiableCollection(unions.values());}
     record Adoption(UUID first,UUID second,long day) {}
     private long epoch;
     private int days=FLAG_DEFAULT;
@@ -65,6 +73,8 @@ final class CivicBook extends SavedData {
         if(!row.equals(previous)){people.put(id,row);setDirty();}
     }
     void union(ServerLevel level,Resident a,Resident b){
+        var key=UnionKey.of(a.getUUID(),b.getUUID());
+        unions.putIfAbsent(key,new Union(key,day(level),-1));setDirty();
         for(var r:List.of(a,b)){
             seen(level,r,false);
             var v=people.get(r.getUUID());
@@ -79,7 +89,15 @@ final class CivicBook extends SavedData {
         var row=people.get(r.getUUID());
         if(row!=null&&row.alive()){
             String cause=source.typeHolder().unwrapKey().map(k->k.location().toString()).orElse("minecraft:generic");
-            people.put(row.id,row.dead(day(level),cause));setDirty();
+            long date=day(level);
+            people.put(row.id,row.dead(date,cause));
+            if(row.partner!=null&&!row.id.equals(row.partner)){
+                var key=UnionKey.of(row.id,row.partner);
+                var union=unions.get(key);
+                if(union==null||union.end<0)unions.put(key,new Union(key,union==null?row.union:union.start,date));
+            }
+            portraits.put(row.id,r.lifeStory().freeze(r,this,row,level));
+            setDirty();
         }
     }
     int reset(ServerLevel level){
@@ -89,6 +107,8 @@ final class CivicBook extends SavedData {
         var old=new ArrayList<>(people.values());
         people.clear();
         adoptions.clear();
+        portraits.clear();
+        unions.clear();
         Colony.get(level).retireFlags();
         SettlerBeds.get(level).clearClaims();
         SettlerCouples.get(level).clearRecords();
@@ -182,7 +202,7 @@ final class CivicBook extends SavedData {
     void setGrave(Person p,BlockPos pos){people.put(p.id,p.graveAt(pos.immutable()));setDirty();}
     private static UUID uuid(CompoundTag tag,String key){return tag.hasUUID(key)?tag.getUUID(key):null;}
     private static void uuid(CompoundTag tag,String key,UUID id){if(id!=null)tag.putUUID(key,id);}
-    private static CivicBook load(CompoundTag tag,HolderLookup.Provider provider){
+    static CivicBook load(CompoundTag tag,HolderLookup.Provider provider){
         var book=new CivicBook();
         book.epoch=Math.max(0,tag.getLong("Epoch"));
         if(tag.contains("FlagDays",Tag.TAG_INT))book.days=Math.clamp(tag.getInt("FlagDays"),1,FLAG_MAX);
@@ -194,6 +214,26 @@ final class CivicBook extends SavedData {
                 row.getLong("Birth"),row.getLong("Union"),row.getLong("Death"),row.getString("Cause"),row.getString("Dimension"),
                 BlockPos.of(row.getLong("Home")),row.contains("Grave",Tag.TAG_LONG)?BlockPos.of(row.getLong("Grave")):null,row.getBoolean("Child"),
                 row.contains("Age",Tag.TAG_INT)?row.getInt("Age"):-1));
+        }
+        for(Tag raw:tag.getList("Portraits",Tag.TAG_COMPOUND)){
+            var row=(CompoundTag)raw;
+            var owner=row.hasUUID("Owner")?book.person(row.getUUID("Owner")):null;
+            if(owner!=null&&!owner.alive())book.portraits.putIfAbsent(owner.id,LifeStory.Archive.load(row));
+        }
+        for(Tag raw:tag.getList("Unions",Tag.TAG_COMPOUND)){
+            var row=(CompoundTag)raw;
+            var a=uuid(row,"First");var b=uuid(row,"Second");
+            if(a==null||b==null||a.equals(b))continue;
+            var key=UnionKey.of(a,b);
+            book.unions.putIfAbsent(key,new Union(key,row.getLong("Start"),row.getLong("End")));
+        }
+        // Existing worlds only saved the partner on each person's card.
+        for(var r:book.people.values()){
+            var q=book.person(r.partner);
+            if(q==null||q.id.equals(r.id))continue;
+            var key=UnionKey.of(r.id,q.id);
+            long end=r.alive()?q.death:q.alive()?r.death:Math.min(r.death,q.death);
+            book.unions.putIfAbsent(key,new Union(key,r.union,end));
         }
         for(Tag raw:tag.getList("Adoptions",Tag.TAG_COMPOUND)){
             var row=(CompoundTag)raw;
@@ -221,6 +261,15 @@ final class CivicBook extends SavedData {
             rows.add(row);
         }
         tag.put("People",rows);
+        var memorials=new ListTag();
+        portraits.forEach((id,p)->{var row=p.save();row.putUUID("Owner",id);memorials.add(row);});
+        tag.put("Portraits",memorials);
+        var history=new ListTag();
+        for(var u:unions.values()){
+            var row=new CompoundTag();row.putUUID("First",u.pair.a);row.putUUID("Second",u.pair.b);
+            row.putLong("Start",u.start);row.putLong("End",u.end);history.add(row);
+        }
+        tag.put("Unions",history);
         var adopted=new ListTag();
         adoptions.forEach((child,a)->{
             var row=new CompoundTag();row.putUUID("Child",child);row.putUUID("First",a.first);

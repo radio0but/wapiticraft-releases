@@ -17,7 +17,7 @@ final class ResidentMusicMemory {
     private final LinkedHashMap<UUID,Artist> roster=new LinkedHashMap<>();
     private UUID favorite;
 
-    private void rememberArtist(UUID id,String canonicalName){
+    void rememberArtist(UUID id,String canonicalName){
         if(id==null||canonicalName.isBlank())return;
         var earlier=roster.remove(id);
         roster.put(id,new Artist(canonicalName,earlier==null?1:Math.min(100,earlier.meetings()+1)));
@@ -28,6 +28,13 @@ final class ResidentMusicMemory {
         }
     }
 
+    java.util.List<String> favoriteNames(){
+        if(favorite==null||!roster.containsKey(favorite))return java.util.List.of();
+        return roster.entrySet().stream()
+            .sorted(java.util.Comparator.<java.util.Map.Entry<UUID,Artist>>comparingInt(e->e.getKey().equals(favorite)?0:1)
+                .thenComparing(e->-e.getValue().meetings()).thenComparing(e->e.getValue().name()))
+            .map(e->LifeStory.label(e.getValue().name())).distinct().limit(3).toList();
+    }
     boolean canRequestBooking(Resident resident){return hasMemory()&&fan(resident)&&favorite!=null&&roster.containsKey(favorite);}
     boolean suggestBooking(Resident resident,long now){
         if(!canRequestBooking(resident)||now<nextBooking)return false;

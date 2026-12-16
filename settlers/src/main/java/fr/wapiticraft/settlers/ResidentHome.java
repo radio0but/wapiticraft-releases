@@ -26,11 +26,18 @@ final class ResidentHome {
     private HouseholdStock fridge,wardrobe;
     private long nextFurnitureLookup;
     private ItemStack goods=ItemStack.EMPTY;
-    private boolean consumable;
+    private boolean consumable,portraitFrame;
+    boolean hasPortraitFrame(){return portraitFrame;}
+    void boughtPortraitFrame(){portraitFrame=true;}
+    void usedPortraitFrame(){portraitFrame=false;}
 
     static Set<BlockPos> room(ServerLevel level,BlockPos furniture){
         var state=level.getBlockState(furniture);
         var first=furniture.relative(state.getValue(HomeFurniture.FACING));
+        return walkRoom(level,first,furniture);
+    }
+    static Set<BlockPos> roomFrom(ServerLevel level,BlockPos first){return walkRoom(level,first,first);}
+    private static Set<BlockPos> walkRoom(ServerLevel level,BlockPos first,BlockPos center){
         var found=new HashSet<BlockPos>();
         var pending=new ArrayDeque<BlockPos>();
         if(roomFloor(level,first)){found.add(first);pending.add(first);}
@@ -38,7 +45,7 @@ final class ResidentHome {
             var p=pending.removeFirst();
             for(Direction d:Direction.Plane.HORIZONTAL){
                 var n=p.relative(d);
-                if(n.distManhattan(furniture)<=10&&!found.contains(n)&&roomFloor(level,n)){
+                if(n.distManhattan(center)<=10&&!found.contains(n)&&roomFloor(level,n)){
                     found.add(n);pending.add(n);
                 }
             }
@@ -123,7 +130,10 @@ final class ResidentHome {
             r.setItemSlot(EquipmentSlot.MAINHAND,goods.copy());
             r.setDropChance(EquipmentSlot.MAINHAND,0);
             w.markEquipped(r.getUUID(),r.getName().getString(),goods);
-        } else w.catalogue(r.getUUID(),r.getName().getString(),goods,consumable);
+            r.lifeStory().collected(goods,CivicBook.day(level));
+        }else if(w.catalogue(r.getUUID(),r.getName().getString(),goods,consumable)){
+            r.lifeStory().collected(goods,CivicBook.day(level));
+        }
         goods=ItemStack.EMPTY;consumable=false;
     }
 
@@ -169,12 +179,13 @@ final class ResidentHome {
         tag.put("Basket",basket);
         if(!goods.isEmpty()) tag.put("Goods",goods.save(registries));
         tag.putBoolean("Consumable",consumable);
-        return tag;
+        tag.putBoolean("PortraitFrame",portraitFrame);return tag;
     }
     void load(HolderLookup.Provider reg,CompoundTag tag){
         invalidate();food.clear();
         for(Tag t:tag.getList("Basket",Tag.TAG_COMPOUND))addFood(ItemStack.parseOptional(reg,(CompoundTag)t));
         goods=ItemStack.parseOptional(reg,tag.getCompound("Goods"));
+        portraitFrame=tag.getBoolean("PortraitFrame");
         consumable=tag.getBoolean("Consumable");
     }
 }

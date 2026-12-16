@@ -10,6 +10,7 @@
     "#minecraft:flowers",
     "minecraft:decorated_pot",
     "minecraft:glow_item_frame",
-    "minecraft:sea_lantern"
+    "minecraft:sea_lantern",
+    "wapiticraft_settlers:empty_portrait_frame"
   ]
 }

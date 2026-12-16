@@ -55,6 +55,20 @@ public final class MusicianRegistry {
             () -> new BlockItem(STAGE_POSITION_MAT.get(), new Item.Properties()));
     public static final Supplier<Block> CONTRACT_BUREAU = BLOCKS.register("contract_bureau", () -> new ContractBureauBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD).noOcclusion()));
     public static final Supplier<Item> CONTRACT_BUREAU_ITEM = ITEMS.register("contract_bureau", () -> new BlockItem(CONTRACT_BUREAU.get(), new Item.Properties()));
+    public static final Supplier<Block> PRODUCER_DESK = BLOCKS.register("producer_desk",
+        () -> new ProducerDeskBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD).noOcclusion()));
+    public static final Supplier<Item> PRODUCER_DESK_ITEM = ITEMS.register("producer_desk",
+        () -> new BlockItem(PRODUCER_DESK.get(), new Item.Properties()));
+    public static final Supplier<Item> VINYL_DISC=ITEMS.register("pressed_vinyl",()->new Item(new Item.Properties().stacksTo(16).component(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE,VinylPlayback.playable())));
+    public static final Supplier<Block> VINYL_ENGRAVER=BLOCKS.register("vinyl_engraver",
+        ()->new VinylEngraverBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.METAL)
+            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final Supplier<Item> VINYL_ENGRAVER_ITEM=ITEMS.register("vinyl_engraver",
+        ()->new BlockItem(VINYL_ENGRAVER.get(),new Item.Properties()));
+    public static final Supplier<BlockEntityType<VinylEngraverEntity>> VINYL_ENGRAVER_ENTITY=BLOCK_ENTITIES.register("vinyl_engraver",
+        ()->BlockEntityType.Builder.of(VinylEngraverEntity::new,VINYL_ENGRAVER.get()).build(null));
+    public static final Supplier<Item> VINYL_COMPOUND=ITEMS.register("vinyl_compound",()->new Item(new Item.Properties()));
+    public static final Supplier<Item> BLANK_VINYL=ITEMS.register("blank_vinyl",()->new Item(new Item.Properties()));
     public static final Supplier<Item> PERFORMANCE_CONTRACT = ITEMS.register("performance_contract", () -> new PerformanceContractItem(new Item.Properties().stacksTo(16)));
     public static final Supplier<BlockEntityType<FridgeBlockEntity>> FRIDGE_ENTITY = BLOCK_ENTITIES.register("fridge", () -> BlockEntityType.Builder.of(FridgeBlockEntity::new, FRIDGE.get()).build(null));
     public static final Supplier<BlockEntityType<ContractBureauBlockEntity>> CONTRACT_BUREAU_ENTITY = BLOCK_ENTITIES.register("contract_bureau", () -> BlockEntityType.Builder.of(ContractBureauBlockEntity::new, CONTRACT_BUREAU.get()).build(null));
@@ -67,6 +81,10 @@ public final class MusicianRegistry {
         output.accept(MUSICIAN_BED_ITEM.get());
         output.accept(MUSICIAN_SPAWN_EGG.get());
         output.accept(CONTRACT_BUREAU_ITEM.get());
+        output.accept(PRODUCER_DESK_ITEM.get());
+        output.accept(VINYL_COMPOUND.get());
+        output.accept(BLANK_VINYL.get());
+        output.accept(VINYL_ENGRAVER_ITEM.get());
         output.accept(STAGE_TILE_ITEM.get());
         output.accept(STAGE_POSITION_MAT_ITEM.get());
         ItemStack example = new ItemStack(PERFORMANCE_CONTRACT.get());
@@ -84,6 +102,7 @@ public final class MusicianRegistry {
         bus.addListener(MusicianRegistry::capabilities);
     }
     private static void capabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,VINYL_ENGRAVER_ENTITY.get(),VinylEngraverEntity::port);
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (state.getValue(FridgeBlock.HALF) == DoubleBlockHalf.UPPER) {
                 var lower = pos.below();

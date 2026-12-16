@@ -42,6 +42,7 @@ final class SettlerMourningGoal extends Goal {
         if(!(r.level() instanceof ServerLevel l)||path==null||grave==null)return;
         if(arrival<0&&ResidentHome.close(r,path.getTarget())){
             arrival=l.getGameTime();r.getNavigation().stop();r.rememberMourned(dead);
+            r.lifeStory().mourn(dead,CivicBook.get(l).name(dead),CivicBook.day(l));
         }
         if(arrival>=0){
             r.getLookControl().setLookAt(grave.getX()+.5,grave.getY()+.5,grave.getZ()+.5);

@@ -46,15 +46,16 @@ final class SettlerCouples extends SavedData {
 
     void observe(Resident self,ServerLevel level) {
         UUID who=self.getUUID();
-        if(bonds.containsKey(who)||self.isSleeping()||self.isBaby()||self.isInWaterOrBubble()||!self.isAlive()) return;
+        if(partner(who)!=null||self.interest().migrant()||self.isSleeping()||self.isBaby()||self.isInWaterOrBubble()||!self.isAlive()) return;
         long now=level.getServer().overworld().getGameTime();
         if(now-lastCleanup>1200) {
             lastCleanup=now;
             if(courtships.entrySet().removeIf(e->now-e.getValue().last()>LAPSE)) setDirty();
         }
         var candidates=level.getEntitiesOfClass(Resident.class,self.getBoundingBox().inflate(MEETING_RANGE,2.0,MEETING_RANGE),
-            other->who.compareTo(other.getUUID())<0 && other.isAlive() && !other.isBaby() && !other.interest().migrant() && !other.isSleeping()
-                && !other.isInWaterOrBubble() && !bonds.containsKey(other.getUUID())
+            other->(bond(who)!=null ? bond(other.getUUID())==null
+                    : bond(other.getUUID())==null && who.compareTo(other.getUUID())<0) && other.isAlive() && !other.isBaby() && !other.interest().migrant() && !other.isSleeping()
+                && !other.isInWaterOrBubble()
                 && self.distanceToSqr(other)<=MEETING_RANGE*MEETING_RANGE);
         candidates.sort(Comparator.comparingDouble(self::distanceToSqr));
         for(Resident other:candidates.stream().limit(6).toList()) {
@@ -77,15 +78,25 @@ final class SettlerCouples extends SavedData {
         }
     }
 
-    private boolean pair(Resident a,Resident b,ServerLevel level,long now) {
+    boolean pair(Resident a,Resident b,ServerLevel level,long now) {
         var x=a.getUUID();var y=b.getUUID();
-        if(x.equals(y)||bonds.containsKey(x)||bonds.containsKey(y)) return false;
+        if(x.equals(y)||!a.isAlive()||!b.isAlive()||a.isBaby()||b.isBaby()
+                ||partner(x)!=null||bond(y)!=null||!mutual(a.profile(),b.profile())
+                ||CivicBook.get(level).parentRelated(x,y,a.profile(),b.profile()))return false;
+        var beds=SettlerBeds.get(level);
+        var former=bond(x);
+        boolean remarriage=former!=null;
+        if(remarriage){
+            var deceased=CivicBook.get(level).person(former.partner());
+            if(deceased==null||deceased.alive()||!beds.joinWidowedHome(level,a,b))return false;
+            b.homeChanged();
+            a.homeLife().invalidate();
+        }
         bonds.put(x,new Bond(y,b.getName().getString(),now,false));
         bonds.put(y,new Bond(x,a.getName().getString(),now,false));
         CivicBook.get(level).union(level,a,b);
         courtships.keySet().removeIf(k->k.a.equals(x)||k.b.equals(x)||k.a.equals(y)||k.b.equals(y));
-        SettlerBeds.get(level).release(x);
-        SettlerBeds.get(level).release(y);
+        if(!remarriage){beds.release(x);beds.release(y);}
         for(Resident r:new Resident[]{a,b}) {
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,r.getX(),r.getY()+1.65,r.getZ(),6,.3,.25,.3,.03);
         }
@@ -96,21 +107,15 @@ final class SettlerCouples extends SavedData {
     void died(Resident resident,ServerLevel level) {
         var who=resident.getUUID();
         var bond=bonds.get(who);
-        if(bond==null)return;
-        if(bond.bereaved()){
-            SettlerFamilies.get(level).parentDied(level,who,bond.partner());
-            return;
-        }
+        SettlerFamilies.get(level).parentDied(level,who);
+        if(bond==null||bond.bereaved())return;
         bonds.put(who,new Bond(bond.partner(),bond.name(),bond.since(),true));
         var survivor=bonds.get(bond.partner());
         if(survivor!=null && survivor.partner().equals(who)) {
             bonds.put(bond.partner(),new Bond(who,resident.getName().getString(),survivor.since(),true));
         }
         SettlerBeds.get(level).release(who);
-        var families=SettlerFamilies.get(level);
-        if(!families.hasDependent(level,bond.partner()))SettlerBeds.get(level).release(bond.partner());
         if(level.getEntity(bond.partner()) instanceof Resident r)r.homeLife().invalidate();
-        families.parentDied(level,who,bond.partner());
         setDirty();
     }
 
@@ -141,7 +146,7 @@ final class SettlerCouples extends SavedData {
             var row=(CompoundTag)raw;
             if(!row.hasUUID("A")||!row.hasUUID("B")||result.courtships.size()>=4096) continue;
             UUID a=row.getUUID("A"),b=row.getUUID("B");
-            if(a.equals(b)||result.bonds.containsKey(a)||result.bonds.containsKey(b)) continue;
+            if(a.equals(b)||result.partner(a)!=null||result.partner(b)!=null) continue;
             result.courtships.put(Key.of(a,b),new History(Math.clamp(row.getInt("Count"),0,24),row.getLong("At")));
         }
         return result;

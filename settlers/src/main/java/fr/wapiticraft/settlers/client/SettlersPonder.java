@@ -330,7 +330,7 @@ public final class SettlersPonder implements PonderPlugin {
         scene.idle(153);
         scene.world().showSection(u.select().fromTo(5, 1, 5, 7, 1, 7), Direction.DOWN);
         scene.overlay().showOutline(PonderPalette.GREEN, "civic_panel_3", u.select().fromTo(5, 0, 5, 7, 0, 7), 165);
-        scene.overlay().showText(165).attachKeyFrame().pointAt(u.vector().topOf(6, 1, 6)).text("Admins select the tops of two opposite floor corners to define a cemetery. Settlers place graves and relatives can visit.");
+        scene.overlay().showText(165).attachKeyFrame().pointAt(u.vector().topOf(6, 1, 6)).text("Click Cemetery, then use an empty hand to select the tops of two opposite floor corners. Settlers place graves and relatives can visit.");
         scene.idle(175);
         scene.markAsFinished();
     }

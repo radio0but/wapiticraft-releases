@@ -1,0 +1,13 @@
+{
+  "type": "create:pressing",
+  "ingredients": [
+    {
+      "item": "wapiticraft_musicians:vinyl_compound"
+    }
+  ],
+  "results": [
+    {
+      "id": "wapiticraft_musicians:blank_vinyl"
+    }
+  ]
+}

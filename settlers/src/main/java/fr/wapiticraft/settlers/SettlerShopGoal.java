@@ -33,6 +33,8 @@ final class SettlerShopGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
+    private boolean portraitSupply;
+
     @Override public boolean canUse() {
         if (!(resident.level() instanceof ServerLevel level) || !level.dimensionType().natural()
                 || resident.isBaby() || resident.isSleeping() || resident.isInWater() || level.getGameTime() < nextTry
@@ -41,6 +43,7 @@ final class SettlerShopGoal extends Goal {
         nextTry = now + 40 + Math.floorMod(resident.getId(), 19);
         shop = null;
         path = null;
+        portraitSupply=false;
         var life = resident.shopLife();
         var home=resident.homeLife();
         var families=SettlerFamilies.get(level);
@@ -54,6 +57,11 @@ final class SettlerShopGoal extends Goal {
         if((home.fridge(level,resident)!=null||life.foodFirst(resident))&&grocery&&choose(level,ShopCategory.GROCER,now))return true;
         if(home.hasGoods())return false;
         if(home.canBuyGear(level,resident)&&life.due(ShopCategory.EQUIPMENT,now)&&choose(level,ShopCategory.EQUIPMENT,now))return true;
+        if(!home.hasPortraitFrame()&&FamilyPortraitWalls.get(level).target(level,resident)!=null){
+            portraitSupply=true;
+            if(choose(level,ShopCategory.DECOR,now))return true;
+            portraitSupply=false;
+        }
         ShopCategory first=life.interest(resident), second=life.secondary(resident);
         if(life.varyFirst(resident,level)) { var swap=first;first=second;second=swap; }
         if(life.due(first,now) && (choose(level,first,now)||choose(level,second,now))) return true;
@@ -68,13 +76,16 @@ final class SettlerShopGoal extends Goal {
         var life = resident.shopLife();
         var shops = ShopDirectory.get(level).nearby(level, resident.blockPosition(), SettlerTravel.RADIUS);
         if (DEBUG) trace("looking for "+category+" from "+shops.stream().map(ShopMarker::name).toList());
-        shops.removeIf(s -> (s.category() != category && s.category() != ShopCategory.GENERAL)
+        shops.removeIf(s -> (s.category() != category && (portraitSupply||s.category() != ShopCategory.GENERAL))
             || !resident.hunger().urgent()&&life.observedPriority(s, now) >= 4);
         shops.sort(Comparator.comparingDouble((ShopMarker s)->life.shopScore(resident,s,category,now))
             .thenComparingLong(s->s.getBlockPos().asLong()));
         int routeAttempts = 0;
         for (ShopMarker candidate : shops.stream().limit(16).toList()) {
-            if (!ResidentInterest.hasStock(level, candidate, category)) continue;
+            if(portraitSupply){
+                if(ShopDirectory.get(level).shelves(level,candidate,resident.blockPosition()).stream()
+                        .noneMatch(d->!d.preferred(stack->stack.is(Settlers.EMPTY_FRAME.get()),i->0,false).isEmpty()))continue;
+            }else if (!ResidentInterest.hasStock(level, candidate, category)) continue;
             if (routeAttempts++ >= 6) break;
             BlockPos entry = candidate.entry();
             if (entry == null || !level.hasChunkAt(entry)) continue;
@@ -142,7 +153,10 @@ final class SettlerShopGoal extends Goal {
             else {
                 var home=resident.homeLife();
                 var fridge=home.fridge(level,resident);
-                if(intent==ShopCategory.GROCER&&fridge!=null){
+                if(portraitSupply&&article.is(Settlers.EMPTY_FRAME.get())){
+                    home.boughtPortraitFrame();
+                    resident.shopLife().tookHome(resident,level,shop,intent,article,level.getGameTime());
+                }else if(intent==ShopCategory.GROCER&&fridge!=null){
                     home.addFood(article);
                     int batch=SettlerFamilies.get(level).stockingForChildren(level,resident)?HouseholdStock.PORTABLE:6;
                     int limit=Math.min(batch,home.reserveTarget(level,resident,fridge)-fridge.foodCount());
@@ -153,13 +167,13 @@ final class SettlerShopGoal extends Goal {
                         if(more.isEmpty()||!home.addFood(more))break;
                         last=more;
                     }
-                    resident.shopLife().tookHome(shop,intent,article,level.getGameTime());
+                    resident.shopLife().tookHome(resident,level,shop,intent,article,level.getGameTime());
                 } else if(intent==ShopCategory.GROCER&&SettlerFamilies.get(level).carryToChild(level,resident)) {
                     home.addFood(article);
-                    resident.shopLife().tookHome(shop,intent,article,level.getGameTime());
+                    resident.shopLife().tookHome(resident,level,shop,intent,article,level.getGameTime());
                 } else if(intent!=ShopCategory.GROCER&&home.wardrobe(level,resident)!=null){
                     home.setGoods(article,intent==ShopCategory.GENERAL);
-                    resident.shopLife().tookHome(shop,intent,article,level.getGameTime());
+                    resident.shopLife().tookHome(resident,level,shop,intent,article,level.getGameTime());
                 } else {
                     resident.shopLife().took(resident,level,shop,intent,article,level.getGameTime());
                     if(intent==ShopCategory.GROCER)resident.playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT,.4F,1.0F);
@@ -177,7 +191,10 @@ final class SettlerShopGoal extends Goal {
         return resident.position().distanceToSqr(Vec3.atBottomCenterOf(pos)) < 1.25D;
     }
 
-    private boolean matches(ItemStack item) { return intent.desired(item) && shop.category().accepts(item); }
+    private boolean matches(ItemStack item){
+        return portraitSupply?item.is(Settlers.EMPTY_FRAME.get())
+            :!item.is(Settlers.EMPTY_FRAME.get())&&intent.desired(item)&&shop.category().accepts(item);
+    }
 
     private int rank(ItemStack stack){return resident.shopLife().articleScore(resident,shop,stack,ItemStack.EMPTY,true);}
 

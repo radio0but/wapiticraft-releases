@@ -14,6 +14,7 @@ public final class ResidentRendering {
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(Settlers.FAMILY_POSTER_DATA.get(),FamilyPosterRenderer::new);
         event.registerBlockEntityRenderer(Settlers.SHOP_DISPLAY_ENTITY.get(), ShopDisplayRenderer::new);
         event.registerBlockEntityRenderer(Settlers.SHOP_MARKER_ENTITY.get(), ShopMarkerRenderer::new);
         event.registerEntityRenderer(Settlers.RESIDENT.get(), SettlerRenderer::new);

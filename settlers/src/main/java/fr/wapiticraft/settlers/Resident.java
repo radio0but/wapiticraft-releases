@@ -185,6 +185,8 @@ public final class Resident extends PathfinderMob {
         SettlerBeds.get(level).release(getUUID());
         discard();
     }
+    private final LifeStory lifeStory=new LifeStory();
+    LifeStory lifeStory(){return lifeStory;}
     private final ResidentHome homeLife=new ResidentHome();
     ResidentHome homeLife(){return homeLife;}
     private final ResidentShopLife shopLife = new ResidentShopLife();
@@ -272,6 +274,7 @@ public final class Resident extends PathfinderMob {
         goalSelector.addGoal(7, new SettlerOutingGoal(this,false));
         goalSelector.addGoal(7, new SettlerCompanionGoal(this));
         goalSelector.addGoal(8, new SettlerMourningGoal(this));
+        goalSelector.addGoal(8, new SettlerPortraitGoal(this));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         goalSelector.addGoal(9, new SettlerShopGoal(this));
@@ -287,6 +290,7 @@ public final class Resident extends PathfinderMob {
             if(newborn)civicEpoch=civic.epoch();
             if(civicEpoch!=civic.epoch()){adminRemove(civicLevel);return;}
             if(!registeredCivicThisLoad||newborn||(tickCount+getId())%100==0){
+                lifeStory.track(CivicBook.day(civicLevel));
                 civic.seen(civicLevel,this,newborn&&isBaby());registeredCivicThisLoad=true;
             }
             if (villageAnchor==null) villageAnchor=blockPosition();
@@ -339,6 +343,7 @@ public final class Resident extends PathfinderMob {
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (villageAnchor != null) tag.putLong("VillageAnchor", villageAnchor.asLong());
+        tag.put("LifeStory",lifeStory.save());
         tag.put("ShopLife", shopLife.save(registryAccess()));
         tag.put("HomeLife",homeLife.save(registryAccess()));
         tag.putLong("CivicEpoch",civicEpoch);
@@ -378,6 +383,7 @@ public final class Resident extends PathfinderMob {
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         villageAnchor = tag.contains("VillageAnchor", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("VillageAnchor")) : null;
+        lifeStory.load(tag.getCompound("LifeStory"));
         shopLife.load(tag.getCompound("ShopLife"), registryAccess());
         homeLife.load(registryAccess(),tag.getCompound("HomeLife"));
         legacyCivicStampMissing=!tag.contains("CivicEpoch",net.minecraft.nbt.Tag.TAG_LONG);

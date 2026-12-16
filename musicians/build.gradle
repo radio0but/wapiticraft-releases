@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
-version = '0.1.2'
+version = '0.1.3'
 group = 'fr.wapiticraft.musicians'
 base.archivesName = 'wapiticraft_musicians'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -29,7 +29,8 @@ neoForge {
             gameDirectory = project.file(providers.gradleProperty('musiciansGameTestDir')
                     .getOrElse('run/gametest'))
             loggingConfigFile = project.file('config/gametest-log4j2.xml')
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'wapiticraft_musicians'
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('musiciansGameTestNamespaces')
+                    .getOrElse('wapiticraft_musicians')
             systemProperty 'wapiticraft_musicians.disableSkinNetwork', 'true'
         }
     }

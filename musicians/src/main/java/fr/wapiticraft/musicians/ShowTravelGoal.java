@@ -1,5 +1,7 @@
 package fr.wapiticraft.musicians;
 
+import java.util.UUID;
+
 import fr.wapiticraft.tools.GuitarStandBlock;
 import fr.wapiticraft.tools.api.GuitarInstruments;
 import java.util.Comparator;
@@ -42,6 +44,7 @@ final class ShowTravelGoal extends Goal {
     private boolean returning;
     private long targetTime;
     private java.util.UUID targetContract;
+    private boolean targetBand;
 
     ShowTravelGoal(MusicianEntity musician) {
         this.musician = musician;
@@ -74,6 +77,10 @@ final class ShowTravelGoal extends Goal {
         }
         var stage = eligibleStage(player, id);
         if (stage == null) return false;
+        if (ScheduledShowData.get(player.serverLevel()).hasBandBooking(musician.getUUID())) {
+            reply(player, "band_booking_conflict");
+            return false;
+        }
         var station = destination(musician, player.serverLevel(), stage, requested);
         if (station == null) {
             reply(player, "invalid_position");
@@ -85,11 +92,16 @@ final class ShowTravelGoal extends Goal {
         return true;
     }
 
+    static UUID individualAssignment(MusicianEntity musician) {
+        var data = musician.getPersistentData();
+        return data.hasUUID(CONTRACT) ? data.getUUID(CONTRACT) : null;
+    }
+
     private static BlockPos eligibleStage(ServerPlayer player, java.util.UUID id) {
         var world = player.serverLevel();
         var data = ScheduledShowData.get(world);
         var show = id == null ? null : data.findByContract(id).orElse(null);
-        if (show == null || show.status() != ScheduledShowData.Status.SCHEDULED) {
+        if (show == null || show.status() != ScheduledShowData.Status.SCHEDULED || data.bandPlan(id).isPresent()) {
             reply(player, "schedule_first");
             return null;
         }
@@ -176,16 +188,36 @@ final class ShowTravelGoal extends Goal {
     }
 
     private Station currentTarget(boolean continuing) {
-        if (!(musician.level() instanceof ServerLevel world) || !musician.getPersistentData().hasUUID(CONTRACT))
-            return null;
-        var id = musician.getPersistentData().getUUID(CONTRACT);
+        if (!(musician.level() instanceof ServerLevel world) || world != world.getServer().overworld()) return null;
         var shows = ScheduledShowData.get(world);
+        var call = !continuing || targetBand ? shows.bandCall(musician.getUUID(), continuing ? targetContract : null,
+                world.getDayTime(), System.currentTimeMillis(), mountedByShow) : null;
+        if (call != null) {
+            var stage = shows.stage(call.show().contractId());
+            var a = call.placement();
+            if (continuing && (targetTime != call.show().scheduledOverworldTick() || target == null
+                    || !target.seat().equals(a.position()) || target.skill() != a.role())) return null;
+            var station = continuing && target.standing() && carryingShowGuitar
+                    ? continuedDestination(world, stage)
+                    : destinations(musician, world, stage)
+                      .filter(s -> s.seat().equals(a.position()) && s.skill() == a.role()).findFirst().orElse(null);
+            if (station != null && !continuing) {
+                targetBand = true;
+                targetTime = call.show().scheduledOverworldTick();
+                targetContract = call.show().contractId();
+            }
+            return station;
+        }
+        if (continuing && targetBand) return null;
+        var id = individualAssignment(musician);
+        if (id == null) return null;
         var show = shows.findByContract(id).orElse(null);
         if (show == null || (continuing && (!id.equals(targetContract)
                 || show.scheduledOverworldTick() != targetTime
                 || (target != null && musician.getPersistentData().contains(POSITION)
                     && target.seat().asLong() != musician.getPersistentData().getLong(POSITION))))) return null;
         if (!continuing) {
+            targetBand = false;
             targetContract = id;
             targetTime = show.scheduledOverworldTick();
         }
@@ -211,6 +243,13 @@ final class ShowTravelGoal extends Goal {
                         ? musician.isMountedAtInstrumentSeat(target.instrument(), target.seat())
                         : !musician.isPassenger())
                 && target.equals(currentTarget(true));
+    }
+
+    boolean waitingAtBandStation(UUID contract) {
+        return targetBand && mountedByShow && target != null && contract.equals(targetContract)
+                && musician.isAlive() && (target.standing() ?
+                    musician.distanceToSqr(Vec3.atBottomCenterOf(target.seat())) <= 0.16
+                    : musician.isMountedAtInstrumentSeat(target.instrument(), target.seat()));
     }
 
     boolean holdsShowSeat() {
@@ -244,7 +283,7 @@ final class ShowTravelGoal extends Goal {
             var clock = ConcertClock.forServer(level.getServer());
             var snapshot = clock.snapshot(world);
             var data = ScheduledShowData.get(level);
-            var id = musician.getPersistentData().getUUID(CONTRACT);
+            var id = targetContract;
             var show = data.findByContract(id).orElse(null);
             if (target.standing() && target.role() == StageInstruments.Role.SINGING) {
                 if (show != null && show.status() == ScheduledShowData.Status.STARTED) {
@@ -263,6 +302,7 @@ final class ShowTravelGoal extends Goal {
                 }
                 return;
             }
+            if (targetBand) return; // The group playback controller owns the start, not the first performer to arrive.
             if (show != null && data.realTime(show) != null) {
                 if (data.startAt(id, System.currentTimeMillis())) ShowMidiPlayback.start(world, id);
             } else if (snapshot.health() != ConcertClock.ClockHealth.TIME_JUMPED
@@ -328,7 +368,8 @@ final class ShowTravelGoal extends Goal {
             var show = ScheduledShowData.get(level).findByContract(targetContract).orElse(null);
             returning = show != null && (show.status() == ScheduledShowData.Status.FINISHED
                     || show.status() == ScheduledShowData.Status.SHORTENED
-                    || show.status() == ScheduledShowData.Status.CANCELLED);
+                    || show.status() == ScheduledShowData.Status.CANCELLED
+                    || (targetBand && show.status() == ScheduledShowData.Status.NEEDS_RESCHEDULE));
         }
         if (target != null && target.standing()) {
             if (musician.level() instanceof ServerLevel level)

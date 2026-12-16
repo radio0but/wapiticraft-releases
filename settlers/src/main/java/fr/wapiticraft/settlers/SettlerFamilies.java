@@ -41,18 +41,25 @@ final class SettlerFamilies extends SavedData {
     record Move(Resident child,GlobalPos origin,GlobalPos destination) {}
     private final Map<Key,Nursery> families=new HashMap<>();
     private final Map<UUID,Key> active=new HashMap<>();
+    private final Map<UUID,Key> byParent=new HashMap<>();
 
     static SettlerFamilies get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,"wapiticraft_settlers_families");
     }
 
-    void clearRecords(){families.clear();active.clear();setDirty();}
+    void clearRecords(){families.clear();active.clear();byParent.clear();setDirty();}
 
     private void store(Key key,Nursery record) {
         var old=families.put(key,record);
-        if(old!=null&&old.child!=null) active.remove(old.child,key);
-        if(record.child!=null) active.put(record.child,key);
+        if(old!=null&&old.child!=null){
+            active.remove(old.child,key);byParent.remove(key.first,key);byParent.remove(key.second,key);
+        }
+        if(record.child!=null)index(key,record.child);
         setDirty();
+    }
+
+    private void index(Key key,UUID child){
+        active.put(child,key);byParent.put(key.first,key);byParent.put(key.second,key);
     }
 
     boolean hasChildAt(ServerLevel level,BlockPos pos,UUID uuid) {
@@ -63,12 +70,24 @@ final class SettlerFamilies extends SavedData {
     }
 
     private Nursery registered(ServerLevel level,UUID parent){
-        var bond=SettlerCouples.get(level).bond(parent);
-        return bond==null?null:families.get(Key.of(parent,bond.partner()));
+        var key=byParent.get(parent);
+        if(key!=null){
+            var nursery=families.get(key);
+            if(nursery!=null&&nursery.child!=null&&!orphan(level,nursery.child))return nursery;
+        }
+        var partner=SettlerCouples.get(level).partner(parent);
+        if(partner==null)return null;
+        key=byParent.get(partner);
+        if(key==null)return null;
+        var nursery=families.get(key);
+        var beds=SettlerBeds.get(level);
+        var mine=beds.claimOf(parent);var theirs=beds.claimOf(partner);
+        return nursery!=null&&nursery.child!=null&&mine!=null&&theirs!=null
+            &&mine.dimension().equals(level.dimension())&&theirs.dimension().equals(level.dimension())
+            &&beds.sameDouble(level,mine.pos(),theirs.pos())?nursery:null;
     }
     boolean hasDependent(ServerLevel level,UUID parent){
-        var n=registered(level,parent);
-        return n!=null&&n.child!=null;
+        return registered(level,parent)!=null;
     }
     private Nursery activeNursery(ServerLevel level,Resident parent){
         var n=registered(level,parent.getUUID());
@@ -104,8 +123,8 @@ final class SettlerFamilies extends SavedData {
         var k=active.get(id);
         return k!=null&&dead(level,k.first)&&dead(level,k.second);
     }
-    void parentDied(ServerLevel level,UUID a,UUID b){
-        var n=families.get(Key.of(a,b));
+    void parentDied(ServerLevel level,UUID deceased){
+        var n=families.get(byParent.get(deceased));
         if(n!=null&&n.child!=null&&orphan(level,n.child))discardCrib(level,n.cradle,n.child);
     }
     private boolean solo(ServerLevel level,Resident r){
@@ -152,12 +171,8 @@ final class SettlerFamilies extends SavedData {
     }
     int shareMeal(ServerLevel level,Resident parent,int totalNutrition,int range) {
         if (totalNutrition < 2) return 0;
-        var bond = SettlerCouples.get(level).bond(parent.getUUID());
-        if (bond == null) return 0;
-        // A surviving parent can still feed the child of the original couple.
-        var nursery = families.get(Key.of(parent.getUUID(), bond.partner()));
-        if (nursery == null || nursery.child == null || !(level.getEntity(nursery.child) instanceof Resident child)
-                || !child.isAlive() || !child.isBaby() || child.distanceToSqr(parent) > range * range) return 0;
+        var child=childOf(level,parent);
+        if(child==null||child.distanceToSqr(parent)>range*range)return 0;
         return child.hunger().eat(totalNutrition / 2);
     }
 
@@ -185,6 +200,7 @@ final class SettlerFamilies extends SavedData {
             }
             return;
         }
+        if(hasDependent(level,a)||hasDependent(level,b))return;
         if(!adult.age().fertile()||!other.age().fertile())return;
         long day=Math.floorDiv(level.getDayTime(),ResidentAge.DAY);
         if(n!=null && n.lastBirthDay==day) return;
@@ -300,13 +316,7 @@ final class SettlerFamilies extends SavedData {
             if(old!=null&&id.equals(old.child)) {
                 home=old.cradle!=null ? old.cradle : home;
                 store(key,new Nursery(null,null,old.lastBirthDay));
-                var couples=SettlerCouples.get(current);
-                for(var adult:List.of(key.first,key.second)){
-                    var bond=couples.bond(adult);
-                    if(bond==null||!bond.bereaved())continue;
-                    if(current.getEntity(adult) instanceof Resident r&&r.isSleeping())r.stopSleeping();
-                    SettlerBeds.get(current).release(adult);
-                }
+
             }
         }
         discardCrib(current,home,id);
@@ -418,8 +428,9 @@ final class SettlerFamilies extends SavedData {
             var dim=ResourceLocation.tryParse(row.getString("Dimension"));
             GlobalPos home=dim==null||!row.contains("Cradle",Tag.TAG_LONG) ? null :
                 GlobalPos.of(ResourceKey.create(Registries.DIMENSION,dim),BlockPos.of(row.getLong("Cradle")));
-            if(child!=null&&(home==null||child.equals(a)||child.equals(b)||result.active.putIfAbsent(child,key)!=null)) child=null;
+            if(child!=null&&(home==null||child.equals(a)||child.equals(b)||result.active.containsKey(child))) child=null;
             result.families.put(key,new Nursery(child,child==null?null:home,row.getLong("LastBirthDay")));
+            if(child!=null)result.index(key,child);
         }
         return result;
     }

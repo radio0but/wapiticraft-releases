@@ -28,6 +28,7 @@ public final class ContractBureauNetwork {
         var registrar = event.registrar("11");
         ShowLiveInput.register(registrar);
         StageDirectory.register(registrar);
+        BandBookingMenu.register(registrar);
         registrar
                 .playToServer(Request.TYPE, Request.CODEC,
                         (payload, context) -> context.enqueueWork(() -> handle(context, payload)))
@@ -151,6 +152,10 @@ public final class ContractBureauNetwork {
                         }).isPresent();
                 status = KEY + (linked ? "stage_linked" : "stage_unavailable");
             }
+            case LIST_BANDS, LIST_BAND_SETLISTS, BIND_BAND -> {
+                BandBookingMenu.handle(player, menu, bureau, request);
+                return;
+            }
             case COPY_TWO -> status = createCopies(player, level, bureau);
             default -> { return; }
         }
@@ -158,7 +163,7 @@ public final class ContractBureauNetwork {
         sendSnapshot(player, pos, status);
     }
 
-    private static boolean isValidBureau(ServerPlayer player, ServerLevel level, BlockPos pos) {
+    static boolean isValidBureau(ServerPlayer player, ServerLevel level, BlockPos pos) {
         return pos != null && player.distanceToSqr(pos.getX() + .5D, pos.getY() + .5D, pos.getZ() + .5D) <= 64.0D
                 && level.hasChunkAt(pos) && level.getBlockState(pos).is(MusicianRegistry.CONTRACT_BUREAU.get())
                 && level.getBlockEntity(pos) instanceof ContractBureauBlockEntity;
@@ -206,9 +211,11 @@ public final class ContractBureauNetwork {
         }
         ScheduledShowData.Show show = existing.get();
         if (!show.ownerId().equals(player.getUUID())) return KEY + "status.not_owner";
-        var updated = shows.reschedule(show.showId(), player.getUUID(), target, delayDays,
-                now.currentOverworldTick()).orElse(null);
-        if (updated == null) return KEY + "status.not_owner";
+        boolean band=shows.bandPlan(contractId).isPresent();
+        var updated=(band?shows.rescheduleBand(show.showId(),player.getUUID(),target,delayDays,
+                now.currentOverworldTick(),BandBookingPlan.Clock.WORLD):shows.reschedule(show.showId(),
+                player.getUUID(),target,delayDays,now.currentOverworldTick())).orElse(null);
+        if(updated==null)return KEY+(band?"band_reschedule_blocked":"status.not_owner");
         shows.useMinecraftTime(updated);
         return KEY + "status.show_rescheduled";
     }
@@ -228,10 +235,12 @@ public final class ContractBureauNetwork {
         if (target.epochMillis() - now > 36500L * 86400000L) return KEY + "status.target_too_far";
         var data = ScheduledShowData.get(level);
         var old = data.findByContract(id).orElse(null);
-        var show = old == null
-                ? data.scheduleIfAbsent(id, player.getUUID(), target.epochMillis(), 0, now)
-                : data.reschedule(old.showId(), player.getUUID(), target.epochMillis(), 0, now).orElse(null);
-        if (show == null) return KEY + "status.not_owner";
+        boolean band=data.bandPlan(id).isPresent();
+        if(old!=null&&!old.ownerId().equals(player.getUUID()))return KEY+"status.not_owner";
+        var show=old==null?data.scheduleIfAbsent(id,player.getUUID(),target.epochMillis(),0,now):
+            (band?data.rescheduleBand(old.showId(),player.getUUID(),target.epochMillis(),0,now,BandBookingPlan.Clock.REAL):
+                data.reschedule(old.showId(),player.getUUID(),target.epochMillis(),0,now)).orElse(null);
+        if(show==null)return KEY+(band?"band_reschedule_blocked":"status.not_owner");
         data.useRealTime(show, target.zone());
         return KEY + (old == null ? "status.show_scheduled" : "status.show_rescheduled");
     }
@@ -260,7 +269,7 @@ public final class ContractBureauNetwork {
         return KEY + "status.copies_created";
     }
 
-    private static void sendSnapshot(ServerPlayer player, BlockPos pos, String messageKey) {
+    static void sendSnapshot(ServerPlayer player, BlockPos pos, String messageKey) {
         ServerLevel level = player.serverLevel();
         ContractBureauBlockEntity bureau = (ContractBureauBlockEntity) level.getBlockEntity(pos);
         ConcertClock clock = ConcertClock.forServer(level.getServer());
@@ -332,7 +341,7 @@ public final class ContractBureauNetwork {
         PacketDistributor.sendToPlayer(player, snapshot);
     }
 
-    public enum Action { CREATE_ORIGINAL, PROGRAM, COPY_TWO, REFRESH, READ_ORIGINAL, CANCEL, PURGE, LINK_STAGE, PROGRAM_REAL, SET_MIDI, LIVE_MODE, START_LIVE, FINISH_LIVE, TOGGLE_WARP, NAME_STAGE, LIST_STAGES, LINK_NAMED_STAGE, SET_LIVE_MINUTES }
+    public enum Action { CREATE_ORIGINAL, PROGRAM, COPY_TWO, REFRESH, READ_ORIGINAL, CANCEL, PURGE, LINK_STAGE, PROGRAM_REAL, SET_MIDI, LIVE_MODE, START_LIVE, FINISH_LIVE, TOGGLE_WARP, NAME_STAGE, LIST_STAGES, LINK_NAMED_STAGE, SET_LIVE_MINUTES, LIST_BANDS, LIST_BAND_SETLISTS, BIND_BAND }
 
     public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_REFRESH_TICK.remove(event.getEntity().getUUID());

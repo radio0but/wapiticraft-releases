@@ -32,6 +32,9 @@ public final class MusiciansPonder implements PonderPlugin {
         helper.forComponents(helper.asLocation("contract_bureau"), helper.asLocation("performance_contract")).addStoryBoard("bureau", MusiciansPonder::contractArchive);
         helper.forComponents(helper.asLocation("contract_bureau")).addStoryBoard("bureau", MusiciansPonder::automaticShow);
         helper.forComponents(helper.asLocation("contract_bureau")).addStoryBoard("bureau", MusiciansPonder::liveShowWarp);
+        helper.forComponents(helper.asLocation("producer_desk")).addStoryBoard("production_desk", MusiciansPonder::produce_music);
+        helper.forComponents(helper.asLocation("vinyl_engraver"), helper.asLocation("vinyl_compound"), helper.asLocation("blank_vinyl"), helper.asLocation("pressed_vinyl")).addStoryBoard("record_workshop", MusiciansPonder::make_records);
+        helper.forComponents(helper.asLocation("pressed_vinyl"), helper.asLocation("vinyl_engraver")).addStoryBoard("record_listening", MusiciansPonder::play_a_record);
     }
 
     private static ItemStack item(String id) {
@@ -274,6 +277,66 @@ public final class MusiciansPonder implements PonderPlugin {
         scene.idle(135);
         scene.overlay().showText(149).attachKeyFrame().pointAt(u.vector().topOf(3, 1, 3)).text("Click End show to stop the live broadcast and restore the clock. Automatic playback restores it when the track ends.");
         scene.idle(159);
+        scene.markAsFinished();
+    }
+
+    private static void produce_music(SceneBuilder scene, SceneBuildingUtil u) {
+        scene.title("produce_music", "From recordings to albums and setlists");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.85f);
+        scene.showBasePlate();
+        scene.idle(12);
+        scene.world().showSection(u.select().position(3, 1, 4), Direction.DOWN);
+        scene.overlay().showControls(u.vector().topOf(3, 1, 4), Pointing.DOWN, 32).rightClick();
+        scene.overlay().showText(125).attachKeyFrame().pointAt(u.vector().topOf(3, 1, 4)).text("Place the Music Production Desk. In Groups, name your band and assign recruited musicians to roles they have practised.");
+        scene.idle(135);
+        scene.overlay().showText(144).attachKeyFrame().pointAt(u.vector().topOf(3, 1, 4)).text("Server operator: put a mono Ogg Vorbis file (44.1 or 48 kHz) in the world’s wapiticraft-music/inbox folder. Run /musiclibrary import <file.ogg>.");
+        scene.idle(154);
+        scene.overlay().showText(129).attachKeyFrame().pointAt(u.vector().topOf(3, 1, 4)).text("Open Albums, create a draft for the selected band, then add recordings from Library. Use Up / Down to change the track order.");
+        scene.idle(139);
+        scene.overlay().showText(111).attachKeyFrame().pointAt(u.vector().topOf(3, 1, 4)).text("An operator can Publish the draft as a fixed edition. This makes it available to the Vinyl Engraver.");
+        scene.idle(121);
+        scene.overlay().showText(139).attachKeyFrame().pointAt(u.vector().topOf(3, 1, 4)).text("For a show, use Setlists instead. Add main songs and an optional encore. MIDI remains available in the studio and the older show workflow.");
+        scene.idle(149);
+        scene.markAsFinished();
+    }
+
+    private static void make_records(SceneBuilder scene, SceneBuildingUtil u) {
+        scene.title("make_records", "Mix, press and engrave a record");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.85f);
+        scene.showBasePlate();
+        scene.idle(12);
+        scene.world().showSection(u.select().fromTo(2, 1, 4, 2, 3, 4), Direction.DOWN);
+        scene.overlay().showText(130).attachKeyFrame().pointAt(u.vector().topOf(2, 1, 4)).text("Combine a slimeball, black dye and honeycomb in a Create Basin under a powered Mechanical Mixer. The result is Vinyl Compound.");
+        scene.idle(140);
+        scene.world().showSection(u.select().position(4, 3, 4), Direction.DOWN);
+        scene.overlay().showText(138).attachKeyFrame().pointAt(u.vector().topOf(4, 1, 4)).text("Use a powered Mechanical Press on the compound to make a Blank Vinyl. The mixing and pressing recipes appear in JEI when it is installed.");
+        scene.idle(148);
+        scene.world().showSection(u.select().fromTo(6, 1, 3, 6, 1, 4), Direction.DOWN);
+        scene.overlay().showText(120).attachKeyFrame().pointAt(u.vector().topOf(6, 1, 4)).text("Connect rotational power to the back of the Vinyl Engraver. Right-click it and select a published album edition.");
+        scene.idle(130);
+        scene.overlay().showControls(u.vector().topOf(6, 1, 4), Pointing.DOWN, 32).rightClick().withItem(item("wapiticraft_musicians:blank_vinyl"));
+        scene.overlay().showText(133).attachKeyFrame().pointAt(u.vector().topOf(6, 1, 4)).text("Feed the engraver Blank Vinyl by hand or through automation. Sneak-right-click with an empty hand to collect the finished records.");
+        scene.idle(143);
+        scene.markAsFinished();
+    }
+
+    private static void play_a_record(SceneBuilder scene, SceneBuildingUtil u) {
+        scene.title("play_a_record", "Listen to a pressed album");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.85f);
+        scene.showBasePlate();
+        scene.idle(12);
+        scene.world().showSection(u.select().position(4, 1, 4), Direction.DOWN);
+        scene.overlay().showControls(u.vector().topOf(4, 1, 4), Pointing.DOWN, 32).rightClick().withItem(item("wapiticraft_musicians:pressed_vinyl"));
+        scene.overlay().showText(120).attachKeyFrame().pointAt(u.vector().topOf(4, 1, 4)).text("Right-click an ordinary Minecraft jukebox with the pressed record. Stay nearby to hear the album in track order.");
+        scene.idle(130);
+        scene.overlay().showText(120).attachKeyFrame().pointAt(u.vector().topOf(4, 1, 4)).text("The sound comes from the server’s music library; the item identifies the edition but does not contain the audio.");
+        scene.idle(130);
+        scene.overlay().showControls(u.vector().topOf(4, 1, 4), Pointing.DOWN, 32).rightClick();
+        scene.overlay().showText(105).attachKeyFrame().pointAt(u.vector().topOf(4, 1, 4)).text("Right-click again to eject the record. You can keep it, lend it to someone, or play it again.");
+        scene.idle(115);
         scene.markAsFinished();
     }
 }

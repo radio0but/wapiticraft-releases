@@ -58,6 +58,50 @@ public final class ContractBureauScreen extends AbstractContainerScreen<Contract
                 && current.menu.containerId == snapshot.menuId()) current.applySnapshot(snapshot);
     }
 
+    public static void showBands(fr.wapiticraft.musicians.BandBookingMenu.View view){
+        var current=Minecraft.getInstance().screen;
+        if(current instanceof ContractBureauScreen bureau&&bureau.menu.containerId==view.menu())
+            Minecraft.getInstance().setScreen(bureau.new BandSelection(view));
+    }
+
+    private final class BandSelection extends net.minecraft.client.gui.screens.Screen {
+        private static final String KEY="screen.wapiticraft_musicians.contract_bureau.";
+        private final fr.wapiticraft.musicians.BandBookingMenu.View state;
+        private int first;
+        BandSelection(fr.wapiticraft.musicians.BandBookingMenu.View state){
+            super(Component.translatable(KEY+(state.band()==null?"choose_band":"choose_setlist")));
+            this.state=state;
+        }
+        @Override protected void init(){
+            int x=width/2-104,y=height/2-66;
+            for(int row=0;row<5&&row+first<state.rows().size();row++){
+                var entry=state.rows().get(row+first);
+                addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(entry.name(),198)),b->{
+                    onClose();
+                    boolean groups=state.band()==null;
+                    PacketDistributor.sendToServer(new ContractBureauNetwork.Request(groups?
+                        ContractBureauNetwork.Action.LIST_BAND_SETLISTS:ContractBureauNetwork.Action.BIND_BAND,
+                        state.pos(),state.menu(),0,0,0,0,state.contract(),
+                        (groups?entry.id():state.band()).toString(),groups?"":entry.id().toString()));
+                }).bounds(x,y+row*22,208,20).build());
+            }
+            addRenderableWidget(Button.builder(Component.literal("<"),b->{first=Math.max(0,first-5);rebuildWidgets();})
+                .bounds(x,y+115,30,20).build()).active=first>0;
+            addRenderableWidget(Button.builder(Component.literal(">"),b->{first+=5;rebuildWidgets();})
+                .bounds(x+178,y+115,30,20).build()).active=first+5<state.rows().size();
+            addRenderableWidget(Button.builder(Component.translatable("gui.back"),b->onClose())
+                .bounds(x+36,y+115,136,20).build());
+        }
+        @Override public void render(GuiGraphics g,int mx,int my,float partial){
+            super.render(g,mx,my,partial);
+            g.drawCenteredString(font,title,width/2,height/2-84,0xffffff);
+            if(state.rows().isEmpty())g.drawCenteredString(font,Component.translatable(KEY+
+                (state.band()==null?"no_bands":"no_setlists")),width/2,height/2-28,0xffffff);
+        }
+        @Override public void onClose(){Minecraft.getInstance().setScreen(ContractBureauScreen.this);}
+        @Override public boolean isPauseScreen(){return false;}
+    }
+
     private Button button(String key, int x, int y, int w, Runnable action) {
         return addRenderableWidget(Button.builder(Component.translatable(
                 "screen.wapiticraft_musicians.contract_bureau." + key), b -> action.run())
@@ -137,7 +181,7 @@ public final class ContractBureauScreen extends AbstractContainerScreen<Contract
         }
 
         @Override protected void init() {
-            int x = (width - 286) / 2, y = (height - 146) / 2;
+            int x = (width - 286) / 2, y = (height - 170) / 2;
             option(realMode ? "clock_real" : "clock_minecraft", x, y + 18, 140, () -> {
                 realMode = !realMode;
                 onClose();
@@ -164,13 +208,14 @@ public final class ContractBureauScreen extends AbstractContainerScreen<Contract
                 PacketDistributor.sendToServer(new ContractBureauNetwork.Request(
                         ContractBureauNetwork.Action.SET_LIVE_MINUTES, snapshot.pos(), menu.containerId, minutes, 0, 0));
             });
+            option("choose_band",x,y+114,286,()->{onClose();send(ContractBureauNetwork.Action.LIST_BANDS);});
             addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> onClose())
-                    .bounds(x + 73, y + 116, 140, 20).build());
+                    .bounds(x + 73, y + 140, 140, 20).build());
         }
 
         @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             super.render(graphics, mouseX, mouseY, partialTick);
-            graphics.drawCenteredString(font, title, width / 2, (height - 146) / 2 + 4, 0xFFFFFF);
+            graphics.drawCenteredString(font, title, width / 2, (height - 170) / 2 + 4, 0xFFFFFF);
         }
 
         @Override public void onClose() { Minecraft.getInstance().setScreen(ContractBureauScreen.this); }

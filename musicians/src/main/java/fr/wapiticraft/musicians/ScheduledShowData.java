@@ -4,7 +4,10 @@ import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -80,6 +83,82 @@ public final class ScheduledShowData extends SavedData {
         return show;
     }
 
+    private final Map<UUID, BandBookingPlan.Confirmed> bandPlans = new LinkedHashMap<>();
+
+    private final Map<UUID, LinkedHashSet<UUID>> bandContractsByMusician = new HashMap<>();
+    record BandCall(Show show, BandBookingPlan.Assignment placement) {}
+
+    private void indexBandPlan(BandBookingPlan.Confirmed plan) {
+        bandPlans.put(plan.contract(), plan);
+        for (var a : plan.lineup()) bandContractsByMusician.computeIfAbsent(a.musician(), ignored -> new LinkedHashSet<>())
+                .add(plan.contract());
+    }
+
+    boolean hasBandBooking(UUID musician) {
+        var contracts = bandContractsByMusician.get(musician);
+        if (contracts == null) return false;
+        for (UUID id : contracts) {
+            var show = findByContract(id).orElse(null);
+            if (show != null && (show.status() == Status.SCHEDULED || show.status() == Status.STARTED)) return true;
+        }
+        return false;
+    }
+
+    /** Returns only the next booking within call time, without rewriting a member's personal contract. */
+    BandCall bandCall(UUID musician, UUID continuing, long worldTick, long realMs, boolean mounted) {
+        var contracts = bandContractsByMusician.get(musician);
+        if (contracts == null) return null;
+        BandCall best = null;
+        long earliest = Long.MAX_VALUE;
+        for (UUID id : contracts) {
+            if (continuing != null && !continuing.equals(id)) continue;
+            var show = findByContract(id).orElse(null);
+            if (show == null || stage(id) == null) continue;
+            if (show.status() != Status.SCHEDULED && show.status() != Status.STARTED) continue;
+            boolean real = realZones.containsKey(id);
+            long remain = show.scheduledOverworldTick() - (real ? realMs : worldTick);
+            if (show.status() == Status.SCHEDULED && (remain < (real && mounted ? -5_000L : 0)
+                    || remain > (real ? 60_000L : 1_200L))) continue;
+            long score = show.status() == Status.STARTED ? Long.MIN_VALUE : (real ? remain : remain * 50);
+            if (score >= earliest) continue;
+            var placement = bandPlans.get(id).lineup().stream().filter(a -> a.musician().equals(musician)).findFirst().orElse(null);
+            if (placement != null) {
+                earliest = score;
+                best = new BandCall(show, placement);
+            }
+        }
+        return best;
+    }
+
+    Optional<BandBookingPlan.Confirmed> bandPlan(UUID contract) {
+        return Optional.ofNullable(bandPlans.get(contract));
+    }
+
+    private boolean matchesBandWindow(Show show, BandBookingPlan.Confirmed plan) {
+        boolean real = realZones.containsKey(show.contractId());
+        return plan.window().start() == show.scheduledOverworldTick()
+                && real == (plan.window().clock() == BandBookingPlan.Clock.REAL);
+    }
+
+    /** Store the accepted lineup and setlist with the canonical schedule, not in inventory copies. */
+    boolean freezeBandPlan(UUID owner, BandBookingPlan.Confirmed plan) {
+        var show = findByContract(plan.contract()).orElse(null);
+        if (show == null || !show.ownerId().equals(owner) || show.status() != Status.SCHEDULED
+                || !matchesBandWindow(show, plan) || bandPlans.containsKey(plan.contract())) return false;
+        var musicians = plan.lineup().stream().map(BandBookingPlan.Assignment::musician)
+                .collect(java.util.stream.Collectors.toSet());
+        for (var reserved : bandPlans.values()) {
+            var other = findByContract(reserved.contract()).orElse(null);
+            if (other == null || (other.status() != Status.STARTED && other.status() != Status.SCHEDULED)) continue;
+            if (other.status() == Status.STARTED || plan.window().overlaps(reserved.window())) {
+                if (reserved.lineup().stream().anyMatch(a -> musicians.contains(a.musician()))) return false;
+            }
+        }
+        indexBandPlan(plan);
+        setDirty();
+        return true;
+    }
+
     private final java.util.Set<UUID> warpShows = new java.util.HashSet<>();
 
     boolean hasWarpTime(UUID contract) { return warpShows.contains(contract); }
@@ -98,7 +177,7 @@ public final class ScheduledShowData extends SavedData {
 
     boolean setLive(UUID contract, UUID owner) {
         var show = findByContract(contract).orElse(null);
-        if (show == null || !show.ownerId().equals(owner) || show.status() == Status.STARTED) return false;
+        if (show == null || !show.ownerId().equals(owner) || show.status() == Status.STARTED || bandPlans.containsKey(contract)) return false;
         liveShows.add(contract);
         setDirty();
         return true;
@@ -123,7 +202,7 @@ public final class ScheduledShowData extends SavedData {
 
     boolean setMidiFile(UUID contract, UUID owner, String name) {
         var show = findByContract(contract).orElse(null);
-        if (show == null || !show.ownerId().equals(owner) || show.status() == Status.STARTED) return false;
+        if (show == null || !show.ownerId().equals(owner) || show.status() == Status.STARTED || bandPlans.containsKey(contract)) return false;
         liveShows.remove(contract);
         midiFiles.put(contract, name);
         setDirty();
@@ -182,12 +261,29 @@ public final class ScheduledShowData extends SavedData {
         }
     }
 
-    boolean startAt(UUID contract, long tick) {
+    List<Show> upcomingBandShows(long worldTick,long realMs) {
+        var selected=new java.util.ArrayList<Show>();
+        for(var plan:bandPlans.values()){
+            var show=findByContract(plan.contract()).orElse(null);
+            if(show==null||show.status()!=Status.SCHEDULED||stage(show.contractId())==null)continue;
+            boolean real=realZones.containsKey(show.contractId());
+            long delta=show.scheduledOverworldTick()-(real?realMs:worldTick);
+            if(delta>=-5_000L&&delta<=(real?25_000L:500L))selected.add(show);
+        }
+        return List.copyOf(selected);
+    }
+
+    boolean startBandAt(UUID id,long tick) { return startAt(id,tick,true); }
+
+    boolean startAt(UUID contract,long tick) { return startAt(contract,tick,false); }
+
+    private boolean startAt(UUID contract, long tick,boolean band) {
         Show show = findByContract(contract).orElse(null);
-        if (show == null || show.status() != Status.SCHEDULED || stage(contract) == null) return false;
+        if (show == null || show.status() != Status.SCHEDULED || stage(contract) == null
+                || bandPlans.containsKey(contract)!=band) return false;
         boolean real = realZones.containsKey(contract);
         long elapsed = tick - show.scheduledOverworldTick();
-        if (elapsed < 0 || elapsed > (real ? 5000 : 0) || (!real && timeJumpSweepPending)) return false;
+        if (elapsed < 0 || elapsed > (real ? 5000 : (band?2:0)) || (!real && timeJumpSweepPending)) return false;
         reconciliationQueue.remove(show.showId());
         queuedShowIds.remove(show.showId());
         byShowId.put(show.showId(), new Show(show.showId(), show.contractId(), show.ownerId(),
@@ -238,11 +334,42 @@ public final class ScheduledShowData extends SavedData {
         return Optional.of(updated);
     }
 
+    /** Preserve the signed lineup/setlist while reserving a new, conflict-checked window. */
+    Optional<Show> rescheduleBand(UUID showId,UUID owner,long when,int delay,long now,BandBookingPlan.Clock clock){
+        var old=byShowId.get(showId);
+        if(old==null||!old.ownerId().equals(owner)||when<=now||
+            (old.status()!=Status.SCHEDULED&&old.status()!=Status.NEEDS_RESCHEDULE))return Optional.empty();
+        var plan=bandPlans.get(old.contractId());
+        if(plan==null||plan.window().clock()!=clock)return Optional.empty();
+        var next=new BandBookingPlan.Window(clock,when,Math.addExact(when,plan.window().end()-plan.window().start()));
+        var members=plan.lineup().stream().map(BandBookingPlan.Assignment::musician)
+            .collect(java.util.stream.Collectors.toSet());
+        for(var other:bandPlans.values()){
+            if(other.contract().equals(plan.contract()))continue;
+            var state=findByContract(other.contract()).orElse(null);
+            if(state==null||(state.status()!=Status.SCHEDULED&&state.status()!=Status.STARTED))continue;
+            if((state.status()==Status.STARTED||next.overlaps(other.window()))&&
+                other.lineup().stream().anyMatch(a->members.contains(a.musician())))return Optional.empty();
+        }
+        var updated=reschedule(showId,owner,when,delay,now,true);
+        if(updated.isPresent()){
+            indexBandPlan(new BandBookingPlan.Confirmed(plan.contract(),plan.band(),plan.performer(),next,
+                plan.lineup(),plan.setlistTitle(),plan.tracks()));
+            setDirty();
+        }
+        return updated;
+    }
+
     /** Reschedules the same event; showId and canonical contract identity are never replaced. */
     public Optional<Show> reschedule(UUID showId, UUID ownerId, long newScheduledOverworldTick,
                                      int newDelayDays, long observedOverworldTick) {
-        Show old = byShowId.get(showId);
-        if (old == null || !old.ownerId().equals(ownerId)) return Optional.empty();
+        return reschedule(showId,ownerId,newScheduledOverworldTick,newDelayDays,observedOverworldTick,false);
+    }
+
+    private Optional<Show> reschedule(UUID showId,UUID ownerId,long newScheduledOverworldTick,
+                                     int newDelayDays,long observedOverworldTick,boolean band){
+        Show old=byShowId.get(showId);
+        if(old==null||!old.ownerId().equals(ownerId)||bandPlans.containsKey(old.contractId())!=band)return Optional.empty();
         if (newDelayDays < 0 || newDelayDays > MAX_DELAY_DAYS)
             throw new IllegalArgumentException("newDelayDays out of range");
         Status status = newScheduledOverworldTick <= observedOverworldTick
@@ -353,6 +480,8 @@ public final class ScheduledShowData extends SavedData {
             item.putInt("DelayDays", show.delayDays());
             item.putLong("CreatedAtOverworldTick", show.createdAtOverworldTick());
             item.putString("Status", show.status().name());
+            var bandPlan = bandPlans.get(show.contractId());
+            if (bandPlan != null) item.put("BandPlan", BandBookingPlan.write(bandPlan));
             if (hasWarpTime(show.contractId())) item.putBoolean("WarpTime", true);
             if (liveMinutes(show.contractId()) > 0) item.putInt("LiveMinutes", liveMinutes(show.contractId()));
             if (isLive(show.contractId())) item.putBoolean("Live", true);
@@ -398,7 +527,7 @@ public final class ScheduledShowData extends SavedData {
 
     boolean setStage(UUID contract, UUID owner, net.minecraft.core.BlockPos stage) {
         var show = findByContract(contract).orElse(null);
-        if (show == null || !show.ownerId().equals(owner) || show.status() != Status.SCHEDULED) return false;
+        if (show == null || !show.ownerId().equals(owner) || show.status() != Status.SCHEDULED || bandPlans.containsKey(contract)) return false;
         stageByContract.put(contract, stage.immutable());
         setDirty();
         return true;
@@ -463,6 +592,22 @@ public final class ScheduledShowData extends SavedData {
                         show = new Show(show.showId(), show.contractId(), show.ownerId(), show.scheduledOverworldTick(),
                                 show.delayDays(), show.createdAtOverworldTick(), Status.NEEDS_RESCHEDULE,
                                 RescheduleReason.PLAYBACK_UNAVAILABLE, show.observedOverworldTick());
+                }
+                if (item.contains("BandPlan", Tag.TAG_COMPOUND)) {
+                    try {
+                        var plan = BandBookingPlan.read(show.contractId(), item.getCompound("BandPlan"));
+                        if (!data.matchesBandWindow(show, plan)) throw new IllegalArgumentException("booking_window");
+                        data.indexBandPlan(plan);
+                        if (show.status() == Status.STARTED)
+                            show = new Show(show.showId(), show.contractId(), show.ownerId(), show.scheduledOverworldTick(),
+                                    show.delayDays(), show.createdAtOverworldTick(), Status.NEEDS_RESCHEDULE,
+                                    RescheduleReason.PLAYBACK_UNAVAILABLE, show.observedOverworldTick());
+                    } catch (IllegalArgumentException ignored) {
+                        if (show.status() == Status.SCHEDULED || show.status() == Status.STARTED)
+                            show = new Show(show.showId(), show.contractId(), show.ownerId(), show.scheduledOverworldTick(),
+                                    show.delayDays(), show.createdAtOverworldTick(), Status.NEEDS_RESCHEDULE,
+                                    RescheduleReason.PLAYBACK_UNAVAILABLE, show.observedOverworldTick());
+                    }
                 }
                 data.byShowId.put(show.showId(), show);
                 data.showIdByContractId.put(show.contractId(), show.showId());

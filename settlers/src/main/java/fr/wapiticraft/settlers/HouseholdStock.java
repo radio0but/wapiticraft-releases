@@ -58,7 +58,7 @@ final class HouseholdStock extends BlockEntity {
         var partner=SettlerCouples.get(level).partner(r.getUUID());
         var other=partner==null?null:beds.claimOf(partner);
         var bond=SettlerCouples.get(level).bond(r.getUUID());
-        boolean keepsDouble=bond!=null&&bond.bereaved()&&SettlerFamilies.get(level).hasDependent(level,r.getUUID());
+        boolean keepsDouble=bond!=null&&bond.bereaved();
         return forBeds(level,bed.pos(),other!=null&&other.dimension().equals(level.dimension())?other.pos():null,food,keepsDouble);
     }
 
@@ -94,7 +94,7 @@ final class HouseholdStock extends BlockEntity {
         var own=beds.claimOf(id);
         var bond=SettlerCouples.get(level).bond(id);
         return own!=null&&own.dimension().equals(level.dimension())&&bond!=null&&bond.bereaved()
-            &&SettlerFamilies.get(level).hasDependent(level,id)&&beds.sameDouble(level,own.pos(),nearest);
+            &&beds.sameDouble(level,own.pos(),nearest);
     }
 
     int foodCount(){return fridge()?inventory.stream().mapToInt(ItemStack::getCount).sum():0;}
@@ -125,16 +125,19 @@ final class HouseholdStock extends BlockEntity {
         var shelf=personal.get(owner);
         return shelf!=null&&shelf.stream().anyMatch(stack->ItemStack.isSameItemSameComponents(stack,item));
     }
-    void catalogue(UUID owner,String name,ItemStack goods,boolean consumable){
-        if(fridge()||goods.isEmpty())return;
+    boolean catalogue(UUID owner,String name,ItemStack goods,boolean consumable){
+        if(fridge()||goods.isEmpty())return false;
         names.put(owner,name);
         var shelf=personal.computeIfAbsent(owner,k->new ArrayList<>());
         for(var stack:shelf)if(ItemStack.isSameItemSameComponents(stack,goods)){
-            if(consumable&&stack.getCount()<Math.min(PERSONAL_MAX,stack.getMaxStackSize())) {stack.grow(1);setChanged();}
+            if(consumable&&stack.getCount()<Math.min(PERSONAL_MAX,stack.getMaxStackSize())) {
+                stack.grow(1);setChanged();return true;
+            }
             // An existing record is already unlocked; a second copy is deliberately spent.
-            return;
+            return false;
         }
-        if(personal.values().stream().mapToInt(List::size).sum()<4096){shelf.add(goods.copyWithCount(1));setChanged();}
+        if(personal.values().stream().mapToInt(List::size).sum()<4096){shelf.add(goods.copyWithCount(1));setChanged();return true;}
+        return false;
     }
     void markEquipped(UUID resident,String name,ItemStack sword){
         if(fridge())return;

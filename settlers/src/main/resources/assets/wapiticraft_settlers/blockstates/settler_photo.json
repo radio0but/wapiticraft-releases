@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north,part=0": {
+      "model": "wapiticraft_settlers:block/settler_photo_0"
+    },
+    "facing=east,part=0": {
+      "model": "wapiticraft_settlers:block/settler_photo_0",
+      "y": 90
+    },
+    "facing=south,part=0": {
+      "model": "wapiticraft_settlers:block/settler_photo_0",
+      "y": 180
+    },
+    "facing=west,part=0": {
+      "model": "wapiticraft_settlers:block/settler_photo_0",
+      "y": 270
+    }
+  }
+}

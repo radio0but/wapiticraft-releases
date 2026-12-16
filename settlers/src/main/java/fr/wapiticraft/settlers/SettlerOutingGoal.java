@@ -258,9 +258,13 @@ final class SettlerOutingGoal extends Goal {
     private void watch(ServerLevel level){
         var show=ticket.show(level);
         if(show==null||r.hunger().urgent()){done=true;return;}
-        if(show.started()){watched++;return;}
+        if(show.started()){
+            if(++watched==20)r.lifeStory().performance(show,place.name(),CivicBook.day(level));
+            return;
+        }
         if(show.scheduled()&&show.admission(level))return;
         if(watched>0&&show.status().equals("FINISHED")){
+            r.lifeStory().performance(show,place.name(),CivicBook.day(level));
             r.interest().outing("show",place.name(),100);
             var facing=level.getBlockState(chair).getValue(BlockStateProperties.HORIZONTAL_FACING);
             var spot=VenueDirectory.approaches(level,place,chair).stream()

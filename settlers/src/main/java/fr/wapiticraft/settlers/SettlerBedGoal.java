@@ -48,7 +48,7 @@ final class SettlerBedGoal extends Goal {
         if(assigned!=null) {
             if(!bedtime(level)&&!resident.movingOut()&&level.getGameTime()>=nextUpgrade){
                 nextUpgrade=level.getGameTime()+200+Math.floorMod(resident.getId(),37);
-                if(other==null&&couples.partner(id)==null) findSingle(level,beds,assigned.pos());
+                if(other==null&&couples.bond(id)==null) findSingle(level,beds,assigned.pos());
                 else if(other!=null&&!other.isSleeping()&&!other.movingOut()&&id.compareTo(other.getUUID())<0)
                     findDouble(level,beds,other,assigned.pos());
             }

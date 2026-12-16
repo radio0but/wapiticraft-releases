@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["PPP", "LCL", "PPP"],
+  "key": {
+    "P": { "item": "minecraft:spruce_planks" },
+    "L": { "item": "minecraft:paper" },
+    "C": { "item": "minecraft:jukebox" }
+  },
+  "result": {
+    "id": "wapiticraft_musicians:producer_desk",
+    "count": 1
+  }
+}

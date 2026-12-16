@@ -101,7 +101,7 @@ final class TicketPrinter extends BaseEntityBlock {
         };
         private final IItemHandler all=new Port(true,true),in=new Port(true,false),out=new Port(false,true);
         Stock(BlockPos pos,BlockState state){super(Settlers.PRINTER_STOCK.get(),pos,state);}
-        IItemHandler port(Direction side){return !ShowBridge.available()?null:side==null?all:side==Direction.UP?in:out;}
+        IItemHandler port(Direction side){return !ShowBridge.available()?null:side==null||side==Direction.DOWN?all:side==Direction.UP?in:out;}
         @Override public void onLoad(){
             super.onLoad();
             if(level instanceof ServerLevel s)ShopDirectory.get(s).addPrinter(worldPosition);

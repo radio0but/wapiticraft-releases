@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wapiticraft_musicians:block/vinyl_engraver"
+    },
+    "facing=east": {
+      "model": "wapiticraft_musicians:block/vinyl_engraver",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wapiticraft_musicians:block/vinyl_engraver",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wapiticraft_musicians:block/vinyl_engraver",
+      "y": 270
+    }
+  }
+}

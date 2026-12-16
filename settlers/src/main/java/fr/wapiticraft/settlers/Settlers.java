@@ -64,6 +64,20 @@ public final class Settlers {
         ()->new BlockItem(WARDROBE.get(),new Item.Properties()));
     static final Supplier<CivicPanelBlock> CIVIC_PANEL=BLOCKS.register("civic_panel",
         ()->new CivicPanelBlock(BlockBehaviour.Properties.of().strength(1.8F).sound(SoundType.WOOD)));
+    static final Supplier<FamilyPosterBlock> FAMILY_POSTER=BLOCKS.register("family_poster",()->new FamilyPosterBlock(
+        BlockBehaviour.Properties.of().strength(.35F).sound(SoundType.WOOD).noCollission().noOcclusion()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    static final Supplier<Item> FAMILY_POSTER_ITEM=ITEMS.register("family_poster",
+        ()->new BlockItem(FAMILY_POSTER.get(),new Item.Properties().stacksTo(1)));
+    static final Supplier<FamilyPosterBlock> SETTLER_PHOTO=BLOCKS.register("settler_photo",()->new FamilyPosterBlock(
+        BlockBehaviour.Properties.of().strength(.35F).sound(SoundType.WOOD).noCollission().noOcclusion()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK),true));
+    static final Supplier<Item> EMPTY_FRAME=ITEMS.register("empty_portrait_frame",()->new Item(new Item.Properties()));
+    static final Supplier<Item> PORTRAIT_BRUSH=ITEMS.register("portrait_brush",()->new PortraitBrush(new Item.Properties().stacksTo(1)));
+    static final Supplier<Item> SETTLER_PHOTO_ITEM=ITEMS.register("settler_photo",
+        ()->new BlockItem(SETTLER_PHOTO.get(),new Item.Properties().stacksTo(1)));
+    public static final Supplier<BlockEntityType<FamilyPosterBlock.Data>> FAMILY_POSTER_DATA=BLOCK_ENTITIES.register("family_poster",
+        ()->BlockEntityType.Builder.of(FamilyPosterBlock.Data::new,FAMILY_POSTER.get(),SETTLER_PHOTO.get()).build(null));
     static final Supplier<GraveMarker> GRAVE=BLOCKS.register("settler_grave",
         ()->new GraveMarker(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.STONE).noOcclusion()));
     static final Supplier<BlockEntityType<GraveMarker.Data>> GRAVE_DATA=BLOCK_ENTITIES.register("settler_grave",
@@ -143,6 +157,7 @@ public final class Settlers {
         if (event.getTabKey().equals(COLLECTION)) {
             event.accept(FLAG.get());
             event.accept(CIVIC_PANEL_ITEM.get());
+            event.accept(EMPTY_FRAME.get());event.accept(PORTRAIT_BRUSH.get());
             event.accept(SETTLER_SPAWN_EGG.get());
             event.accept(BED_ITEM.get());
             event.accept(HOUSE_FRIDGE_ITEM.get());
