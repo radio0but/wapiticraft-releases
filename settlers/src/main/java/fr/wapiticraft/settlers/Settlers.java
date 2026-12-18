@@ -36,8 +36,19 @@ public final class Settlers {
     public static final Supplier<net.minecraft.world.entity.EntityType<Resident>> RESIDENT = ENTITIES.register("settler",
         () -> net.minecraft.world.entity.EntityType.Builder.of(Resident::new, net.minecraft.world.entity.MobCategory.CREATURE)
             .sized(0.6F, 1.8F).build("wapiticraft_settlers:settler"));
+    public static final Supplier<net.minecraft.world.entity.EntityType<YuleSinger>> YULE_SINGER=ENTITIES.register("yule_visitor",
+        ()->net.minecraft.world.entity.EntityType.Builder.of(YuleSinger::new,net.minecraft.world.entity.MobCategory.MISC)
+            .sized(.42f,1.21f).noSave().build(ID+":yule_visitor"));
+    static final Supplier<net.minecraft.sounds.SoundEvent> YULE_SONG=SOUNDS.register("winter.melody",
+        ()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(ID,"winter.melody")));
     private static final Supplier<Item> SETTLER_SPAWN_EGG = ITEMS.register("settler_spawn_egg",
         () -> new DeferredSpawnEggItem(RESIDENT, 0x33566F, 0xE2BF72, new Item.Properties()));
+    static final Supplier<YulePiece> YULE_PIECE = BLOCKS.register("yule_decoration",()->new YulePiece(
+        BlockBehaviour.Properties.of().strength(.3F).sound(SoundType.WOOD).noOcclusion().lightLevel(s->s.getValue(YulePiece.STYLE)==4?15:s.getValue(YulePiece.STYLE)>=2?10:0)
+            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    static final Supplier<Item> YULE_PLAN = ITEMS.register("yule_site_plan",()->new YuleSitePlan(new Item.Properties().stacksTo(1)));
+    public static final Supplier<Item> YULE_PARCEL = ITEMS.register("yule_gift_parcel",()->new Item(new Item.Properties().stacksTo(16)));
+    static final Supplier<Item> YULE_DECOR = ITEMS.register("yule_decoration",()->new YuleDecorItem(YULE_PIECE.get(),new Item.Properties()));
     static final Supplier<SettlementFlag> BLOCK = BLOCKS.register("settlement_flag", SettlementFlag::new);
     private static final Supplier<Item> FLAG = ITEMS.register("settlement_flag",
         () -> new net.minecraft.world.item.BlockItem(BLOCK.get(), new Item.Properties().stacksTo(1)));
@@ -72,12 +83,17 @@ public final class Settlers {
     static final Supplier<FamilyPosterBlock> SETTLER_PHOTO=BLOCKS.register("settler_photo",()->new FamilyPosterBlock(
         BlockBehaviour.Properties.of().strength(.35F).sound(SoundType.WOOD).noCollission().noOcclusion()
             .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK),true));
+    static final Supplier<FamilyPosterBlock> YULE_PHOTO=BLOCKS.register("yule_group_photo",()->new FamilyPosterBlock(
+        BlockBehaviour.Properties.of().strength(.35F).sound(SoundType.WOOD).noCollission().noOcclusion()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK),true,true));
+    static final Supplier<Item> YULE_PHOTO_ITEM=ITEMS.register("yule_group_photo",
+        ()->new BlockItem(YULE_PHOTO.get(),new Item.Properties().stacksTo(1)));
     static final Supplier<Item> EMPTY_FRAME=ITEMS.register("empty_portrait_frame",()->new Item(new Item.Properties()));
     static final Supplier<Item> PORTRAIT_BRUSH=ITEMS.register("portrait_brush",()->new PortraitBrush(new Item.Properties().stacksTo(1)));
     static final Supplier<Item> SETTLER_PHOTO_ITEM=ITEMS.register("settler_photo",
         ()->new BlockItem(SETTLER_PHOTO.get(),new Item.Properties().stacksTo(1)));
     public static final Supplier<BlockEntityType<FamilyPosterBlock.Data>> FAMILY_POSTER_DATA=BLOCK_ENTITIES.register("family_poster",
-        ()->BlockEntityType.Builder.of(FamilyPosterBlock.Data::new,FAMILY_POSTER.get(),SETTLER_PHOTO.get()).build(null));
+        ()->BlockEntityType.Builder.of(FamilyPosterBlock.Data::new,FAMILY_POSTER.get(),SETTLER_PHOTO.get(),YULE_PHOTO.get()).build(null));
     static final Supplier<GraveMarker> GRAVE=BLOCKS.register("settler_grave",
         ()->new GraveMarker(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.STONE).noOcclusion()));
     static final Supplier<BlockEntityType<GraveMarker.Data>> GRAVE_DATA=BLOCK_ENTITIES.register("settler_grave",
@@ -96,6 +112,12 @@ public final class Settlers {
         () -> BlockEntityType.Builder.of(ShopMarker::new, SHOP_MARKER.get()).build(null));
     public static final Supplier<BlockEntityType<ShopDisplay>> SHOP_DISPLAY_ENTITY = BLOCK_ENTITIES.register("shop_display",
         () -> BlockEntityType.Builder.of(ShopDisplay::new, SHOP_DISPLAY.get()).build(null));
+    static final Supplier<DiningTop> DINING_TOP=BLOCKS.register("dining_top",
+        ()->new DiningTop(BlockBehaviour.Properties.of().strength(.5F).sound(SoundType.WOOD).noOcclusion()));
+    public static final Supplier<BlockEntityType<DiningTop.Data>> DINING_TOP_DATA=BLOCK_ENTITIES.register("dining_top",
+        ()->BlockEntityType.Builder.of(DiningTop.Data::new,DINING_TOP.get()).build(null));
+    private static final Supplier<Item> DINING_TOP_ITEM=ITEMS.register("dining_top",
+        ()->new BlockItem(DINING_TOP.get(),new Item.Properties()));
     static final Supplier<VenueSeat> RESTAURANT_SEAT=BLOCKS.register("restaurant_chair",
         ()->new VenueSeat(BlockBehaviour.Properties.of().strength(1).sound(SoundType.WOOD).noOcclusion()
             .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK),false));
@@ -131,10 +153,11 @@ public final class Settlers {
         BLOCK_ENTITIES.register(bus);
         ITEMS.register(bus);
         bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
-            e.put(RESIDENT.get(), Resident.residentAttributes().build()));
+            {e.put(RESIDENT.get(), Resident.residentAttributes().build());e.put(YULE_SINGER.get(),YuleSinger.attributes().build());});
         bus.addListener(Settlers::addCreativeItems);
         bus.addListener(ShopNetwork::register);
         bus.addListener(CivicNetwork::register);
+        bus.addListener(YuleSeason::registerNetwork);
         bus.addListener(SettlerConversation::register);
         bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) -> {
             event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SHOP_DISPLAY_ENTITY.get(), ShopDisplay::allows);
@@ -147,6 +170,16 @@ public final class Settlers {
         NeoForge.EVENT_BUS.addListener(CivicFunerals::tick);
         NeoForge.EVENT_BUS.addListener(Resident::civicJoin);
         NeoForge.EVENT_BUS.addListener(SettlerAgeCommands::register);
+        NeoForge.EVENT_BUS.addListener(YuleSeason::commands);
+        NeoForge.EVENT_BUS.addListener(SettlerWardrobeTestCommands::register);
+        NeoForge.EVENT_BUS.addListener(YuleSeason::tick);
+        NeoForge.EVENT_BUS.addListener(YuleSeason::login);
+        NeoForge.EVENT_BUS.addListener(YuleSeason::dimension);
+        NeoForge.EVENT_BUS.addListener(YuleTrees::tick);
+        NeoForge.EVENT_BUS.addListener(YuleLooseDecor::tick);
+        NeoForge.EVENT_BUS.addListener(YuleParties::tick);
+        NeoForge.EVENT_BUS.addListener(YuleVisitors::tick);
+        NeoForge.EVENT_BUS.addListener(YuleExchanges::tick);
         NeoForge.EVENT_BUS.addListener(SettlerConversation::interact);
         NeoForge.EVENT_BUS.addListener(SettlerConversation::heartbeat);
         NeoForge.EVENT_BUS.addListener(SettlerConversation::loggedOut);
@@ -156,6 +189,8 @@ public final class Settlers {
     private static void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey().equals(COLLECTION)) {
             event.accept(FLAG.get());
+            if(net.neoforged.fml.loading.FMLEnvironment.dist==net.neoforged.api.distmarker.Dist.CLIENT
+                    &&fr.wapiticraft.settlers.client.YuleClient.active()){event.accept(YULE_PLAN.get());event.accept(YULE_DECOR.get());event.accept(YULE_PARCEL.get());}
             event.accept(CIVIC_PANEL_ITEM.get());
             event.accept(EMPTY_FRAME.get());event.accept(PORTRAIT_BRUSH.get());
             event.accept(SETTLER_SPAWN_EGG.get());
@@ -164,6 +199,7 @@ public final class Settlers {
             event.accept(WARDROBE_ITEM.get());
             event.accept(SHOP_MARKER_ITEM.get());
             event.accept(SHOP_DISPLAY_ITEM.get());
+            event.accept(DINING_TOP_ITEM.get());
             event.accept(DINING_CHAIR_ITEM.get());
             if(ShowBridge.available()){
                 event.accept(CONCERT_CHAIR_ITEM.get());event.accept(PRINTER_ITEM.get());

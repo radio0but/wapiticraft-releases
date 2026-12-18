@@ -103,10 +103,12 @@ final class ResidentShopLife {
 
     int articleScore(Resident resident,ShopMarker shop,ItemStack stack,ItemStack avoid,boolean repeatPenalty) {
         int rank=taste(resident,stack);
-        var food=stack.get(net.minecraft.core.component.DataComponents.FOOD);
-        if(food!=null&&resident.hunger().urgent())return 12*food.nutrition()+rank/8;
+        int nutrition=ResidentMeals.nutrition(stack);
+        if(nutrition>0&&resident.hunger().urgent())return 12*nutrition+rank/8;
         var level=resident.level();
-        if(food==null&&level instanceof ServerLevel server && shop.category()!=ShopCategory.EQUIPMENT){
+        if(nutrition>0&&level instanceof ServerLevel season&&YuleSeason.current(season.getServer()).isPresent()
+            &&ResidentMeals.yulePoultry(stack))rank+=115;
+        if(nutrition==0&&level instanceof ServerLevel server && shop.category()!=ShopCategory.EQUIPMENT){
             var wardrobe=resident.homeLife().wardrobe(server,resident);
             if(wardrobe!=null&&wardrobe.collected(resident.getUUID(),stack))rank-=110;
         }
@@ -160,9 +162,8 @@ final class ResidentShopLife {
     void took(Resident resident, ServerLevel level, ShopMarker shop, ShopCategory goal, ItemStack item, long now) {
         shopped(resident,level,shop);
         if (goal == ShopCategory.GROCER) {
-            var food = item.get(net.minecraft.core.component.DataComponents.FOOD);
-            if (food != null) {
-                int nutrition = Math.max(1, food.nutrition());
+            int nutrition=ResidentMeals.nutrition(item);
+            if (nutrition>0) {
                 int shared = SettlerFamilies.get(level).shareMeal(level, resident, nutrition);
                 resident.hunger().eat(nutrition - shared);
             }

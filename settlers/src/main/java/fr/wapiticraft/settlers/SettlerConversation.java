@@ -58,7 +58,14 @@ public final class SettlerConversation {
         if(event.getHand()!=InteractionHand.MAIN_HAND || !(event.getTarget() instanceof Resident resident)
                 || event.getEntity().isSpectator()) return;
         event.setCanceled(true); event.setCancellationResult(InteractionResult.sidedSuccess(resident.level().isClientSide));
-        if(event.getEntity() instanceof ServerPlayer player) open(player,resident);
+        if(event.getEntity() instanceof ServerPlayer player){
+            if(event.getItemStack().is(Settlers.YULE_PARCEL.get())){
+                if(valid(player,resident))YuleGifts.give(player,resident,event.getItemStack());
+                else if(resident.isSleeping())player.displayClientMessage(Component.translatable(KEY+"sleeping"),true);
+                return;
+            }
+            open(player,resident);
+        }
     }
 
     private static boolean valid(ServerPlayer player,Resident resident) {

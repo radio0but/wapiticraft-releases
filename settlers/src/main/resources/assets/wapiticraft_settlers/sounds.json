@@ -6,5 +6,10 @@
       "wapiticraft_settlers:audience/clap_2",
       "wapiticraft_settlers:audience/clap_3"
     ]
+  },
+  "winter.melody": {
+    "sounds": [
+      "wapiticraft_settlers:winter/melody"
+    ]
   }
 }

@@ -9,7 +9,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
 
-/** Destination-specific city trips. Ordinary wandering, combat and bed discovery keep their old range. */
+/** Destination-specific city trips. Ordinary wandering and combat keep their local range. */
 final class SettlerTravel {
     static final int RADIUS = 96;
     private static final int LONG_ROUTE_QUOTA = 16;

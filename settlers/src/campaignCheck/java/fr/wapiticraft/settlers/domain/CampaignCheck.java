@@ -38,6 +38,24 @@ class CampaignCheck {
         assert restored.active(170).isEmpty();
         var adjacentChunk = new FoundingCampaign();
         assert adjacentChunk.place(16, 140) && adjacentChunk.canArrive(16, 140);
-        System.out.println("25 campaign assertions passed");
+        YuleDomainQA.main(args);
+        assert YuleHours.hour(24000)==0 && YuleHours.hour(-1000)==YuleHours.WAKE;
+        assert !YuleHours.choir(8999) && YuleHours.choir(9000) && !YuleHours.choir(11000);
+        assert YuleHours.DINNER==11000;
+        assert !YuleHours.childRest(12999) && YuleHours.childRest(13000);
+        assert YuleHours.childRest(16999) && !YuleHours.childRest(17000);
+        assert !YuleHours.childRest(17999) && YuleHours.childRest(18000);
+        assert YuleHours.childRest(22999) && !YuleHours.childRest(23000);
+        assert YuleHours.CHILD_GIFTS<YuleHours.ADULT_GIFTS && YuleHours.ADULT_GIFTS<YuleHours.CHILD_BED;
+        assert YuleHours.CHILD_BED<YuleHours.END && YuleHours.END<YuleHours.WAKE;
+        var group=List.of(new YulePhotoPixels.Subject(3904550,false),new YulePhotoPixels.Subject(1312269,false),
+            new YulePhotoPixels.Subject(2397222,true));
+        var shot=YulePhotoPixels.render(group);
+        assert shot.length==YulePhotoPixels.W*YulePhotoPixels.H;
+        assert java.util.Arrays.equals(shot,YulePhotoPixels.render(group));
+        assert !java.util.Arrays.equals(shot,YulePhotoPixels.render(group.subList(0,2)));
+        assert !java.util.Arrays.equals(shot,YulePhotoPixels.render(group.stream()
+            .map(p->new YulePhotoPixels.Subject(p.look(),false)).toList()));
+        System.out.println("Campaign, Yule clock boundaries and family photo composition passed");
     }
 }

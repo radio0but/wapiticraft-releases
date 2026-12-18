@@ -168,8 +168,7 @@ final class SettlerOutingGoal extends Goal {
         if(chair!=null&&!VenueDirectory.get(level).reserve(chair,r.getUUID(),now)){done=true;return;}
         if(ovationEnd!=0){
             if(now>=ovationEnd){done=true;return;}
-            var face=level.getBlockState(chair).getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot();
-            r.setYRot(face);r.setYHeadRot(face);r.setYBodyRot(face);
+            VenueSeat.faceOccupant(level.getBlockState(chair),r);
             if(ovationEnd-now>6&&Math.floorMod(now+r.getId()*3L,9)==0
                 &&VenueDirectory.get(level).allowClap(place.getBlockPos(),now)){
                 level.playSound(null,r.getX(),r.getY()+1,r.getZ(),Settlers.AUDIENCE_CLAP.get(),
@@ -179,8 +178,7 @@ final class SettlerOutingGoal extends Goal {
         }
         if(seated){
             if(r.getVehicle()!=mount){done=true;return;}
-            var face=level.getBlockState(chair).getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot();
-            r.setYRot(face);r.setYHeadRot(face);r.setYBodyRot(face);
+            VenueSeat.faceOccupant(level.getBlockState(chair),r);
             if(job==Job.EAT){
                 if(familyOnly){
                     family.arrive(r,now);
@@ -229,7 +227,7 @@ final class SettlerOutingGoal extends Goal {
         }
     }
     private static boolean food(ItemStack stack){
-        var item=stack.get(DataComponents.FOOD);return item!=null&&item.nutrition()>0;
+        return ResidentMeals.edible(stack);
     }
     private void serve(ServerLevel level){
         served=true;
@@ -242,11 +240,12 @@ final class SettlerOutingGoal extends Goal {
             if(meal.isEmpty())continue;
             // Each seated family member gets their own item, not a second share of a parent's meal.
             if(familyOnly){
-                r.hunger().eat(meal.get(DataComponents.FOOD).nutrition());
+                r.hunger().eat(ResidentMeals.nutrition(meal));
                 r.shopLife().homeMeal(r,level.getGameTime());
                 r.shopLife().remember(place,ResidentShopLife.Outcome.TOOK,meal,level.getGameTime());
             }else r.shopLife().took(r,level,place,ShopCategory.GROCER,meal,level.getGameTime());
             r.interest().restaurant(level,place.name());
+            FamilyTable.ateAtRestaurant(r,level,true);
             r.playSound(SoundEvents.GENERIC_EAT,.55F,1.0F);
             return;
         }

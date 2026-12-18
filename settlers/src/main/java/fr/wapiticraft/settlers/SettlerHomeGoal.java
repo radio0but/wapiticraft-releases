@@ -15,15 +15,16 @@ final class SettlerHomeGoal extends Goal {
     private BlockPos nursery;
     private boolean guard;
     private Path path;
-    private BlockPos target;
+    private BlockPos target,chair;
+    private boolean tableServed;
     private long nextTry,until;
     SettlerHomeGoal(Resident r,boolean survivalOnly){this.r=r;this.survivalOnly=survivalOnly;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
     @Override public boolean canUse(){
         if(!(r.level() instanceof ServerLevel level)||r.isBaby()||r.isSleeping()||r.isInWaterOrBubble()
-                ||r.isPassenger()||level.getGameTime()<nextTry||survivalOnly&&!r.hunger().hungry())return false;
+                ||r.isPassenger()||level.getGameTime()<nextTry||survivalOnly&&!mustEatNow(level))return false;
         nextTry=level.getGameTime()+20;
         var home=r.homeLife();
-        stock=null;path=null;target=null;
+        stock=null;path=null;target=null;chair=null;tableServed=false;
         if(survivalOnly){
             var fridge=home.fridge(level,r);
             return fridge!=null&&fridge.foodCount()>0&&plan(level,fridge);
@@ -39,6 +40,9 @@ final class SettlerHomeGoal extends Goal {
         if(r.position().distanceToSqr(Vec3.atBottomCenterOf(nursery))<=8.0)return true;
         path=ResidentHome.route(level,r,nursery,false);
         return path!=null;
+    }
+    private boolean mustEatNow(ServerLevel level){
+        return r.hunger().hungry()&&(!YuleParties.holdsBed(level,r)||r.hunger().urgent());
     }
     private boolean plan(ServerLevel level,HouseholdStock s){
         if(s==null)return false;
@@ -59,17 +63,37 @@ final class SettlerHomeGoal extends Goal {
         tick();
     }
     @Override public boolean canContinueToUse(){
-        if(!(r.level() instanceof ServerLevel level)||r.isSleeping()||r.isPassenger()||r.isInWaterOrBubble()||level.getGameTime()>=until)return false;
+        if(!(r.level() instanceof ServerLevel level)||r.isSleeping()||r.isInWaterOrBubble()||level.getGameTime()>=until)return false;
+        if(chair!=null)return tableServed?r.isPassenger()&&chair.equals(r.venueChair()):stock!=null;
+        if(r.isPassenger())return false;
         if(guard){
             var families=SettlerFamilies.get(level);
             return families.isGuardian(level,r)&&!families.canFetchAsSurvivor(level,r);
         }
-        return stock!=null&&!stock.isRemoved()&&(!survivalOnly||stock.foodCount()>0&&r.hunger().hungry())
+        return stock!=null&&!stock.isRemoved()&&(!survivalOnly||stock.foodCount()>0&&mustEatNow(level))
             &&(!r.getNavigation().isDone()||ResidentHome.close(r,target));
     }
     @Override public boolean requiresUpdateEveryTick(){return true;}
     @Override public void tick(){
         if(!(r.level() instanceof ServerLevel level))return;
+        if(chair!=null){
+            if(tableServed){
+                if(YuleParties.tabletop(level,chair)==null){r.stopRiding();until=level.getGameTime();}
+                else VenueSeat.faceOccupant(level.getBlockState(chair),r);
+                return;
+            }
+            if(r.hunger().urgent()||!VenueDirectory.exists(level,chair,false)||YuleParties.tabletop(level,chair)==null
+                ||com.simibubi.create.content.contraptions.actors.seat.SeatBlock.isSeatOccupied(level,chair)){
+                finishMeal(level,null);return;
+            }
+            if(!ResidentHome.close(r,target)&&!r.getNavigation().isDone())return;
+            if(!ResidentHome.close(r,target)||!ResidentHome.sameSideOfWall(level,r,target)){finishMeal(level,null);return;}
+            com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(level,chair,r);
+            if(!chair.equals(r.venueChair())){finishMeal(level,null);return;}
+            VenueSeat.faceOccupant(level.getBlockState(chair),r);
+            finishMeal(level,chair);
+            return;
+        }
         if(guard){
             if(nursery!=null&&r.position().distanceToSqr(Vec3.atBottomCenterOf(nursery))<5.0){
                 r.getNavigation().stop();
@@ -78,10 +102,46 @@ final class SettlerHomeGoal extends Goal {
             }
         } else if(stock!=null&&ResidentHome.close(r,target)&&ResidentHome.sameSideOfWall(level,r,target)){
             r.getNavigation().stop();
-            if(stock.fridge())r.homeLife().useFridge(level,r,stock);else r.homeLife().useWardrobe(level,r,stock);
+            if(stock.fridge()){
+                if(seekTable(level))return;
+                r.homeLife().useFridge(level,r,stock);
+            }else r.homeLife().useWardrobe(level,r,stock);
             stock=null;
             nextTry=level.getGameTime()+60;
         }
     }
-    @Override public void stop(){r.getNavigation().stop();stock=null;nursery=null;path=null;target=null;}
+    private boolean seekTable(ServerLevel level){
+        if(r.hunger().urgent()||!r.homeLife().wantsMeal(level,r)||stock.foodCount()==0||YuleParties.holdsBed(level,r))return false;
+        var venues=VenueDirectory.get(level);
+        for(var spot:YuleParties.homeSeats(level,ResidentHome.room(level,stock.getBlockPos()),stock.getBlockPos()).stream().limit(6).toList()){
+            boolean nearby=ResidentHome.close(r,spot.approach())&&ResidentHome.sameSideOfWall(level,r,spot.approach());
+            var route=nearby?null:ResidentHome.exactPath(r,java.util.Set.of(spot.approach()));
+            if(!nearby&&route==null||!venues.reserve(spot.seat(),r.getUUID(),level.getGameTime()))continue;
+            chair=spot.seat();target=spot.approach();path=route;
+            until=level.getGameTime()+75;
+            if(route!=null)r.getNavigation().moveTo(route,1.0);
+            return true;
+        }
+        return false;
+    }
+    private void finishMeal(ServerLevel level,BlockPos seat){
+        if(stock!=null)r.homeLife().useFridge(level,r,stock,seat);
+        stock=null;
+        r.getNavigation().stop();
+        tableServed=seat!=null;
+        until=level.getGameTime()+(tableServed?64:0);
+        if(tableServed)VenueDirectory.get(level).reserve(chair,r.getUUID(),level.getGameTime());
+        nextTry=level.getGameTime()+80;
+    }
+    @Override public void stop(){
+        r.getNavigation().stop();
+        if(chair!=null&&r.level() instanceof ServerLevel level){
+            // Give up the table rather than skipping a meal when furniture/navigation changes.
+            if(stock!=null&&r.hunger().urgent()&&r.isAlive()&&r.distanceToSqr(Vec3.atBottomCenterOf(stock.getBlockPos()))<64)
+                r.homeLife().useFridge(level,r,stock);
+            if(chair.equals(r.venueChair()))r.stopRiding();
+            VenueDirectory.get(level).release(chair,r.getUUID());
+        }
+        stock=null;nursery=null;path=null;target=null;chair=null;tableServed=false;
+    }
 }

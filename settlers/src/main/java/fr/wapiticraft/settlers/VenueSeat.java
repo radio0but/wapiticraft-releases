@@ -55,6 +55,12 @@ final class VenueSeat extends SeatBlock implements EntityBlock {
             default -> box(12,8,2,14,15,14);
         });
     }
+    static void faceOccupant(BlockState chair,Resident resident){
+        var yaw=chair.getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot();
+        resident.setYRot(yaw);
+        resident.setYHeadRot(yaw);
+        resident.setYBodyRot(yaw);
+    }
     @Override public void updateEntityAfterFallOn(BlockGetter level,Entity entity) {
         var v=entity.getDeltaMovement();
         if(v.y<0)entity.setDeltaMovement(v.x,0,v.z);

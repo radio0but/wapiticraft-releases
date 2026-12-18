@@ -1,0 +1,35 @@
+{
+  "parent": "wapiticraft_settlers:block/yule_ruby",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 9700
+      },
+      "model": "wapiticraft_settlers:item/yule_build_piece_0"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9701
+      },
+      "model": "wapiticraft_settlers:item/yule_build_piece_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9702
+      },
+      "model": "wapiticraft_settlers:item/yule_build_piece_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9703
+      },
+      "model": "wapiticraft_settlers:item/yule_build_piece_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9704
+      },
+      "model": "wapiticraft_settlers:item/yule_build_piece_4"
+    }
+  ]
+}

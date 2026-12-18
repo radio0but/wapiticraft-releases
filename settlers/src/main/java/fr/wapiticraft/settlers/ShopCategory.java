@@ -25,14 +25,14 @@ public enum ShopCategory {
 
     /** General shelves accept anything, but a supplies shopper only seeks actual supplies. */
     public boolean desired(ItemStack stack) {
-        return this==GENERAL ? !stack.isEmpty()&&!stack.has(DataComponents.FOOD)&&stack.is(tag()) : accepts(stack);
+        return this==GENERAL ? !stack.isEmpty()&&!ResidentMeals.edible(stack)&&stack.is(tag()) : accepts(stack);
     }
 
     public boolean accepts(ItemStack stack) {
         if (stack.isEmpty()) return false;
         return switch (this) {
             case GENERAL -> true;
-            case GROCER, RESTAURANT -> stack.has(DataComponents.FOOD);
+            case GROCER, RESTAURANT -> ResidentMeals.edible(stack);
             case BOX_OFFICE -> stack.is(Settlers.SHOW_TICKET.get());
             case CONCERT_HALL -> false;
             case MUSIC -> stack.has(DataComponents.JUKEBOX_PLAYABLE) || stack.is(tag());

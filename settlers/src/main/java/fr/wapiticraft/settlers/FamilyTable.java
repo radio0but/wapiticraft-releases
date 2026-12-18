@@ -45,12 +45,14 @@ final class FamilyTable {
             ||!nursery.closerThan(child.blockPosition(),9)
             ||other.hunger().urgent()||child.hunger().urgent()||r.hunger().urgent()
             ||!r.shopLife().familyMealDue(level.getGameTime())||!other.shopLife().familyMealDue(level.getGameTime()))return null;
+        if(YuleParties.holdsBed(level,r)||YuleParties.holdsBed(level,other)||YuleParties.holdsBed(level,child)
+            ||!restaurantChoice(List.of(r,other),Math.floorDiv(level.getDayTime(),24000),0x726573746fL))return null;
         var venues=VenueDirectory.get(level);
         var restaurants=ShopDirectory.get(level).nearby(level,nursery,32).stream()
             .filter(s->s.category()==ShopCategory.RESTAURANT).limit(3).toList();
         for(var restaurant:restaurants){
             int portions=ShopDirectory.get(level).shelves(level,restaurant,nursery).stream().limit(12)
-                .mapToInt(s->s.portions(stack->stack.has(DataComponents.FOOD))).sum();
+                .mapToInt(s->s.portions(stack->ResidentMeals.edible(stack))).sum();
             if(portions<3)continue;
             var seats=venues.seats(level,restaurant,nursery,false).stream()
                 .filter(p->!venues.reserved(p,level.getGameTime())
@@ -67,6 +69,46 @@ final class FamilyTable {
             }
         }
         return null;
+    }
+    static void observedChildhood(Resident child){
+        if(child.isBaby())child.getPersistentData().putBoolean("WapitiDinedChildhoodKnown",true);
+    }
+    static boolean regularDiner(Resident resident,long day){
+        var tag=resident.getPersistentData();
+        return tag.contains("WapitiPriorRestaurantDay")&&tag.getLong("WapitiPriorRestaurantDay")>=day-8
+            &&tag.getLong("WapitiLastRestaurantDay")<=day;
+    }
+    static void ateAtRestaurant(Resident child,ServerLevel level,boolean ordinary){
+        if(ordinary){
+            var history=child.getPersistentData();
+            long day=Math.floorDiv(level.getDayTime(),24_000);
+            if(!history.contains("WapitiLastRestaurantDay")||history.getLong("WapitiLastRestaurantDay")!=day){
+                if(history.contains("WapitiLastRestaurantDay")&&history.getLong("WapitiLastRestaurantDay")<day)
+                    history.putLong("WapitiPriorRestaurantDay",history.getLong("WapitiLastRestaurantDay"));
+                else history.remove("WapitiPriorRestaurantDay");
+                history.putLong("WapitiLastRestaurantDay",day);
+            }
+        }
+        if(!child.isBaby())return;
+        observedChildhood(child);
+        var tag=child.getPersistentData();
+        tag.putInt("WapitiDinedChildhoodCount",Math.min(100,tag.getInt("WapitiDinedChildhoodCount")+1));
+    }
+    static int parentRestaurantChance(Resident r){
+        var personality=r.profile().personality();
+        var tag=r.getPersistentData();
+        var compensation=tag.getBoolean("WapitiDinedChildhoodKnown")&&tag.getInt("WapitiDinedChildhoodCount")==0?12:0;
+        return 2+personality.sociability()/5+personality.curiosity()/10+compensation;
+    }
+    static boolean restaurantChoice(List<Resident> adults,long day,long occasion){
+        var ids=adults.stream().filter(Objects::nonNull).filter(r->!r.isBaby())
+            .sorted(Comparator.comparing(Resident::getUUID)).toList();
+        if(ids.isEmpty())return false;
+        var chance=(int)ids.stream().mapToInt(FamilyTable::parentRestaurantChance).average().orElse(0);
+        long seed=day*0x9e3779b97f4a7c15L^occasion;
+        for(var r:ids){var id=r.getUUID();seed=Long.rotateLeft(seed^id.getLeastSignificantBits(),19)^id.getMostSignificantBits();}
+        seed=(seed^(seed>>>30))*0xbf58476d1ce4e5b9L;
+        return Math.floorMod(seed^(seed>>>27),100)<chance;
     }
     private static boolean reachable(Resident r,ServerLevel level,ShopMarker venue){
         if(venue.inside(r.blockPosition())||r.position().distanceToSqr(Vec3.atBottomCenterOf(venue.entry()))<1.25)return true;

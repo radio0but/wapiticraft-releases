@@ -4,13 +4,15 @@ import java.util.*;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerLevel;
 
-public record FamilyPosterData(long day,List<Card> cards,List<Link> links,boolean more) {
+public record FamilyPosterData(long day,List<Card> cards,List<Link> links,boolean more,int childrenMask) {
     public static final int MAX_CARDS=56,MAX_DEPTH=9,MAX_LINKS=112;
     public static final FamilyPosterData EMPTY=new FamilyPosterData(-1,List.of(),List.of(),false);
     public record Card(String first,int face,String spouse,int spouseFace,int depth,boolean firstAlive,boolean spouseAlive){}
     public record Link(int parent,int child,int incoming){}
     public record Position(float x,float y,float width,float height){}
     private record Branch(UUID id,int index){}
+    public FamilyPosterData(long day,List<Card> cards,List<Link> links,boolean more){this(day,cards,links,more,0);}
+    public boolean child(int index){return index>=0&&index<6&&(childrenMask&(1<<index))!=0;}
     public FamilyPosterData{cards=List.copyOf(cards);links=List.copyOf(links);}
     static FamilyPosterData snapshot(ServerLevel level,CivicBook book,CivicLineage tree,UUID root){
         var first=tree.family(root);
@@ -82,7 +84,7 @@ public record FamilyPosterData(long day,List<Card> cards,List<Link> links,boolea
         for(int child:kids){position(child,current,total,deepest,sizes,primary,out);current+=sizes[child];}
     }
     public CompoundTag save(){
-        var out=new CompoundTag();out.putLong("Day",day);out.putBoolean("More",more);
+        var out=new CompoundTag();out.putLong("Day",day);out.putBoolean("More",more);if(childrenMask!=0)out.putInt("Children",childrenMask&63);
         var rows=new ListTag();
         for(var c:cards){
             var t=new CompoundTag();t.putString("First",c.first);t.putInt("Face",c.face);t.putString("Spouse",c.spouse);
@@ -112,6 +114,6 @@ public record FamilyPosterData(long day,List<Card> cards,List<Link> links,boolea
             if(a>=0&&b>=0&&a<rows.size()&&b<rows.size()&&a!=b)
                 edges.add(new Link(a,b,Math.clamp(t.getInt("Incoming"),0,2)));
         }
-        return rows.isEmpty()?EMPTY:new FamilyPosterData(in.getLong("Day"),rows,edges,in.getBoolean("More"));
+        return rows.isEmpty()?EMPTY:new FamilyPosterData(in.getLong("Day"),rows,edges,in.getBoolean("More"),in.getInt("Children")&63);
     }
 }

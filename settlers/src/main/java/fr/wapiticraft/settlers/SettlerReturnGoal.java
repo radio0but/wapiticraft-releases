@@ -34,7 +34,7 @@ final class SettlerReturnGoal extends Goal {
         exitLeg=false;path=null;
         if(sign!=null&&level.hasChunkAt(sign)&&level.getBlockEntity(sign) instanceof ShopMarker hall
             &&(hall.category()==ShopCategory.CONCERT_HALL||hall.category()==ShopCategory.RESTAURANT)&&hall.inside(r.blockPosition())){
-            exitLeg=true;path=exit(level,hall);return path!=null;
+            exitLeg=true;path=exit(level,hall,r);return path!=null;
         }
         interest.leftVenue();
         var claim=SettlerBeds.get(level).claimOf(r.getUUID());
@@ -51,7 +51,7 @@ final class SettlerReturnGoal extends Goal {
         path=SettlerTravel.route(r,aims);return path!=null;
     }
 
-    private Path exit(ServerLevel level,ShopMarker hall){
+    static Path exit(ServerLevel level,ShopMarker hall,Resident r){
         var area=hall.area();var entry=hall.entry();
         var candidates=new ArrayList<BlockPos>();
         for(int x=area.minX()-2;x<=area.maxX()+2;x++)

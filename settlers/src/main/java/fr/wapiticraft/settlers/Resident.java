@@ -43,6 +43,15 @@ public final class Resident extends PathfinderMob {
     private static final EntityDataAccessor<Integer> FOOD=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> APPLAUDING=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> INTEREST=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> HOLDING_PARCEL=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> YULE_BUILD_PIECE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> YULE_GREETING=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> YULE_DANCE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
+    private long greetingUntil;
+    private int greetingStarted;
+    private long parcelUntil;
+    private int yuleLiftStart;
+    private net.minecraft.world.item.ItemStack yulePieceProp=net.minecraft.world.item.ItemStack.EMPTY;
     private BlockPos villageAnchor;
     private final ResidentInterest interest=new ResidentInterest();
     private final ResidentMusicMemory musicMemory=new ResidentMusicMemory();
@@ -78,6 +87,25 @@ public final class Resident extends PathfinderMob {
     void beginCradleArrival(){joiningCradle=true;}
     boolean joiningCradle(){return joiningCradle;}
     void arrivedAtCradle(){joiningCradle=false;}
+    // When a Settler climbs out of a custom cradle, use the same clear side
+    // they approached instead of Minecraft's default bed wake-up offset.
+    private BlockPos cradleApproach;
+    void sleepInCradle(BlockPos crib,BlockPos approach){
+        cradleApproach=approach.immutable();
+        startSleeping(crib);
+    }
+    private void wakeFromCradle(ServerLevel level,BlockPos crib){
+        var approach=cradleApproach;
+        cradleApproach=null;
+        stopSleeping();
+        if(approach==null||!approach.closerThan(crib,1.1)
+                ||!SettlerFamilies.walkable(level,approach)
+                ||!level.getBlockState(approach).getCollisionShape(level,approach).isEmpty())return;
+        var centre=net.minecraft.world.phys.Vec3.atBottomCenterOf(approach);
+        if(!level.noCollision(this,getBoundingBox().move(centre.subtract(position()))))return;
+        getNavigation().stop();
+        setPos(centre.x,centre.y,centre.z);
+    }
     void adoptSurname(String family){
         var old=profile();
         applyProfile(new ResidentProfile(old.givenName(),family,old.gender(),old.sex(),old.orientation(),
@@ -89,6 +117,14 @@ public final class Resident extends PathfinderMob {
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> accessor){
         super.onSyncedDataUpdated(accessor);
         if(CHILD.equals(accessor)) refreshDimensions();
+        if(YULE_GREETING.equals(accessor))greetingStarted=tickCount;
+        if(YULE_BUILD_PIECE.equals(accessor)&&level().isClientSide){
+            yuleLiftStart=tickCount;
+            int style=entityData.get(YULE_BUILD_PIECE);
+            yulePieceProp=style<0?net.minecraft.world.item.ItemStack.EMPTY:Settlers.YULE_DECOR.get().getDefaultInstance();
+            if(style>=0)yulePieceProp.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                new net.minecraft.world.item.component.CustomModelData(9700+style));
+        }
     }
 
     private ResidentAge rollAge(int cradleDays,long ticks){
@@ -202,6 +238,10 @@ public final class Resident extends PathfinderMob {
         builder.define(FOOD,20);
         builder.define(INTEREST,75);
         builder.define(APPLAUDING,false);
+        builder.define(HOLDING_PARCEL,false);
+        builder.define(YULE_BUILD_PIECE,-1);
+        builder.define(YULE_GREETING,0);
+        builder.define(YULE_DANCE,false);
     }
 
     public BlockPos venueChair() {
@@ -209,6 +249,37 @@ public final class Resident extends PathfinderMob {
         if (!(vehicle instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity)) return null;
         var pos=vehicle.blockPosition();
         return level().getBlockState(pos).getBlock() instanceof VenueSeat ? pos : null;
+    }
+    public boolean yuleDancing(){return entityData.get(YULE_DANCE);}
+    void yuleDancing(boolean dance){entityData.set(YULE_DANCE,dance);}
+    public int yuleGreeting(){return entityData.get(YULE_GREETING);}
+    public float yuleGreetingProgress(float age){return net.minecraft.util.Mth.clamp((age-greetingStarted)/24F,0F,1F);}
+    void beginYuleGreeting(Resident other,int gesture){
+        greetingUntil=level().getGameTime()+24;
+        entityData.set(YULE_GREETING,gesture);
+        getNavigation().stop();
+        var look=other.position().subtract(position());
+        float yaw=(float)Math.toDegrees(Math.atan2(-look.x,look.z));
+        setYRot(yaw);setYHeadRot(yaw);setYBodyRot(yaw);
+        getLookControl().setLookAt(other,45,30);
+    }
+    public boolean liftsYulePiece(){return entityData.get(YULE_BUILD_PIECE)>=0;}
+    public float yuleLiftProgress(float age){return net.minecraft.util.Mth.clamp((age-yuleLiftStart)/9F,0F,1F);}
+    void liftYulePiece(int style){entityData.set(YULE_BUILD_PIECE,style);}
+    public boolean holdsYuleParcel(){return entityData.get(HOLDING_PARCEL);}
+    void showYuleParcel(int ticks){
+        if(level() instanceof ServerLevel server){
+            parcelUntil=server.getGameTime()+ticks;
+            entityData.set(HOLDING_PARCEL,true);
+        }
+    }
+    @Override public net.minecraft.world.item.ItemStack getItemBySlot(net.minecraft.world.entity.EquipmentSlot slot){
+        // Client-only prop: never replace a real weapon, equipment slot, drop or saved inventory.
+        if(level().isClientSide&&slot==net.minecraft.world.entity.EquipmentSlot.MAINHAND){
+            if(liftsYulePiece())return yulePieceProp;
+            if(holdsYuleParcel())return Settlers.YULE_PARCEL.get().getDefaultInstance();
+        }
+        return super.getItemBySlot(slot);
     }
     public boolean isApplauding(){return entityData.get(APPLAUDING);}
     void applauding(boolean value){entityData.set(APPLAUDING,value);}
@@ -265,16 +336,20 @@ public final class Resident extends PathfinderMob {
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new SettlerDefenseGoal(this));
         goalSelector.addGoal(3, new SettlerHomeGoal(this,true));
+        goalSelector.addGoal(3, new YuleAudienceGoal(this));
         goalSelector.addGoal(4, new SettlerAdoptionGoal(this));
         goalSelector.addGoal(4, new SettlerCradleGoal(this));
         goalSelector.addGoal(4, new SettlerBedGoal(this));
         goalSelector.addGoal(5, new SettlerReturnGoal(this));
+        goalSelector.addGoal(4, new YulePartyGoal(this));
+        goalSelector.addGoal(5, new YuleTreeMeetingGoal(this));
         goalSelector.addGoal(6, new SettlerHomeGoal(this,false));
         goalSelector.addGoal(5, new SettlerOutingGoal(this,true));
         goalSelector.addGoal(7, new SettlerOutingGoal(this,false));
         goalSelector.addGoal(7, new SettlerCompanionGoal(this));
         goalSelector.addGoal(8, new SettlerMourningGoal(this));
         goalSelector.addGoal(8, new SettlerPortraitGoal(this));
+        goalSelector.addGoal(8, new YuleTreeGoal(this));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         goalSelector.addGoal(9, new SettlerShopGoal(this));
@@ -291,6 +366,7 @@ public final class Resident extends PathfinderMob {
             if(civicEpoch!=civic.epoch()){adminRemove(civicLevel);return;}
             if(!registeredCivicThisLoad||newborn||(tickCount+getId())%100==0){
                 lifeStory.track(CivicBook.day(civicLevel));
+                if(isBaby()&&!getPersistentData().getBoolean("WapitiDinedChildhoodKnown"))FamilyTable.observedChildhood(this);
                 civic.seen(civicLevel,this,newborn&&isBaby());registeredCivicThisLoad=true;
             }
             if (villageAnchor==null) villageAnchor=blockPosition();
@@ -303,6 +379,8 @@ public final class Resident extends PathfinderMob {
         }
         super.tick();
         if (level() instanceof ServerLevel level && isAlive()) {
+            if(yuleGreeting()!=0&&level.getGameTime()>=greetingUntil)entityData.set(YULE_GREETING,0);
+            if(holdsYuleParcel()&&(level.getGameTime()>=parcelUntil||YuleSeason.current(level.getServer()).isEmpty()))entityData.set(HOLDING_PARCEL,false);
             age().advance(1);
             if((childhood!=null&&age().adult())||age().oldAge()){
                 applyAge(level);
@@ -328,9 +406,9 @@ public final class Resident extends PathfinderMob {
             if(isSleeping()) {
                 if(childhood!=null) {
                     var crib=childhood.home();
-                    if(!SettlerBedGoal.bedtime(level)||!crib.dimension().equals(level.dimension())
+                    if(!YuleParties.childMaySleep(level,this)||!crib.dimension().equals(level.dimension())
                             ||!getSleepingPos().filter(crib.pos()::equals).isPresent()
-                            ||!SettlerCradle.belongs(level,crib.pos(),getUUID())) stopSleeping();
+                            ||!SettlerCradle.belongs(level,crib.pos(),getUUID())) wakeFromCradle(level,crib.pos());
                 } else {
                     var claim=SettlerBeds.get(level).claimOf(getUUID());
                     if (hunger.urgent() || interest.showSoon(level) || SettlerFamilies.get(level).soloChildUrgent(level,this)|| !SettlerBedGoal.bedtime(level)||claim==null||!claim.dimension().equals(level.dimension())

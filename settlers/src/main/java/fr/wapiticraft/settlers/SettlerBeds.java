@@ -230,14 +230,19 @@ final class SettlerBeds extends SavedData {
     }
 
     private List<BlockPos> nearbyHeads(ServerLevel level,BlockPos from) {
+        return headsWithin(level,from,32);
+    }
+
+    // Housing discovery can plan a town trip. Room-scoped checks still use the local lookup.
+    private List<BlockPos> headsWithin(ServerLevel level,BlockPos from,int range) {
         return beds.keySet().stream().filter(p->p.dimension().equals(level.dimension())).map(GlobalPos::pos)
-            .filter(p->Math.abs(p.getY()-from.getY())<=8 && p.distSqr(from)<=32*32 && level.hasChunkAt(p))
+            .filter(p->Math.abs(p.getY()-from.getY())<=8 && p.distSqr(from)<=(double)range*range && level.hasChunkAt(p))
             .sorted(Comparator.comparingDouble((BlockPos p)->p.distSqr(from)).thenComparingLong(BlockPos::asLong)).toList();
     }
 
     List<BlockPos> nearestFree(ServerLevel level,BlockPos from) {
         var list=new ArrayList<BlockPos>();
-        for(var head:nearbyHeads(level,from)) {
+        for(var head:headsWithin(level,from,SettlerTravel.RADIUS)) {
             var group=row(level,head);
             if(group.complete()&&group.slots().size()==1&&owner(level,head)==null) list.add(head);
         }
@@ -249,7 +254,7 @@ final class SettlerBeds extends SavedData {
 
     List<SlotPair> nearestDoubles(ServerLevel level,BlockPos from,BlockPos other) {
         var pairs=new ArrayList<SlotPair>();var checked=new HashSet<BlockPos>();
-        for(var head:nearbyHeads(level,from)) {
+        for(var head:headsWithin(level,from,SettlerTravel.RADIUS)) {
             if(!checked.add(head)) continue;
             var group=row(level,head);checked.addAll(group.slots());
             if(!group.complete()||group.slots().size()<2) continue;

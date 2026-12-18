@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "seasonal=true,style=0": {
+      "model": "minecraft:block/spruce_log"
+    },
+    "seasonal=true,style=1": {
+      "model": "wapiticraft_settlers:block/yule_leaves"
+    },
+    "seasonal=true,style=2": {
+      "model": "wapiticraft_settlers:block/yule_ruby"
+    },
+    "seasonal=true,style=3": {
+      "model": "wapiticraft_settlers:block/yule_gold"
+    },
+    "seasonal=true,style=4": {
+      "model": "wapiticraft_settlers:block/yule_star"
+    },
+    "seasonal=false,style=0": {
+      "model": "minecraft:block/spruce_log"
+    },
+    "seasonal=false,style=1": {
+      "model": "wapiticraft_settlers:block/yule_leaves"
+    },
+    "seasonal=false,style=2": {
+      "model": "wapiticraft_settlers:block/yule_ruby"
+    },
+    "seasonal=false,style=3": {
+      "model": "wapiticraft_settlers:block/yule_gold"
+    },
+    "seasonal=false,style=4": {
+      "model": "wapiticraft_settlers:block/yule_star"
+    }
+  }
+}

@@ -27,9 +27,26 @@ final class ResidentHome {
     private long nextFurnitureLookup;
     private ItemStack goods=ItemStack.EMPTY;
     private boolean consumable,portraitFrame;
+    private int yuleGiftSeason=Integer.MIN_VALUE;
+    private ItemStack yuleGift=ItemStack.EMPTY;
+    boolean hasYuleGift(int season){return yuleGiftSeason==season;}
+    boolean receiveYuleGift(int season,ItemStack gift,boolean alreadyStored){
+        if(hasYuleGift(season)||gift.isEmpty())return false;
+        yuleGift=alreadyStored?ItemStack.EMPTY:gift.copyWithCount(1);yuleGiftSeason=season;return true;
+    }
     boolean hasPortraitFrame(){return portraitFrame;}
-    void boughtPortraitFrame(){portraitFrame=true;}
-    void usedPortraitFrame(){portraitFrame=false;}
+    boolean hasPortraitFrame(ServerLevel l,Resident r){
+        var stock=wardrobe(l,r);
+        return portraitFrame||stock!=null&&stock.accepts(l,r)&&stock.collected(r.getUUID(),new ItemStack(Settlers.EMPTY_FRAME.get()));
+    }
+    void boughtPortraitFrame(ServerLevel l,Resident r,ItemStack frame){
+        var stock=wardrobe(l,r);
+        if(stock==null||!stock.accepts(l,r)||!stock.catalogue(r.getUUID(),r.getName().getString(),frame,true))portraitFrame=true;
+    }
+    void usedPortraitFrame(ServerLevel l,Resident r){
+        var stock=wardrobe(l,r);
+        if(stock==null||!stock.accepts(l,r)||stock.takeYuleRecord(r.getUUID(),new ItemStack(Settlers.EMPTY_FRAME.get())).isEmpty())portraitFrame=false;
+    }
 
     static Set<BlockPos> room(ServerLevel level,BlockPos furniture){
         var state=level.getBlockState(furniture);
@@ -75,13 +92,15 @@ final class ResidentHome {
         if(!food.isEmpty())return false;
         if(f==null)return true;
         var family=SettlerFamilies.get(level);
+        if(YuleSeason.current(level.getServer()).isPresent()&&Math.floorMod(level.getDayTime(),24000)<11000
+                &&f.foodCount()<Math.min(6,reserveTarget(level,r,f)))return true;
         return family.stockingForChildren(level,r)?f.foodCount()<reserveTarget(level,r,f):f.low();
     }
     int reserveTarget(ServerLevel level,Resident r,HouseholdStock f){
         return SettlerFamilies.get(level).reserveTarget(level,r,f);
     }
     boolean addFood(ItemStack one){
-        if(food.size()>=HouseholdStock.PORTABLE||!one.has(DataComponents.FOOD))return false;
+        if(food.size()>=HouseholdStock.PORTABLE||!ResidentMeals.edible(one))return false;
         food.add(one.copyWithCount(1));return true;
     }
     int foodCarried(){return food.size();}
@@ -99,9 +118,8 @@ final class ResidentHome {
         return r.hunger().hungry() || child!=null&&child.hunger().hungry();
     }
     void eat(ServerLevel level,Resident r,ItemStack item){
-        var meal=item.get(DataComponents.FOOD);
-        if(meal==null)return;
-        int supply=Math.max(1,meal.nutrition());
+        int supply=ResidentMeals.nutrition(item);
+        if(supply<=0)return;
         int shared=SettlerFamilies.get(level).shareMeal(level,r,supply,8);
         r.hunger().eat(supply-shared);
         r.shopLife().homeMeal(r,level.getGameTime());
@@ -113,13 +131,18 @@ final class ResidentHome {
     void feedAtCradle(ServerLevel level,Resident r){
         if(!food.isEmpty()&&fridge(level,r)==null&&wantsMeal(level,r))eat(level,r,food.removeFirst());
     }
-    void useFridge(ServerLevel level,Resident r,HouseholdStock f){
+    void useFridge(ServerLevel level,Resident r,HouseholdStock f){useFridge(level,r,f,null);}
+    void useFridge(ServerLevel level,Resident r,HouseholdStock f,BlockPos chair){
         if(!valid(level,f)||!f.accepts(level,r)){invalidate();return;}
         for(int bites=0;bites<2&&wantsMeal(level,r);bites++){
             var meal=f.takeFood();
             if(meal.isEmpty()&&!food.isEmpty())meal=food.removeFirst();
             if(meal.isEmpty())break;
             eat(level,r,meal);
+            if(chair!=null&&r.venueChair()!=null&&r.venueChair().equals(chair)){
+                var top=YuleParties.tabletop(level,chair);
+                if(top!=null)top.serve(YuleParties.front(level,chair).getOpposite(),meal);
+            }
         }
         int target=reserveTarget(level,r,f);
         while(!food.isEmpty()&&f.foodCount()<target&&f.deposit(r,food.getFirst()))food.removeFirst();
@@ -174,6 +197,8 @@ final class ResidentHome {
 
     CompoundTag save(HolderLookup.Provider registries){
         var tag=new CompoundTag();
+        if(yuleGiftSeason!=Integer.MIN_VALUE)tag.putInt("YuleGiftSeason",yuleGiftSeason);
+        if(!yuleGift.isEmpty())tag.put("YuleGift",yuleGift.save(registries));
         var basket=new ListTag();
         for(var item:food)basket.add(item.save(registries));
         tag.put("Basket",basket);
@@ -182,6 +207,8 @@ final class ResidentHome {
         tag.putBoolean("PortraitFrame",portraitFrame);return tag;
     }
     void load(HolderLookup.Provider reg,CompoundTag tag){
+        yuleGiftSeason=tag.contains("YuleGiftSeason")?tag.getInt("YuleGiftSeason"):Integer.MIN_VALUE;
+        yuleGift=tag.contains("YuleGift")?ItemStack.parse(reg,tag.get("YuleGift")).orElse(ItemStack.EMPTY):ItemStack.EMPTY;
         invalidate();food.clear();
         for(Tag t:tag.getList("Basket",Tag.TAG_COMPOUND))addFood(ItemStack.parseOptional(reg,(CompoundTag)t));
         goods=ItemStack.parseOptional(reg,tag.getCompound("Goods"));

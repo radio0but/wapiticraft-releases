@@ -30,8 +30,21 @@ final class FamilyPosterRenderer implements BlockEntityRenderer<FamilyPosterBloc
         pose.translate(0,0,-.365);
         if(block.photo()){
             var c=art.cards().getFirst();
-            portrait(c.face(),pose,buffers,-.37f,-.24f,.74f,light);
-            label(Component.literal(c.first()),pose,buffers,0,-.43f,.72f,.017f,0xff4c321e,light);
+            if(art.cards().size()==1){
+                portrait(c.face(),pose,buffers,-.37f,-.24f,.74f,light);
+                label(Component.literal(c.first()),pose,buffers,0,-.43f,.72f,.017f,0xff4c321e,light);
+            }else{
+                var image=buffers.getBuffer(RenderType.entityCutoutNoCull(YulePortraitArt.texture(art)));
+                float x=block.wide()?-.375f:-.365f,right=block.wide()?1.375f:.365f;
+                float h=block.wide()?.375f:.168f;
+                int photoLight=net.minecraft.client.renderer.LightTexture.pack(
+                    Math.max(12,net.minecraft.client.renderer.LightTexture.block(light)),
+                    net.minecraft.client.renderer.LightTexture.sky(light));
+                vertex(image,pose.last(),x,-h,.004f,0,1,photoLight);
+                vertex(image,pose.last(),right,-h,.004f,1,1,photoLight);
+                vertex(image,pose.last(),right,h,.004f,1,0,photoLight);
+                vertex(image,pose.last(),x,h,.004f,0,0,photoLight);
+            }
         }else{
             // The controller is the lower-left corner; the image spans the four-by-four frame.
             pose.translate(1.5,1.5,0);

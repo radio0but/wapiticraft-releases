@@ -374,4 +374,109 @@ public final class WidowedHomeGameTests {
                 .thenSucceed();
         });
     }
+
+    @GameTest(template="household",batch="yule_frames",timeoutTicks=100)
+    public static void wideYulePhotoSurvivesDetachingFromEitherHalf(GameTestHelper h){
+        var l=h.getLevel();var a=h.absolutePos(new BlockPos(4,2,4));var f=Direction.NORTH;var b=FamilyPosterBlock.cell(a,f,1);
+        l.setBlockAndUpdate(a.south(),Blocks.STONE.defaultBlockState());l.setBlockAndUpdate(b.south(),Blocks.STONE.defaultBlockState());
+        var art=new FamilyPosterData(4,List.of(new FamilyPosterData.Card("Parent",3904550,"",-1,0,true,false),
+            new FamilyPosterData.Card("Enfant",2397222,"",-1,0,true,false)),List.of(),false,2);
+        var frame=Settlers.YULE_PHOTO.get();var state=frame.defaultBlockState().setValue(FamilyPosterBlock.FACING,f);
+        var item=FamilyPosterBlock.printed(art,true);
+        h.assertTrue(item.is(Settlers.YULE_PHOTO_ITEM.get())&&FamilyPosterBlock.readItem(item).equals(art),
+            "The group uses the wide collectible and preserves the age and both skin snapshots");
+        var person=new net.minecraft.server.level.ServerPlayer(l.getServer(),l,
+            new com.mojang.authlib.GameProfile(UUID.randomUUID(),"WideFrameQA"),net.minecraft.server.level.ClientInformation.createDefault());
+        for(int side=0;side<2;side++){
+            l.setBlockAndUpdate(a,state);frame.setPlacedBy(l,a,state,person,item);
+            h.assertTrue(l.getBlockState(b).is(frame)&&l.getBlockState(b).getValue(FamilyPosterBlock.PART)==1
+                &&FamilyPosterBlock.at(l,b,l.getBlockState(b)).equals(art),"The right half refers to its controller");
+            var hit=side==0?a:b;
+            frame.playerWillDestroy(l,hit,l.getBlockState(hit),person);l.removeBlock(hit,false);
+            h.assertTrue(l.getBlockState(a).isAir()&&l.getBlockState(b).isAir(),"Breaking either half takes down the whole frame");
+            var drops=l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(a).inflate(2),e->e.getItem().is(Settlers.YULE_PHOTO_ITEM.get()));
+            h.assertTrue(drops.size()==1&&FamilyPosterBlock.readItem(drops.getFirst().getItem()).equals(art),"Exactly one intact keepsake drops");
+            drops.getFirst().discard();
+        }
+        h.succeed();
+    }
+    @GameTest(template="household",batch="yule_home_table",timeoutTicks=100)
+    public static void longHomeTableHasSixReachablePlaces(GameTestHelper h){
+        var level=h.getLevel();
+        var room=new HashSet<BlockPos>();
+        for(int x=1;x<=7;x++)for(int z=1;z<=6;z++){
+            var floor=new BlockPos(x,0,z);h.setBlock(floor,Blocks.STONE);
+            room.add(h.absolutePos(floor.above()));
+        }
+        for(int x=2;x<=4;x++){
+            var middle=new BlockPos(x,1,3);
+            h.setBlock(middle,Blocks.SPRUCE_FENCE);
+            h.setBlock(middle.above(),Settlers.DINING_TOP.get());
+            h.setBlock(middle.north(),Settlers.RESTAURANT_SEAT.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,Direction.SOUTH));
+            h.setBlock(middle.south(),Settlers.RESTAURANT_SEAT.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH));
+        }
+        h.succeedWhen(()->{
+            var seats=YuleParties.homeSeats(level,room,h.absolutePos(new BlockPos(3,1,1)));
+            h.assertTrue(seats.size()==6&&seats.stream().map(YuleParties.HomeSeat::approach).distinct().count()==6,
+                "Six oriented places have six separate approaches, including the two middle chairs");
+        });
+    }
+    @GameTest(template="household",batch="yule_cradle",timeoutTicks=800)
+    public static void yuleChildLeavesRestaurantChairSleepsAndReturns(GameTestHelper h){
+        var l=h.getLevel();var server=l.getServer();
+        for(int x=0;x<10;x++)for(int z=0;z<8;z++)h.setBlock(new BlockPos(x,0,z),Blocks.STONE);
+        var a=bed(h,2,2);var b=bed(h,3,2);
+        var host=adult(h,"Test host",new BlockPos(2,1,4),false);
+        var mate=adult(h,"Test mate",new BlockPos(3,1,4),false);
+        h.assertTrue(SettlerCouples.get(l).pair(host,mate,l,l.getGameTime()),"Test family forms");
+        h.assertTrue(SettlerBeds.get(l).claimPair(l,new SettlerBeds.SlotPair(a,b),host.getUUID(),mate.getUUID(),false),"Stable home");
+        var stockAt=new BlockPos(1,1,0);
+        var fridge=Settlers.HOUSE_FRIDGE.get().defaultBlockState().setValue(HomeFurniture.FACING,Direction.SOUTH);
+        h.setBlock(stockAt,fridge);Settlers.HOUSE_FRIDGE.get().setPlacedBy(l,h.absolutePos(stockAt),fridge,null,ItemStack.EMPTY);
+        var stock=(HouseholdStock)l.getBlockEntity(h.absolutePos(stockAt));
+        for(int i=0;i<HouseholdStock.CAPACITY;i++)stock.deposit(i%2==0?host:mate,new ItemStack(Items.BREAD));
+        h.runAfterDelay(4,()->{
+            l.setDayTime(13000);host.homeLife().invalidate();mate.homeLife().invalidate();
+            host.startSleeping(a);mate.startSleeping(b);
+            var families=SettlerFamilies.get(l);
+            families.visitHome(host.getUUID().compareTo(mate.getUUID())<0?host:mate,l);
+            var child=families.childOf(l,host);
+            h.assertTrue(child!=null,"The child uses a real claimed cradle");
+            host.stopSleeping();mate.stopSleeping();
+            var restaurant=new BlockPos(9,1,3);h.setBlock(restaurant,Settlers.SHOP_MARKER.get());
+            var shop=(ShopMarker)l.getBlockEntity(h.absolutePos(restaurant));
+            var entry=h.absolutePos(new BlockPos(6,1,4));
+            h.assertTrue(shop.commit("Bistro QA",ShopCategory.RESTAURANT,entry.offset(0,0,-3),
+                entry.offset(3,0,3),entry,2).isBlank(),"The restaurant is configured");
+            var chair=new BlockPos(8,1,4);var second=new BlockPos(8,1,2);
+            h.setBlock(chair.north(),Blocks.SPRUCE_FENCE);h.setBlock(chair.west(),Blocks.SPRUCE_FENCE);
+            h.setBlock(chair,Settlers.RESTAURANT_SEAT.get());h.setBlock(second,Settlers.RESTAURANT_SEAT.get());
+            var childSeat=h.absolutePos(chair);var hostSeat=h.absolutePos(second);
+            child.moveTo(childSeat.getX()+.5,childSeat.getY(),childSeat.getZ()+.5,0,0);
+            com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(l,childSeat,child);
+            h.assertTrue(child.isPassenger(),"The child starts genuinely mounted in the restaurant chair");
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"settlers yule date 2026-12-20");
+            l.setDayTime(13000);
+            var p=new YuleParties.Party(2026,host.getUUID(),shop.getBlockPos(),shop.getBlockPos(),null,
+                Map.of(child.getUUID(),new YuleParties.Place(childSeat.west(),childSeat),host.getUUID(),new YuleParties.Place(hostSeat.west(),hostSeat)),
+                Map.of(child.getUUID(),host.getUUID()),Set.of(),l.getGameTime());
+            p.evening=0;p.dinner=l.getGameTime();p.present.addAll(p.guests.keySet());
+            p.offered.addAll(p.guests.keySet());
+            YuleParties.get(l).register(p);
+            var cradle=child.childhood().home().pos();
+            h.startSequence().thenWaitUntil(()->h.assertTrue(!child.isPassenger()&&child.getSleepingPos().filter(cradle::equals).isPresent(),
+                "The child gets out of its actual chair and reaches its claimed cradle"))
+                .thenExecute(()->l.setDayTime(17000))
+                .thenWaitUntil(()->h.assertTrue(!child.isSleeping()&&child.isPassenger()&&child.venueChair().equals(childSeat),
+                    "The child wakes at 23:00 and returns to the original restaurant chair"))
+                .thenExecute(()->l.setDayTime(18000))
+                .thenWaitUntil(()->h.assertTrue(!child.isPassenger()&&child.getSleepingPos().filter(cradle::equals).isPresent(),
+                    "The child leaves a second time and sleeps after midnight"))
+                .thenExecute(()->server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"settlers yule real"))
+                .thenSucceed();
+        });
+    }
 }

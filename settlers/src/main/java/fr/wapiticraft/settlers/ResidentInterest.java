@@ -46,6 +46,11 @@ final class ResidentInterest {
         var hall=ShopDirectory.get(level).at(level,r.blockPosition());
         if(hall!=null&&hall.category()==ShopCategory.CONCERT_HALL&&(seated||hall.name().equals(lastOuting)))returnFrom(hall);
     }
+    void yuleCheer(int points){score=Math.min(100,score+points);if(!low())unhappy=0;}
+    boolean yuleGift(){
+        if(score>=100)return false;
+        score=Math.min(100,score+18);if(!low())unhappy=0;return true;
+    }
     void noticedMusician(){score=Math.max(score,90);unhappy=0;}
     void storeVisit(){score=Math.min(100,score+18);if(!low())unhappy=0;}
     void outing(String kind,String venue,int points){

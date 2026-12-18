@@ -27,7 +27,7 @@ final class FamilyPortraitWalls extends SavedData {
             var air=start.relative(right,x).above(y);var wall=air.relative(face.getOpposite());
             if(!level.hasChunkAt(air)||!level.isInWorldBounds(air)||!level.getWorldBorder().isWithinBounds(air)
                 ||!editable.test(air)||!editable.test(wall)||!FamilyPosterBlock.hasBacking(level,air,face)
-                ||!level.getBlockState(air).isAir()&&!level.getBlockState(air).is(Settlers.SETTLER_PHOTO.get()))
+                ||!level.getBlockState(air).isAir()&&!level.getBlockState(air).is(Settlers.SETTLER_PHOTO.get())&&!level.getBlockState(air).is(Settlers.YULE_PHOTO.get()))
                 return "wall_blocked";
         }
         var center=start.relative(right,(w-1)/2);
@@ -36,7 +36,11 @@ final class FamilyPortraitWalls extends SavedData {
             var feet=center.below(n);
             bed=SettlerBeds.get(level).householdHead(level,feet,ResidentHome.roomFrom(level,feet));
         }
-        if(bed==null)return "wall_bed";
+        if(bed==null){
+            var restaurant=ShopDirectory.get(level).at(level,center);
+            if(restaurant==null||!restaurant.enabled()||restaurant.category()!=ShopCategory.RESTAURANT)return "wall_bed";
+            bed=restaurant.getBlockPos();
+        }
         var list=byBed.computeIfAbsent(bed,k->new ArrayList<>());
         var origin=start.immutable();
         list.removeIf(old->old.start.equals(origin)&&old.face==face);
@@ -91,7 +95,7 @@ final class FamilyPortraitWalls extends SavedData {
             &&(parent.id().equals(adoption.first())||parent.id().equals(adoption.second()));
     }
     boolean hang(ServerLevel level,Resident r,Target expected){
-        if(!r.homeLife().hasPortraitFrame())return false;
+        if(!r.homeLife().hasPortraitFrame(level,r))return false;
         var target=target(level,r);
         if(target==null||!target.cell.equals(expected.cell)||!target.relative.equals(expected.relative)
                 ||!ResidentHome.close(r,target.approach)||!ResidentHome.sameSideOfWall(level,r,target.approach))return false;
@@ -100,8 +104,42 @@ final class FamilyPortraitWalls extends SavedData {
         if(!(level.getBlockEntity(target.cell) instanceof FamilyPosterBlock.Data picture)){
             level.removeBlock(target.cell,false);return false;
         }
-        picture.subject(target.relative);picture.update(target.image);r.homeLife().usedPortraitFrame();
+        picture.subject(target.relative);picture.update(target.image);r.homeLife().usedPortraitFrame(level,r);
         return true;
+    }
+    boolean groupPhoto(ServerLevel level,Resident host,List<Resident> guests,Set<BlockPos> room,BlockPos restaurant){
+        var ordered=guests.stream().sorted(Comparator.comparing(Resident::isBaby).thenComparing(Resident::getUUID)).limit(6).toList();
+        if(ordered.size()<2)return false;
+        var owner=ordered.stream().filter(r->!r.isBaby()&&r.homeLife().hasPortraitFrame(level,r))
+            .filter(r->{var cupboard=r.homeLife().wardrobe(level,r);return cupboard!=null&&cupboard.accepts(level,r);})
+            .findFirst().orElse(null);
+        if(owner==null)return false;
+        var walls=restaurant==null?homeWalls(level,host):byBed.getOrDefault(restaurant,List.of());
+        for(var w:walls)for(int y=0;y<w.height;y++)for(int x=0;x+1<w.width;x++){
+            var cell=w.cell(x,y);
+            var second=FamilyPosterBlock.cell(cell,w.face,1);
+            if(!fits(level,cell,w.face)||!fits(level,second,w.face))continue;
+            if(restaurant==null&&room.stream().noneMatch(at->at.distSqr(cell)<=9))continue;
+            var state=Settlers.YULE_PHOTO.get().defaultBlockState().setValue(FamilyPosterBlock.FACING,w.face);
+            if(!level.setBlock(cell,state,net.minecraft.world.level.block.Block.UPDATE_ALL))continue;
+            if(!(level.getBlockEntity(cell) instanceof FamilyPosterBlock.Data picture)
+                    ||!level.setBlock(second,state.setValue(FamilyPosterBlock.PART,1),net.minecraft.world.level.block.Block.UPDATE_ALL)){
+                level.removeBlock(cell,false);continue;
+            }
+            var cards=ordered.stream().map(r->new FamilyPosterData.Card(LifeStory.label(r.getName().getString()),
+                r.lookCode(),"",-1,0,true,false)).toList();
+            int children=0;
+            for(int i=0;i<ordered.size();i++)if(ordered.get(i).isBaby())children|=1<<i;
+            picture.update(new FamilyPosterData(CivicBook.day(level),cards,List.of(),false,children));
+            owner.homeLife().usedPortraitFrame(level,owner);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLASH,cell.getX()+.5,cell.getY()+.5,cell.getZ()+.5,1,0,0,0,0);
+            return true;
+        }
+        return false;
+    }
+    private static boolean fits(ServerLevel l,BlockPos cell,Direction face){
+        return l.hasChunkAt(cell)&&l.isInWorldBounds(cell)&&l.getWorldBorder().isWithinBounds(cell)
+            &&l.getBlockState(cell).isAir()&&FamilyPosterBlock.hasBacking(l,cell,face);
     }
     static FamilyPortraitWalls load(CompoundTag tag,HolderLookup.Provider provider){
         var result=new FamilyPortraitWalls();

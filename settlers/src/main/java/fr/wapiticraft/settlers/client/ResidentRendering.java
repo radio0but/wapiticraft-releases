@@ -14,9 +14,11 @@ public final class ResidentRendering {
     }
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(Settlers.DINING_TOP_DATA.get(), DiningTopRenderer::new);
         event.registerBlockEntityRenderer(Settlers.FAMILY_POSTER_DATA.get(),FamilyPosterRenderer::new);
         event.registerBlockEntityRenderer(Settlers.SHOP_DISPLAY_ENTITY.get(), ShopDisplayRenderer::new);
         event.registerBlockEntityRenderer(Settlers.SHOP_MARKER_ENTITY.get(), ShopMarkerRenderer::new);
         event.registerEntityRenderer(Settlers.RESIDENT.get(), SettlerRenderer::new);
+        event.registerEntityRenderer(Settlers.YULE_SINGER.get(), YuleSingerRenderer::new);
     }
 }

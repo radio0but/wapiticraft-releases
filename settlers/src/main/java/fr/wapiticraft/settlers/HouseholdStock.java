@@ -107,11 +107,19 @@ final class HouseholdStock extends BlockEntity {
         return true;
     }
     boolean addFood(ItemStack one){
-        if(!fridge()||!one.has(DataComponents.FOOD)||foodCount()>=CAPACITY) return false;
+        if(!fridge()||!ResidentMeals.edible(one)||foodCount()>=CAPACITY) return false;
         for(var stack:inventory)if(ItemStack.isSameItemSameComponents(stack,one)&&stack.getCount()<stack.getMaxStackSize()){
             stack.grow(1);setChanged();return true;
         }
         inventory.add(one.copyWithCount(1));setChanged();return true;
+    }
+    ItemStack takeYuleFood(){
+        if(!fridge())return ItemStack.EMPTY;
+        for(var it=inventory.iterator();it.hasNext();){
+            var pile=it.next();if(!ResidentMeals.yulePoultry(pile))continue;
+            var meal=pile.split(1);if(pile.isEmpty())it.remove();setChanged();return meal;
+        }
+        return takeFood();
     }
     ItemStack takeFood(){
         if(!fridge()||inventory.isEmpty())return ItemStack.EMPTY;
@@ -121,6 +129,41 @@ final class HouseholdStock extends BlockEntity {
         setChanged();return one;
     }
 
+    ItemStack yuleRecord(UUID owner){
+        return personal.getOrDefault(owner, List.of()).stream().filter(i->i.has(DataComponents.JUKEBOX_PLAYABLE))
+            .findFirst().map(ItemStack::copy).orElse(ItemStack.EMPTY);
+    }
+    List<ItemStack> yuleGiftStock(UUID owner){
+        return personal.getOrDefault(owner,List.of()).stream().filter(i->!i.is(Settlers.EMPTY_FRAME.get())).map(ItemStack::copy).toList();
+    }
+    ItemStack transferYuleGift(UUID donor,HouseholdStock receiving,UUID recipient,String name,List<ItemStack> eligible){
+        if(fridge()||receiving.fridge()||donor.equals(recipient))return ItemStack.EMPTY;
+        var candidate=personal.getOrDefault(donor,List.of()).stream()
+            .filter(i->eligible.stream().anyMatch(j->ItemStack.isSameItemSameComponents(i,j)))
+            .filter(i->!receiving.collected(recipient,i)).findFirst().map(ItemStack::copy).orElse(ItemStack.EMPTY);
+        if(candidate.isEmpty()||!receiving.catalogue(recipient,name,candidate,false))return ItemStack.EMPTY;
+        return takeYuleRecord(donor,candidate);
+    }
+    ItemStack yuleGiftRecord(UUID owner,UUID child,String childName){
+        if(fridge()||child.equals(owner))return ItemStack.EMPTY;
+        var candidate=personal.getOrDefault(owner,List.of()).stream().filter(i->i.has(DataComponents.JUKEBOX_PLAYABLE))
+            .filter(i->!collected(child,i)).findFirst().map(ItemStack::copy).orElse(ItemStack.EMPTY);
+        if(candidate.isEmpty()||personal.values().stream().mapToInt(List::size).sum()>=4096)return ItemStack.EMPTY;
+        var transferred=takeYuleRecord(owner,candidate);
+        if(transferred.isEmpty())return ItemStack.EMPTY;
+        names.put(child,childName);
+        personal.computeIfAbsent(child,key->new ArrayList<>()).add(transferred);
+        setChanged();
+        return transferred.copy();
+    }
+    ItemStack takeYuleRecord(UUID owner,ItemStack wanted){
+        var items=personal.get(owner);if(items==null)return ItemStack.EMPTY;
+        for(var it=items.iterator();it.hasNext();){
+            var item=it.next();if(!ItemStack.isSameItemSameComponents(item,wanted))continue;
+            var record=item.split(1);if(item.isEmpty())it.remove();setChanged();return record;
+        }
+        return ItemStack.EMPTY;
+    }
     boolean collected(UUID owner,ItemStack item){
         var shelf=personal.get(owner);
         return shelf!=null&&shelf.stream().anyMatch(stack->ItemStack.isSameItemSameComponents(stack,item));
@@ -203,7 +246,7 @@ final class HouseholdStock extends BlockEntity {
             var item=ItemStack.parseOptional(provider,(CompoundTag)raw);
             if(item.isEmpty())continue;
             if(fridge()){
-                if(!item.has(DataComponents.FOOD)||foodCount>=CAPACITY)continue;
+                if(!ResidentMeals.edible(item)||foodCount>=CAPACITY)continue;
                 item=item.copyWithCount(Math.min(item.getCount(),CAPACITY-foodCount));foodCount+=item.getCount();
             }
             inventory.add(item);

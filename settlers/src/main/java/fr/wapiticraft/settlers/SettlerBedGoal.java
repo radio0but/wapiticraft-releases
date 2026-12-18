@@ -29,7 +29,7 @@ final class SettlerBedGoal extends Goal {
 
     static boolean bedtime(ServerLevel level) {
         long time = Math.floorMod(level.getDayTime(), 24000L);
-        return level.dimensionType().natural() && time >= 12542L && time < 23460L;
+        return level.dimensionType().natural() && time >= 12542L && time < (YuleSeason.current(level.getServer()).isPresent()?fr.wapiticraft.settlers.domain.YuleHours.WAKE:23460L);
     }
 
     @Override public boolean canUse() {
@@ -63,7 +63,7 @@ final class SettlerBedGoal extends Goal {
 
     private boolean shouldGoHome(ServerLevel level) {
         return !resident.isBaby()&&!resident.isPassenger()&&!resident.interest().migrant()&&!resident.interest().returningHome()&&!resident.interest().showSoon(level)&&!resident.hunger().urgent()&&!SettlerFamilies.get(level).soloChildUrgent(level,resident)
-            && (bedtime(level) || resident.movingOut());
+            && (bedtime(level) || resident.movingOut())&&!YuleParties.holdsBed(level,resident);
     }
 
     private void findSingle(ServerLevel level,SettlerBeds beds,BlockPos current) {

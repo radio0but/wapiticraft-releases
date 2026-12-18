@@ -57,7 +57,7 @@ final class SettlerShopGoal extends Goal {
         if((home.fridge(level,resident)!=null||life.foodFirst(resident))&&grocery&&choose(level,ShopCategory.GROCER,now))return true;
         if(home.hasGoods())return false;
         if(home.canBuyGear(level,resident)&&life.due(ShopCategory.EQUIPMENT,now)&&choose(level,ShopCategory.EQUIPMENT,now))return true;
-        if(!home.hasPortraitFrame()&&FamilyPortraitWalls.get(level).target(level,resident)!=null){
+        if(!home.hasPortraitFrame(level,resident)&&FamilyPortraitWalls.get(level).target(level,resident)!=null){
             portraitSupply=true;
             if(choose(level,ShopCategory.DECOR,now))return true;
             portraitSupply=false;
@@ -78,7 +78,12 @@ final class SettlerShopGoal extends Goal {
         if (DEBUG) trace("looking for "+category+" from "+shops.stream().map(ShopMarker::name).toList());
         shops.removeIf(s -> (s.category() != category && (portraitSupply||s.category() != ShopCategory.GENERAL))
             || !resident.hunger().urgent()&&life.observedPriority(s, now) >= 4);
-        shops.sort(Comparator.comparingDouble((ShopMarker s)->life.shopScore(resident,s,category,now))
+        var yuleStock=new java.util.HashSet<BlockPos>();
+        if(category==ShopCategory.GROCER&&!resident.hunger().urgent()&&YuleSeason.current(level.getServer()).isPresent()){
+            for(var market:shops.stream().limit(16).toList())if(ShopDirectory.get(level).shelves(level,market,resident.blockPosition())
+                .stream().limit(12).anyMatch(shelf->shelf.stocks(ResidentMeals::yulePoultry)))yuleStock.add(market.getBlockPos());
+        }
+        shops.sort(Comparator.comparingDouble((ShopMarker s)->life.shopScore(resident,s,category,now)-(yuleStock.contains(s.getBlockPos())?18:0))
             .thenComparingLong(s->s.getBlockPos().asLong()));
         int routeAttempts = 0;
         for (ShopMarker candidate : shops.stream().limit(16).toList()) {
@@ -154,7 +159,7 @@ final class SettlerShopGoal extends Goal {
                 var home=resident.homeLife();
                 var fridge=home.fridge(level,resident);
                 if(portraitSupply&&article.is(Settlers.EMPTY_FRAME.get())){
-                    home.boughtPortraitFrame();
+                    home.boughtPortraitFrame(level,resident,article);
                     resident.shopLife().tookHome(resident,level,shop,intent,article,level.getGameTime());
                 }else if(intent==ShopCategory.GROCER&&fridge!=null){
                     home.addFood(article);

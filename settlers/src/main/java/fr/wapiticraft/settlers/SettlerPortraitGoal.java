@@ -13,9 +13,9 @@ final class SettlerPortraitGoal extends Goal {
     private boolean done;
     SettlerPortraitGoal(Resident r){this.r=r;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
     private boolean available(){return !r.isBaby()&&r.isAlive()&&!r.isSleeping()&&!r.isPassenger()&&!r.hunger().urgent()
-        &&!r.interest().migrant()&&r.homeLife().hasPortraitFrame();}
+        &&!r.interest().migrant();}
     @Override public boolean canUse(){
-        if(!(r.level() instanceof ServerLevel level)||!available()||level.getGameTime()<next||SettlerBedGoal.bedtime(level))return false;
+        if(!(r.level() instanceof ServerLevel level)||!available()||!r.homeLife().hasPortraitFrame(level,r)||level.getGameTime()<next||SettlerBedGoal.bedtime(level))return false;
         next=level.getGameTime()+100;target=FamilyPortraitWalls.get(level).target(level,r);if(target==null)return false;
         path=ResidentHome.close(r,target.approach())&&ResidentHome.sameSideOfWall(level,r,target.approach())
             ?null:ResidentHome.exactPath(r,Set.of(target.approach()));

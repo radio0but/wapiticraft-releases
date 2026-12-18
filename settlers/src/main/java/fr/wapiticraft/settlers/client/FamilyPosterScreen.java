@@ -22,6 +22,7 @@ public final class FamilyPosterScreen extends Screen {
     }
     private static Component heading(CivicNetwork.ViewPoster packet){
         if(packet.data().cards().isEmpty())return CivicScreen.k("poster_empty");
+        if(packet.photo()&&packet.data().cards().size()>1)return Component.translatable("settlers.yule.group_photo");
         return CivicScreen.k(packet.photo()?"photo_item":"poster_item",names(packet.data().cards().getFirst()));
     }
     @Override protected void init(){
@@ -49,8 +50,20 @@ public final class FamilyPosterScreen extends Screen {
         g.fill(x+7,y+7,x+w-7,y+h-26,0xfff4deb0);
         g.drawCenteredString(font,font.plainSubstrByWidth(title.getString(),w-26),x+w/2,y+15,INK);
         if(view.photo()&&!view.data().cards().isEmpty()){
-            int size=Math.min(w-44,bottom-top-31);
-            face(g,view.data().cards().getFirst().face(),x+(w-size)/2,top+1,size);
+            var cards=view.data().cards();
+            if(cards.size()==1){
+                int size=Math.min(w-44,bottom-top-31);
+                face(g,cards.getFirst().face(),x+(w-size)/2,top+1,size);
+            }else{
+                int width=Math.min(w-28,(bottom-top-19)*YulePortraitArt.W/YulePortraitArt.H);
+                int height=width*YulePortraitArt.H/YulePortraitArt.W;
+                int left=x+(w-width)/2,upper=top+(bottom-top-14-height)/2;
+                g.fill(left-2,upper-2,left+width+2,upper+height+2,0xff63422e);
+                g.blit(YulePortraitArt.texture(view.data()),left,upper,width,height,
+                    0,0,YulePortraitArt.W,YulePortraitArt.H,YulePortraitArt.W,YulePortraitArt.H);
+                String names=String.join("  ·  ",cards.stream().map(FamilyPosterData.Card::first).toList());
+                g.drawCenteredString(font,font.plainSubstrByWidth(names,w-25),x+w/2,upper+height+5,INK);
+            }
         }else{
             g.enableScissor(x+9,top,x+w-9,bottom);
             for(var link:view.data().links()){

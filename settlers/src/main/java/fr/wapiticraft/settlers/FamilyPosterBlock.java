@@ -27,11 +27,14 @@ public final class FamilyPosterBlock extends HorizontalDirectionalBlock implemen
     private static final ThreadLocal<Boolean> removing=ThreadLocal.withInitial(()->false);
     private static final VoxelShape[] SHAPES={box(0,0,0,16,16,2),box(14,0,0,16,16,16),
         box(0,0,14,16,16,16),box(0,0,0,2,16,16)};
-    private final boolean photo;
+    private final boolean photo,wide;
+    public boolean wide(){return wide;}
+    private int pieces(){return wide?2:photo?1:16;}
     public boolean photo(){return photo;}
     FamilyPosterBlock(Properties props){this(props,false);}
-    FamilyPosterBlock(Properties props,boolean photo){
-        super(props);this.photo=photo;registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(PART,0));
+    FamilyPosterBlock(Properties props,boolean photo){this(props,photo,false);}
+    FamilyPosterBlock(Properties props,boolean photo,boolean wide){
+        super(props);this.photo=photo;this.wide=wide;registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(PART,0));
     }
     @Override protected MapCodec<FamilyPosterBlock> codec(){return CODEC;}
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACING,PART);}
@@ -43,9 +46,9 @@ public final class FamilyPosterBlock extends HorizontalDirectionalBlock implemen
     @Override public BlockState getStateForPlacement(BlockPlaceContext context){
         var face=context.getClickedFace();var level=context.getLevel();
         if(!face.getAxis().isHorizontal())return null;
-        if(photo&&!hasPortrait(context.getItemInHand()))return null;
+        if(photo&&(!hasPortrait(context.getItemInHand())||wide!=(readItem(context.getItemInHand()).cards().size()>1)))return null;
         var start=context.getClickedPos();
-        for(int i=0;i<(photo?1:16);i++){
+        for(int i=0;i<pieces();i++){
             var p=cell(start,face,i);
             if(!level.isInWorldBounds(p)||!level.getWorldBorder().isWithinBounds(p)||!level.hasChunkAt(p)
                 ||!level.getBlockState(p).isAir()||!hasBacking(level,p,face)
@@ -64,7 +67,7 @@ public final class FamilyPosterBlock extends HorizontalDirectionalBlock implemen
     @Override public BlockEntity newBlockEntity(BlockPos p,BlockState state){return state.getValue(PART)==0?new Data(p,state):null;}
     @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,LivingEntity placer,ItemStack item){
         if(!(level instanceof ServerLevel server)||state.getValue(PART)!=0)return;
-        for(int i=1;i<(photo?1:16);i++)server.setBlock(cell(pos,facing(state),i),state.setValue(PART,i),Block.UPDATE_ALL);
+        for(int i=1;i<pieces();i++)server.setBlock(cell(pos,facing(state),i),state.setValue(PART,i),Block.UPDATE_ALL);
         if(server.getBlockEntity(pos) instanceof Data data){
             var custom=item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();
             if(custom.hasUUID("Subject"))data.subject(custom.getUUID("Subject"));
@@ -115,7 +118,7 @@ public final class FamilyPosterBlock extends HorizontalDirectionalBlock implemen
         var base=anchor(pos,state);var face=facing(state);
         removing.set(true);
         try{
-            for(int i=0;i<(photo?1:16);i++){
+            for(int i=0;i<pieces();i++){
                 var p=cell(base,face,i);
                 if((!includeClicked&&p.equals(pos))||!level.hasChunkAt(p))continue;
                 var old=level.getBlockState(p);
@@ -131,7 +134,8 @@ public final class FamilyPosterBlock extends HorizontalDirectionalBlock implemen
     }
     private static boolean hasPortrait(ItemStack item){
         var tag=item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();
-        return tag.hasUUID("Subject")&&!FamilyPosterData.load(tag.getCompound("FamilyPoster")).cards().isEmpty();
+        var photo=FamilyPosterData.load(tag.getCompound("FamilyPoster"));
+        return photo.cards().size()>1||tag.hasUUID("Subject")&&!photo.cards().isEmpty();
     }
     private ItemStack recovered(Level level,BlockPos pos,BlockState state,FamilyPosterData poster){
         var item=printed(poster,photo);
@@ -142,14 +146,14 @@ public final class FamilyPosterBlock extends HorizontalDirectionalBlock implemen
         return photo&&!hasPortrait(item)?ItemStack.EMPTY:item;
     }
     static ItemStack printed(FamilyPosterData poster,boolean photo){
-        var item=new ItemStack(photo?Settlers.SETTLER_PHOTO_ITEM.get():Settlers.FAMILY_POSTER_ITEM.get());
+        var item=new ItemStack(photo?(poster.cards().size()>1?Settlers.YULE_PHOTO_ITEM.get():Settlers.SETTLER_PHOTO_ITEM.get()):Settlers.FAMILY_POSTER_ITEM.get());
         if(!poster.cards().isEmpty()){
             var data=new CompoundTag();data.put("FamilyPoster",poster.save());item.set(DataComponents.CUSTOM_DATA,CustomData.of(data));
             var first=poster.cards().getFirst();
             var title=first.spouse().isBlank()?net.minecraft.network.chat.Component.literal(first.first()):
                 net.minecraft.network.chat.Component.translatable("settlers.civic.story_and",first.first(),first.spouse());
             item.set(DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.translatable(
-                photo?"settlers.civic.photo_item":"settlers.civic.poster_item",title));
+                photo&&poster.cards().size()>1?"settlers.yule.group_photo":photo?"settlers.civic.photo_item":"settlers.civic.poster_item",title));
         }
         return item;
     }
