@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev'
 }
-version = '0.1.4'
+version = '0.1.5'
 group = 'fr.wapiticraft.settlers'
 base.archivesName = 'wapiticraft_settlers'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)

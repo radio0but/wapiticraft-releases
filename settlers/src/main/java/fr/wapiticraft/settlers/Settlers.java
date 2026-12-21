@@ -173,6 +173,8 @@ public final class Settlers {
         NeoForge.EVENT_BUS.addListener(YuleSeason::commands);
         NeoForge.EVENT_BUS.addListener(SettlerWardrobeTestCommands::register);
         NeoForge.EVENT_BUS.addListener(YuleSeason::tick);
+        NeoForge.EVENT_BUS.addListener(YuleWeather::beforeWeather);
+        NeoForge.EVENT_BUS.addListener(YuleWeather::afterWeather);
         NeoForge.EVENT_BUS.addListener(YuleSeason::login);
         NeoForge.EVENT_BUS.addListener(YuleSeason::dimension);
         NeoForge.EVENT_BUS.addListener(YuleTrees::tick);

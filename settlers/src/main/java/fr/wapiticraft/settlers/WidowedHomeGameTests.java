@@ -18,6 +18,48 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("wapiticraft_settlers_qa")
 @PrefixGameTestTemplate(false)
 public final class WidowedHomeGameTests {
+
+    @GameTest(template="household", timeoutTicks=100)
+    public static void yuleWeatherClearsStormAndRestoresVanillaCycle(GameTestHelper h) {
+        var level=h.getLevel();
+        var server=level.getServer();
+        var rules=level.getGameRules();
+        var rule=rules.getRule(net.minecraft.world.level.GameRules.RULE_WEATHER_CYCLE);
+        boolean original=rule.get();
+        var source=server.createCommandSourceStack();
+        rule.set(false,server);
+        server.getCommands().performPrefixedCommand(source,"settlers yule date 2026-12-20");
+        h.assertTrue(YuleSeason.current(server).isPresent(),"December 20 enters Yule");
+        level.setWeatherParameters(0,6000,true,true);
+        level.setRainLevel(1.0F);
+        level.setThunderLevel(1.0F);
+        h.runAfterDelay(3,()->{
+            h.assertTrue(level.getRainLevel(1.0F)==0 && level.getThunderLevel(1.0F)==0
+                && !level.getLevelData().isRaining() && !level.getLevelData().isThundering(),
+                "Existing storm was cleared during Yule, even with weather cycling disabled");
+            h.assertTrue(!rule.get(),"Yule did not enable the disabled gamerule");
+            rule.set(true,server);
+            server.getCommands().performPrefixedCommand(source,"settlers yule date 2027-01-03");
+            level.setWeatherParameters(0,1,false,false);
+        });
+        h.runAfterDelay(8,()->{
+            h.assertTrue(YuleSeason.current(server).isPresent(),"January 3 remains in Yule");
+            h.assertTrue(!level.getLevelData().isRaining() && !level.getLevelData().isThundering(),
+                "Vanilla transition to storm was suppressed on the final day");
+            h.assertTrue(rule.get(),"Yule did not disable the enabled gamerule");
+            server.getCommands().performPrefixedCommand(source,"settlers yule date 2027-01-04");
+            h.assertTrue(YuleSeason.current(server).isEmpty(),"January 4 ends Yule");
+            level.setWeatherParameters(0,1,false,false);
+        });
+        h.runAfterDelay(14,()->{
+            h.assertTrue(level.getLevelData().isRaining() && level.getLevelData().isThundering(),
+                "Vanilla weather transition works again after Yule");
+            rule.set(original,server);
+            server.getCommands().performPrefixedCommand(source,"settlers yule real");
+            h.succeed();
+        });
+    }
+
     private static Resident adult(GameTestHelper h,String name,BlockPos at,boolean care){
         var level=h.getLevel();
         var r=Settlers.RESIDENT.get().create(level);
