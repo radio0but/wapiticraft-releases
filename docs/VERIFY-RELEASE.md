@@ -20,3 +20,19 @@ Download SHA256SUMS and verify the signature/attestation using the official rele
 sha256sum -c SHA256SUMS
 ```
 Compare the downloaded JAR to the locally rebuilt matching module. An unsigned hash alone detects corruption, not who published a file. Never assume a third-party binary is safe merely because its listing links to source code.
+
+## Build provenance / Provenance de compilation
+
+The GitHub Actions verification workflow performs both independent builds before producing an artifact bundle. A separate job verifies the manifest and creates GitHub Artifact Attestations for the binaries, exact source archive and manifest. The workflow does not publish a GitHub Release, a CurseForge file or a server update. Pull requests only perform the build comparison.
+
+Le workflow GitHub Actions compile deux fois le commit exact avant de produire un paquet de vérification. Une seconde tâche, séparée de la compilation, vérifie les empreintes et atteste les JAR, l'archive source et le manifeste. Il ne publie pas de release ni de mise à jour serveur.
+
+For an attested official build, verify with the GitHub CLI:
+```sh
+gh attestation verify SHA256SUMS --repo radio0but/wapiticraft-releases
+sha256sum -c SHA256SUMS
+gh attestation verify path/to/module.jar --repo radio0but/wapiticraft-releases
+```
+Check that the attestation's workflow and source commit match the intended release. Only artifacts from an explicitly approved, verified run may be distributed; never substitute another binary afterwards. Existing releases are not retroactively attested.
+
+Les deux wrappers et la distribution Gradle sont épinglés sur les SHA-256 publiés par [Gradle](https://gradle.org/release-checksums/). Les références des actions sont épinglées sur leurs commits. Les résultats de compilation sont des artefacts de vérification, pas des versions publiées.

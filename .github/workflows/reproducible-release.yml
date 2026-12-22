@@ -1,0 +1,79 @@
+name: Reproducible release verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/reproducible-release]
+  pull_request:
+    paths:
+      - '.github/workflows/reproducible-release.yml'
+      - 'scripts/reproducible-*'
+      - '**/build.gradle'
+      - '**/settings.gradle'
+      - '**/gradle.properties'
+      - '**/gradle/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Two independent builds (no release)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: microsoft
+          java-version: '21.0.10+7'
+          check-latest: false
+      - name: Reproduce and compare
+        shell: bash
+        run: bash scripts/reproducible-release.sh "$GITHUB_SHA" "$RUNNER_TEMP/wapiti-proof"
+      - name: Preserve verified artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: verified-public-source-build
+          path: ${{ runner.temp }}/wapiti-proof/verified/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve build logs
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: reproducibility-logs
+          path: |
+            ${{ runner.temp }}/wapiti-proof/*.log
+            ${{ runner.temp }}/wapiti-proof/hashes-*.txt
+            ${{ runner.temp }}/wapiti-proof/diff.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  attest:
+    name: Attest verified artifacts (no release)
+    needs: build
+    if: github.event_name != 'pull_request' && github.repository == 'radio0but/wapiticraft-releases' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/work/reproducible-release')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: verified-public-source-build
+          path: verified
+      - name: Verify packaged hashes
+        run: cd verified && sha256sum -c SHA256SUMS
+      - name: Attest all verified binary and source files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: |
+            verified/*.jar
+            verified/source-*.tar.gz
+            verified/SHA256SUMS
+            verified/build-info.txt
