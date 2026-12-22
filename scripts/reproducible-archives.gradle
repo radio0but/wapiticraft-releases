@@ -1,0 +1,9 @@
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
+gradle.projectsLoaded {
+    gradle.rootProject.allprojects {
+        tasks.withType(AbstractArchiveTask).configureEach {
+            preserveFileTimestamps = false
+            reproducibleFileOrder = true
+        }
+    }
+}
