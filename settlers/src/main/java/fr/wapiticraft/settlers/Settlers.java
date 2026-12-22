@@ -125,7 +125,7 @@ public final class Settlers {
         ()->new VenueSeat(BlockBehaviour.Properties.of().strength(1).sound(SoundType.WOOL).noOcclusion()
             .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK),true));
     static final Supplier<TicketPrinter> PRINTER=BLOCKS.register("ticket_printer",
-        ()->new TicketPrinter(BlockBehaviour.Properties.of().strength(2).sound(SoundType.METAL)
+        ()->new TicketPrinter(BlockBehaviour.Properties.of().strength(2).sound(SoundType.METAL).noOcclusion()
             .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     static final Supplier<BlockEntityType<VenueSeat.Index>> VENUE_SEAT_INDEX=BLOCK_ENTITIES.register("venue_seat",
         ()->BlockEntityType.Builder.of(VenueSeat.Index::new,RESTAURANT_SEAT.get(),CONCERT_SEAT.get()).build(null));
@@ -169,6 +169,8 @@ public final class Settlers {
         NeoForge.EVENT_BUS.addListener(CivicNetwork::pick);
         NeoForge.EVENT_BUS.addListener(CivicFunerals::tick);
         NeoForge.EVENT_BUS.addListener(Resident::civicJoin);
+        NeoForge.EVENT_BUS.addListener(SettlerMonsterTargeting::tick);
+        NeoForge.EVENT_BUS.addListener(SettlerMonsterTargeting::change);
         NeoForge.EVENT_BUS.addListener(SettlerAgeCommands::register);
         NeoForge.EVENT_BUS.addListener(YuleSeason::commands);
         NeoForge.EVENT_BUS.addListener(SettlerWardrobeTestCommands::register);

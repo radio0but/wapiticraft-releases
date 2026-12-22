@@ -104,10 +104,10 @@ final class ResidentHome {
         food.add(one.copyWithCount(1));return true;
     }
     int foodCarried(){return food.size();}
-    void setGoods(ItemStack item,boolean consumable){goods=item.copyWithCount(1);this.consumable=consumable;}
+    void setGoods(ItemStack item,boolean consumable){goods=item.copyWithCount(CombatEquipment.arrow(item)?Math.min(item.getCount(),8):1);this.consumable=consumable;}
     boolean hasGoods(){return !goods.isEmpty();}
     boolean canBuyGear(ServerLevel level,Resident r){
-        return !r.getMainHandItem().is(ItemTags.SWORDS)&&!hasGoods()&&wardrobe(level,r)!=null;
+        return !hasGoods()&&wardrobe(level,r)!=null;
     }
     boolean fridgeTask(ServerLevel level,Resident r,HouseholdStock f){
         if(!valid(level,f))return false;
@@ -149,10 +149,10 @@ final class ResidentHome {
     }
     void useWardrobe(ServerLevel level,Resident r,HouseholdStock w){
         if(!valid(level,w)||!hasGoods()||!w.accepts(level,r)){invalidate();return;}
-        if(goods.is(ItemTags.SWORDS)&&!r.getMainHandItem().is(ItemTags.SWORDS)){
-            r.setItemSlot(EquipmentSlot.MAINHAND,goods.copy());
-            r.setDropChance(EquipmentSlot.MAINHAND,0);
-            w.markEquipped(r.getUUID(),r.getName().getString(),goods);
+        if(CombatEquipment.accepts(goods)&&r.wantsGear(goods)){
+            var old=r.purchaseGear(goods);
+            if(!old.isEmpty())w.catalogue(r.getUUID(),r.getName().getString(),old,false);
+            if(!CombatEquipment.arrow(goods))w.markEquipped(r.getUUID(),r.getName().getString(),goods);
             r.lifeStory().collected(goods,CivicBook.day(level));
         }else if(w.catalogue(r.getUUID(),r.getName().getString(),goods,consumable)){
             r.lifeStory().collected(goods,CivicBook.day(level));

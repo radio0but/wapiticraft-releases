@@ -30,6 +30,9 @@ public final class SettlerRenderer extends HumanoidMobRenderer<Resident, PlayerM
         super(context,new SettlerModel(context.bakeLayer(ModelLayers.PLAYER),false),.46F);
         wide=model;
         slim=new SettlerModel(context.bakeLayer(ModelLayers.PLAYER_SLIM),true);
+        addLayer(new net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<>(this,
+            new net.minecraft.client.model.HumanoidModel<Resident>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+            new net.minecraft.client.model.HumanoidModel<Resident>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),context.getModelManager()));
     }
 
     @Override public void render(Resident resident,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
@@ -37,12 +40,12 @@ public final class SettlerRenderer extends HumanoidMobRenderer<Resident, PlayerM
         model=resident.lookCode()>=0 && ((resident.lookCode()>>>12)&1)==1 ? slim : wide;
         try {
             pose.pushPose();
-            var chair=resident.venueChair();
+            var chair=resident.createSeatPosition();
             if(chair!=null){
                 // The cushion is 8/16 high; the seated thigh underside is ~0.62 above the model origin.
                 // Correct the visual origin, not Create's collision, passenger, or ticket mechanics.
                 double renderY=net.minecraft.util.Mth.lerp(partial,resident.yOld,resident.getY());
-                pose.translate(0,chair.getY()+.5-(resident.isBaby()?.31:.62)-renderY,0);
+                pose.translate(0,resident.seatVisualOriginY(chair)-renderY,0);
             }
             try {super.render(resident,yaw,partial,pose,buffers,light);}
             finally {pose.popPose();}

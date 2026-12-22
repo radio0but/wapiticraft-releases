@@ -47,6 +47,82 @@ public final class Resident extends PathfinderMob {
     private static final EntityDataAccessor<Integer> YULE_BUILD_PIECE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> YULE_GREETING=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> YULE_DANCE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
+    private net.minecraft.world.item.ItemStack sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
+    private final CombatEquipment combatEquipment=new CombatEquipment();
+    private long nextDefenseScan;
+    private net.minecraft.world.entity.monster.Monster nearbyThreat;
+    boolean hasDefenseSword(){return CombatEquipment.weapon(getMainHandItem())||CombatEquipment.weapon(sheathedSword);}
+    private net.minecraft.world.item.ItemStack ownedWeapon(){return CombatEquipment.weapon(getMainHandItem())?getMainHandItem():sheathedSword;}
+    int weaponPreference(){return Math.floorMod(getUUID().hashCode(),3);}
+    boolean needsGear(){return !hasDefenseSword()||combatEquipment.needsArmor(this)||ownedWeapon().is(net.minecraft.world.item.Items.BOW)&&combatEquipment.arrows()<16;}
+    boolean wantsGear(net.minecraft.world.item.ItemStack item){
+        if(CombatEquipment.arrow(item))return ownedWeapon().is(net.minecraft.world.item.Items.BOW)&&combatEquipment.arrows()<16;
+        if(CombatEquipment.weapon(item)){
+            var owned=ownedWeapon();
+            if(owned.isEmpty())return true;
+            return weaponRank(item)>weaponRank(owned);
+        }
+        return combatEquipment.wantsArmor(this,item);
+    }
+    private int weaponRank(net.minecraft.world.item.ItemStack item){
+        return CombatEquipment.score(item,net.minecraft.world.entity.EquipmentSlot.MAINHAND)+(CombatEquipment.weaponType(item)==weaponPreference()?70:0);
+    }
+    int gearRank(net.minecraft.world.item.ItemStack item){
+        if(CombatEquipment.weapon(item))return weaponRank(item)+(!hasDefenseSword()?100:0);
+        if(CombatEquipment.arrow(item))return 100;
+        if(item.getItem() instanceof net.minecraft.world.item.ArmorItem a)return CombatEquipment.score(item,a.getEquipmentSlot())+50;
+        return -100;
+    }
+    boolean hasCurrentGear(net.minecraft.world.item.ItemStack item){return !item.isEmpty()&&(CombatEquipment.weapon(item)?net.minecraft.world.item.ItemStack.isSameItemSameComponents(ownedWeapon(),item):item.getItem() instanceof net.minecraft.world.item.ArmorItem a&&net.minecraft.world.item.ItemStack.isSameItemSameComponents(combatEquipment.ownedArmor(this,a.getEquipmentSlot()),item));}
+    net.minecraft.world.item.ItemStack purchaseGear(net.minecraft.world.item.ItemStack bought){
+        if(!wantsGear(bought))return net.minecraft.world.item.ItemStack.EMPTY;
+        if(CombatEquipment.arrow(bought)){combatEquipment.addArrows(bought.getCount());return net.minecraft.world.item.ItemStack.EMPTY;}
+        if(CombatEquipment.weapon(bought)){
+            var old=ownedWeapon();setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,net.minecraft.world.item.ItemStack.EMPTY);
+            sheathedSword=bought.copyWithCount(1);return old;
+        }
+        return combatEquipment.storeArmor(this,bought);
+    }
+    boolean hasCombatArmor(){return combatEquipment.ownsArmor(this);}
+    int combatArrows(){return combatEquipment.arrows();}
+    boolean spendCombatArrow(){return combatEquipment.consumeArrow();}
+    boolean stowPurchasedSword(net.minecraft.world.item.ItemStack sword){
+        if(hasDefenseSword()||!sword.is(net.minecraft.tags.ItemTags.SWORDS))return false;
+        sheathedSword=sword.copyWithCount(1);return true;
+    }
+    private void sheatheDefenseSword(){
+        var held=getMainHandItem();
+        if(CombatEquipment.weapon(held)&&sheathedSword.isEmpty()){
+            sheathedSword=held;
+            setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,net.minecraft.world.item.ItemStack.EMPTY);
+        }
+    }
+    private void drawDefenseSword(){
+        if(getMainHandItem().isEmpty()&&CombatEquipment.weapon(sheathedSword)){
+            var sword=sheathedSword;sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
+            setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,sword);
+            setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND,0);
+        }
+    }
+    net.minecraft.world.entity.monster.Monster defenseThreat(){return nearbyThreat;}
+    boolean defenseThreatWithin(double radius){
+        return nearbyThreat!=null&&nearbyThreat.isAlive()&&distanceToSqr(nearbyThreat)<=radius*radius&&hasLineOfSight(nearbyThreat);
+    }
+    private void updateDefenseVigilance(ServerLevel level){
+        if(isBaby()||(!hasDefenseSword()&&!hasCombatArmor())||level.getDifficulty()==net.minecraft.world.Difficulty.PEACEFUL){
+            nearbyThreat=null;sheatheDefenseSword();combatEquipment.stowArmor(this);return;
+        }
+        // Existing save migration: a sword in the main hand is the old carry format.
+        // Move the actual stack rather than creating a second item.
+        if(level.getGameTime()>=nextDefenseScan||nearbyThreat!=null&&!nearbyThreat.isAlive()){
+            nextDefenseScan=level.getGameTime()+6;
+            double radius=defenseThreatWithin(SettlerDefenseGoal.VIGILANCE+0.5)?SettlerDefenseGoal.VIGILANCE+0.5:SettlerDefenseGoal.VIGILANCE;
+            nearbyThreat=level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,getBoundingBox().inflate(radius),
+                m->m.isAlive()&&!(m instanceof net.minecraft.world.entity.NeutralMob)&&distanceToSqr(m)<=radius*radius&&hasLineOfSight(m))
+                .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        }
+        if(defenseThreatWithin(SettlerDefenseGoal.VIGILANCE+0.5)){drawDefenseSword();combatEquipment.drawArmor(this);}else{ sheatheDefenseSword();combatEquipment.stowArmor(this);}
+    }
     private long greetingUntil;
     private int greetingStarted;
     private long parcelUntil;
@@ -244,11 +320,20 @@ public final class Resident extends PathfinderMob {
         builder.define(YULE_DANCE,false);
     }
 
-    public BlockPos venueChair() {
+    // A real Create cushion uses the same half-block seating surface as VenueSeat.
+    // Keep this separate from venueChair(), which also governs ticket/restaurant behavior.
+    public BlockPos createSeatPosition() {
         var vehicle=getVehicle();
         if (!(vehicle instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity)) return null;
         var pos=vehicle.blockPosition();
-        return level().getBlockState(pos).getBlock() instanceof VenueSeat ? pos : null;
+        return level().getBlockState(pos).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock ? pos : null;
+    }
+    public BlockPos venueChair() {
+        var pos=createSeatPosition();
+        return pos!=null && level().getBlockState(pos).getBlock() instanceof VenueSeat ? pos : null;
+    }
+    public double seatVisualOriginY(BlockPos seat) {
+        return seat.getY()+.5-(isBaby()?.31:.62);
     }
     public boolean yuleDancing(){return entityData.get(YULE_DANCE);}
     void yuleDancing(boolean dance){entityData.set(YULE_DANCE,dance);}
@@ -371,6 +456,7 @@ public final class Resident extends PathfinderMob {
             }
             if (villageAnchor==null) villageAnchor=blockPosition();
             if (identity==null) profile(); // Old residents get a stable profile without changing house or inventory.
+            updateDefenseVigilance(civicLevel);
         }
         if (level() instanceof ServerLevel && !listeners.isEmpty() && listener()!=null && !isInWaterOrBubble()) {
             // Drop the previous path's horizontal momentum immediately; gravity remains normal.
@@ -420,6 +506,8 @@ public final class Resident extends PathfinderMob {
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if(!sheathedSword.isEmpty())tag.put("SettlerSheathedSword",sheathedSword.save(registryAccess()));
+        tag.put("SettlerCombatEquipment",combatEquipment.save(this));
         if (villageAnchor != null) tag.putLong("VillageAnchor", villageAnchor.asLong());
         tag.put("LifeStory",lifeStory.save());
         tag.put("ShopLife", shopLife.save(registryAccess()));
@@ -460,6 +548,10 @@ public final class Resident extends PathfinderMob {
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        sheathedSword=net.minecraft.world.item.ItemStack.parseOptional(registryAccess(),tag.getCompound("SettlerSheathedSword"));
+        if(!CombatEquipment.weapon(sheathedSword))sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
+        combatEquipment.load(this,tag.getCompound("SettlerCombatEquipment"));
+        nearbyThreat=null;nextDefenseScan=0;
         villageAnchor = tag.contains("VillageAnchor", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("VillageAnchor")) : null;
         lifeStory.load(tag.getCompound("LifeStory"));
         shopLife.load(tag.getCompound("ShopLife"), registryAccess());

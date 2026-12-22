@@ -90,6 +90,9 @@ final class SettlerShopGoal extends Goal {
             if(portraitSupply){
                 if(ShopDirectory.get(level).shelves(level,candidate,resident.blockPosition()).stream()
                         .noneMatch(d->!d.preferred(stack->stack.is(Settlers.EMPTY_FRAME.get()),i->0,false).isEmpty()))continue;
+            }else if(category==ShopCategory.EQUIPMENT){
+                if(ShopDirectory.get(level).shelves(level,candidate,resident.blockPosition()).stream()
+                    .noneMatch(d->d.stocks(resident::wantsGear)))continue;
             }else if (!ResidentInterest.hasStock(level, candidate, category)) continue;
             if (routeAttempts++ >= 6) break;
             BlockPos entry = candidate.entry();
@@ -177,7 +180,14 @@ final class SettlerShopGoal extends Goal {
                     home.addFood(article);
                     resident.shopLife().tookHome(resident,level,shop,intent,article,level.getGameTime());
                 } else if(intent!=ShopCategory.GROCER&&home.wardrobe(level,resident)!=null){
-                    home.setGoods(article,intent==ShopCategory.GENERAL);
+                    if(intent==ShopCategory.EQUIPMENT&&CombatEquipment.arrow(article)){
+                        int amount=1;
+                        while(amount<8&&resident.combatArrows()+amount<32){
+                            var more=display.preferred(CombatEquipment::arrow,i->0,true);
+                            if(more.isEmpty())break;amount++;
+                        }
+                        home.setGoods(article.copyWithCount(amount),false);
+                    }else home.setGoods(article,intent==ShopCategory.GENERAL);
                     resident.shopLife().tookHome(resident,level,shop,intent,article,level.getGameTime());
                 } else {
                     resident.shopLife().took(resident,level,shop,intent,article,level.getGameTime());
@@ -198,10 +208,10 @@ final class SettlerShopGoal extends Goal {
 
     private boolean matches(ItemStack item){
         return portraitSupply?item.is(Settlers.EMPTY_FRAME.get())
-            :!item.is(Settlers.EMPTY_FRAME.get())&&intent.desired(item)&&shop.category().accepts(item);
+            :!item.is(Settlers.EMPTY_FRAME.get())&&intent.desired(item)&&shop.category().accepts(item)&&(intent!=ShopCategory.EQUIPMENT||resident.wantsGear(item));
     }
 
-    private int rank(ItemStack stack){return resident.shopLife().articleScore(resident,shop,stack,ItemStack.EMPTY,true);}
+    private int rank(ItemStack stack){return intent==ShopCategory.EQUIPMENT?resident.gearRank(stack):resident.shopLife().articleScore(resident,shop,stack,ItemStack.EMPTY,true);}
 
     private void beginBrowse(ServerLevel level) {
         if (DEBUG) trace("browsing "+shop.name());

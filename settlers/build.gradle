@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev'
 }
-version = '0.1.5'
+version = '0.1.6'
 group = 'fr.wapiticraft.settlers'
 base.archivesName = 'wapiticraft_settlers'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -13,7 +13,7 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = project.file(providers.gradleProperty('settlersGameTestDir').getOrElse('run/gametest'))
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'wapiticraft_settlers_qa'
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('settlersGameTestNamespace').getOrElse('wapiticraft_settlers_qa')
         }
         client {
             client()
@@ -74,5 +74,5 @@ tasks.named('jar') { archiveFileName = 'wapiticraft_settlers-0.1.0.jar' }
 // Package software license and module-specific asset credits.
 tasks.named("jar") {
     from(rootProject.file("LICENSE")); from("NOTICE.md")
-    exclude '**/WidowedHomeGameTests*.class', 'data/wapiticraft_settlers_qa/**'
+    exclude '**/WidowedHomeGameTests*.class', '**/TicketPrinterRenderGameTests*.class', '**/SettlerDefenseGameTests*.class', 'data/wapiticraft_settlers_qa/**', 'data/wapiticraft_printer_qa/**', 'data/wapiticraft_defense_qa/**'
 }

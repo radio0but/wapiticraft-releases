@@ -4,7 +4,7 @@ license="AGPL-3.0-only (code); see NOTICE for assets"
 
 [[mods]]
 modId="wapiticraft_settlers"
-version="0.1.5"
+version="0.1.6"
 displayName="Wapiticraft Settlers"
 description="Autonomous residents, households, shops and concerts."
 

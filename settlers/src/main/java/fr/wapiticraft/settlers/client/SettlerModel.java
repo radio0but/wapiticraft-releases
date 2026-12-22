@@ -9,7 +9,8 @@ final class SettlerModel extends PlayerModel<Resident> {
     SettlerModel(ModelPart root,boolean slim){super(root,slim);}
 
     @Override public void setupAnim(Resident r,float swing,float amount,float age,float yaw,float pitch){
-        boolean seat=r.venueChair()!=null;
+        boolean seat=r.createSeatPosition()!=null;
+        rightArmPose=r.isUsingItem()&&r.getMainHandItem().is(net.minecraft.world.item.Items.BOW)?net.minecraft.client.model.HumanoidModel.ArmPose.BOW_AND_ARROW:net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
         boolean previous=riding;
         if(seat)riding=true;
         try {super.setupAnim(r,swing,seat?0:amount,age,yaw,pitch);}

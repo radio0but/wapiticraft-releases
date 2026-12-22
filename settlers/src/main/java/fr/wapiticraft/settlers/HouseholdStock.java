@@ -38,7 +38,7 @@ final class HouseholdStock extends BlockEntity {
         for(var p:java.util.List.copyOf(LOADED.getOrDefault(world,Collections.emptySet())))
             if(world.hasChunkAt(p)&&world.getBlockEntity(p) instanceof HouseholdStock stock)stock.synchronizeCivicEpoch(world);
     }
-    private final Map<UUID,ItemStack> equipped=new java.util.LinkedHashMap<>();
+    private final Map<UUID,Map<String,ItemStack>> equipped=new java.util.LinkedHashMap<>();
     HouseholdStock(BlockPos p, BlockState s) { super(Settlers.HOUSE_STORAGE.get(),p,s); }
     boolean fridge(){ return getBlockState().getBlock() instanceof HomeFurniture furniture&&furniture.fridge(); }
 
@@ -184,16 +184,17 @@ final class HouseholdStock extends BlockEntity {
     }
     void markEquipped(UUID resident,String name,ItemStack sword){
         if(fridge())return;
-        names.put(resident,name);equipped.put(resident,sword.copyWithCount(1));setChanged();
+        names.put(resident,name);String slot=sword.getItem() instanceof net.minecraft.world.item.ArmorItem a?a.getEquipmentSlot().getName():"mainhand";equipped.computeIfAbsent(resident,k->new java.util.LinkedHashMap<>()).put(slot,sword.copyWithCount(1));setChanged();
     }
     List<ItemStack> visible(){
         var result=new ArrayList<ItemStack>();
         for(var e:equipped.entrySet()){
-            var sword=e.getValue();
+            for(var sword:e.getValue().values()){
             var copy=sword.copy();
             copy.set(DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.translatable(
                 "settlers.home.equipped_owner",names.getOrDefault(e.getKey(),"Settler"),sword.getHoverName()));
             result.add(copy);
+            }
         }
         for(var item:inventory)result.add(item.copy());
         personal.forEach((owner,articles)->{
@@ -226,10 +227,10 @@ final class HouseholdStock extends BlockEntity {
         });
         tag.put("Catalogue",collected);
         var weapons=new ListTag();
-        equipped.forEach((uuid,item)->{
+        equipped.forEach((uuid,slots)->slots.forEach((slot,item)->{
             var row=new CompoundTag();row.putUUID("Owner",uuid);row.putString("Name",names.getOrDefault(uuid,""));
-            row.put("Sword",item.save(provider));weapons.add(row);
-        });
+            row.putString("Slot",slot);row.put("Sword",item.save(provider));weapons.add(row);
+        }));
         tag.put("Equipped",weapons);
     }
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider provider){
@@ -264,9 +265,9 @@ final class HouseholdStock extends BlockEntity {
         for(Tag raw:tag.getList("Equipped",Tag.TAG_COMPOUND)){
             var row=(CompoundTag)raw;
             var sword=ItemStack.parseOptional(provider,row.getCompound("Sword"));
-            if(row.hasUUID("Owner")&&sword.is(ItemTags.SWORDS)){
+            if(row.hasUUID("Owner")&&CombatEquipment.accepts(sword)&&!CombatEquipment.arrow(sword)){
                 var id=row.getUUID("Owner");
-                equipped.put(id,sword);
+                var slot=sword.getItem() instanceof net.minecraft.world.item.ArmorItem a?a.getEquipmentSlot().getName():"mainhand";equipped.computeIfAbsent(id,k->new java.util.LinkedHashMap<>()).put(slot,sword);
                 if(!row.getString("Name").isBlank())names.put(id,row.getString("Name"));
             }
         }

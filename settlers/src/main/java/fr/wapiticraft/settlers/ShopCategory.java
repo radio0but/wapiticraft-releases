@@ -36,7 +36,7 @@ public enum ShopCategory {
             case BOX_OFFICE -> stack.is(Settlers.SHOW_TICKET.get());
             case CONCERT_HALL -> false;
             case MUSIC -> stack.has(DataComponents.JUKEBOX_PLAYABLE) || stack.is(tag());
-            case EQUIPMENT -> stack.is(net.minecraft.tags.ItemTags.SWORDS);
+            case EQUIPMENT -> CombatEquipment.accepts(stack);
             case BOOKS, DECOR -> stack.is(tag());
         };
     }
