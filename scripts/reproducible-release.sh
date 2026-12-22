@@ -24,6 +24,12 @@ for run in 1 2; do
     mkdir -p "$dir" "$out/run-$run"
     tar -xzf "$out/source-${commit}.tar.gz" -C "$dir"
     [[ -f "$dir/scripts/reproducible-archives.gradle" ]] || { echo 'Commit lacks reproducibility configuration.' >&2; exit 2; }
+    # Validate both Gradle wrapper programs before running either.
+    for wrapper in gradle/wrapper addons/wapitiwoop-instruments/gradle/wrapper; do
+        printf '%s  %s\n' '423cb469ccc0ecc31f0e4e1c309976198ccb734cdcbb7029d4bda0f18f57e8d9' "$dir/$wrapper/gradle-wrapper.jar" | sha256sum --check --status || { echo "Untrusted Gradle wrapper: $wrapper" >&2; exit 2; }
+        grep -qx 'distributionSha256Sum=72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f' "$dir/$wrapper/gradle-wrapper.properties" || { echo "Unpinned Gradle distribution: $wrapper" >&2; exit 2; }
+    done
+
     options=(--no-daemon --no-build-cache --rerun-tasks --console=plain -I "$dir/scripts/reproducible-archives.gradle"
       -Porg.gradle.java.installations.auto-detect=false -Porg.gradle.java.installations.auto-download=false "-Porg.gradle.java.installations.paths=$JAVA_HOME")
     if [[ ${WAPITI_OFFLINE:-0} == 1 ]]; then options+=(--offline); fi
