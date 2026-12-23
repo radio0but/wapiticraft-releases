@@ -1,0 +1,46 @@
+name: Publish approved WapitiCraft releases
+on:
+  push:
+    branches: [release/publish-20261222]
+permissions:
+  contents: write
+  actions: read
+  attestations: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: verified-public-source-build
+          path: verified
+          github-token: ${{ github.token }}
+          run-id: 51224244775
+      - name: Verify exact approved source and attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd verified
+          grep -qx 'Commit: c3016a6e8b3efc5ced586288c83d0c2b80556973' build-info.txt
+          sha256sum -c SHA256SUMS
+          for f in *.jar source-*.tar.gz SHA256SUMS build-info.txt; do
+            gh attestation verify "$f" --repo radio0but/wapiticraft-releases
+          done
+      - name: Publish verified releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd verified
+          source=source-c3016a6e8b3efc5ced586288c83d0c2b80556973.tar.gz
+          publish() {
+            local tag="$1" title="$2" jar="$3" notes="$4"
+            if gh release view "$tag" --repo radio0but/wapiticraft-releases >/dev/null 2>&1; then
+              echo "Already exists: $tag; not overwriting"; return 1
+            fi
+            gh release create "$tag" "$jar" "$source" SHA256SUMS build-info.txt --repo radio0but/wapiticraft-releases --target c3016a6e8b3efc5ced586288c83d0c2b80556973 --title "$title" --notes "$notes"
+          }
+          proof='Verified source and JAR: two reproducible builds and GitHub artifact attestations. See docs/VERIFY-RELEASE.md. CurseForge approval may follow later. / Source et JAR vérifiés par deux compilations reproductibles et attestations GitHub. Approbation CurseForge à venir.'
+          publish toolkit-v0.2.36 'WapitiCraft Toolkit 0.2.36' wapiticraft_tools-0.1.0.jar "Create seat alignment and stage microphone collision fixes. Native progress. / Alignement des sièges Create, collision du micro de scène, succès natifs. $proof"
+          publish musicians-v0.1.4 'WapitiCraft Musicians 0.1.4' wapiticraft_musicians-0.1.0.jar "More reliable concert travel and stage positions, late-member replacement, 576 stagewear combinations. / Parcours et placements plus fiables, remplaçants et 576 tenues de scène. $proof"
+          publish settlers-v0.1.6 'WapitiCraft Settlers 0.1.6' wapiticraft_settlers-0.1.0.jar "Ticket giving and returns, audience improvements, equipment stowed until danger, native progress. / Don et retour des billets, public amélioré, équipement rangé hors danger et succès natifs. $proof"
