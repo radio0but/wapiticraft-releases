@@ -88,7 +88,7 @@ public final class ModRegistry {
     public static final Supplier<Item> SOUNDKIT_CONSOLE_ITEM = ITEMS.register("soundkit_console",
         () -> new BlockItem(SOUNDKIT_CONSOLE.get(), new Item.Properties()));
     public static final Supplier<Block> MICROPHONE = BLOCKS.register("microphone",
-        () -> new MicrophoneBlock(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()));
+        () -> new MicrophoneBlock(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion().noCollission()));
     public static final Supplier<Item> MICROPHONE_ITEM = ITEMS.register("microphone",
         () -> new BlockItem(MICROPHONE.get(), new Item.Properties()));
     public static final ResourceKey<PaintingVariant> PRACTICE_POSTER_1_KEY = posterKey("practice_poster_1");

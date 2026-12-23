@@ -43,6 +43,13 @@ final class TicketPrinter extends BaseEntityBlock {
             if(!level.isClientSide)player.displayClientMessage(Component.translatable("settlers.ticket.integration"),true);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if(item.is(Settlers.SHOW_TICKET.get())){
+            if(level instanceof ServerLevel s){
+                boolean returned=stock.returnTicket(s,item);
+                player.displayClientMessage(Component.translatable(returned?"settlers.ticket.returned":"settlers.ticket.return_refused"),true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         var contract=ShowBridge.contract(item);
         if(contract.isPresent()){
             if(level instanceof ServerLevel s){
@@ -119,6 +126,22 @@ final class TicketPrinter extends BaseEntityBlock {
             if(!ShowTickets.get(s).valid(data))return false;
             var show=data.show(s);
             return show!=null&&(show.started()||show.scheduled()&&show.remaining(s)>0);
+        }
+        boolean returnTicket(ServerLevel s,ItemStack item){
+            var ticket=ShowTickets.Ticket.read(item);var book=ShowTickets.get(s);
+            if(!book.valid(ticket)||!sellable(s,item)||!java.util.Objects.equals(contract,ticket.key().contract()))return false;
+            for(int i=1;i<SLOTS;i++)if(slots.getStackInSlot(i).isEmpty()){
+                var returned=book.transfer(ticket);
+                if(returned==null)return false;
+                var copy=item.copyWithCount(1);
+                copy.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,net.minecraft.world.item.component.CustomData.of(returned.encode()));
+                slots.setStackInSlot(i,copy);item.shrink(1);return true;
+            }
+            // Full output tray: release the seat and refund one sheet for reprinting, if possible.
+            if(slots.insertItem(0,new ItemStack(Items.PAPER),true).isEmpty()&&book.release(ticket)){
+                slots.insertItem(0,new ItemStack(Items.PAPER),false);item.shrink(1);return true;
+            }
+            return false;
         }
         ItemStack peekMatching(Predicate<ItemStack> match){
             int slot=matchingSlot(match);

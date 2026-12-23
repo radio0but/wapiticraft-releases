@@ -141,6 +141,7 @@ abstract class SeatedInstrumentPracticeGoal extends Goal {
             nextSearchAt = level == null ? 0L : level.getGameTime() + NAV_RETRY_TICKS;
             return;
         }
+        ShowTravelGoal.leaveOrdinarySeat(musician,level,seatPos);
         PracticeTargetArbiter.Activity activity = instrument == PracticeInstrument.PIANO
                 ? PracticeTargetArbiter.Activity.PIANO : PracticeTargetArbiter.Activity.DRUMS;
         boolean targetLease = PracticeTargetArbiter.acquire(musician, level, activity, seatPos);
@@ -239,7 +240,7 @@ abstract class SeatedInstrumentPracticeGoal extends Goal {
 
     @Override public void stop() {
         boolean wasAtOurSeat = seatPos != null && musician.isAtPracticeSeat(instrument, seatPos);
-        if (wasAtOurSeat && musician.isPassenger()) musician.stopRiding();
+        if(wasAtOurSeat && musician.level() instanceof ServerLevel seatLevel)ShowTravelGoal.leaveOrdinarySeat(musician,seatLevel,musician.getRestrictCenter());
         clearTarget(levelOrNull());
         seated = false;
     }
@@ -264,7 +265,7 @@ abstract class SeatedInstrumentPracticeGoal extends Goal {
 
     private void endSession(ServerLevel level) {
         boolean wasAtOurSeat = seatPos != null && musician.isAtPracticeSeat(instrument, seatPos);
-        if (wasAtOurSeat && musician.isPassenger()) musician.stopRiding();
+        if(wasAtOurSeat && musician.level() instanceof ServerLevel seatLevel)ShowTravelGoal.leaveOrdinarySeat(musician,seatLevel,musician.getRestrictCenter());
         clearTarget(level);
         nextSearchAt = level.getGameTime() + SEARCH_INTERVAL_TICKS;
         seated = false;

@@ -16,6 +16,12 @@ final class ShowBridge {
     private static final String MUSICIANS="wapiticraft_musicians";
     private static volatile BiFunction<ServerLevel,UUID,CompoundTag> query;
     private static volatile Function<ItemStack,Optional<UUID>> identify;
+    private static volatile java.util.function.BiConsumer<ServerLevel,CompoundTag> audience;
+    static void completed(ServerLevel level, Show show, boolean applause) {
+        if (audience==null) return;
+        var tag=new CompoundTag();tag.putUUID("Show",show.id());tag.putBoolean("Applause",applause);
+        audience.accept(level,tag);
+    }
     private static volatile java.util.function.Predicate<net.minecraft.world.entity.Mob> musician;
     private static volatile java.util.function.BiPredicate<net.minecraft.world.entity.Mob,UUID> socialGuest;
     static boolean greetedBy(net.minecraft.world.entity.Mob musician,UUID resident){
@@ -33,7 +39,7 @@ final class ShowBridge {
     private static synchronized void discover(){
         if(query!=null&&identify!=null)return;
         // NeoForge 21.1 retains IMC queues but no longer dispatches the old IMC lifecycle events.
-        InterModComms.getMessages(Settlers.ID,name->name.equals("show-status-v1")||name.equals("show-contract-v1")||name.equals("show-musician-v1")||name.equals("show-social-v1"))
+        InterModComms.getMessages(Settlers.ID,name->name.equals("show-status-v1")||name.equals("show-contract-v1")||name.equals("show-musician-v1")||name.equals("show-social-v1")||name.equals("encore-watch-v1"))
             .filter(m->MUSICIANS.equals(m.senderModId())).forEach(m->{
                 var offer=m.messageSupplier().get();
                 if(m.method().equals("show-status-v1")&&offer instanceof BiFunction<?,?,?> fn)
@@ -42,11 +48,13 @@ final class ShowBridge {
                     identify=(Function<ItemStack,Optional<UUID>>)fn;
                 if(m.method().equals("show-musician-v1")&&offer instanceof java.util.function.Predicate<?> check)
                     musician=(java.util.function.Predicate<net.minecraft.world.entity.Mob>)check;
+                if(m.method().equals("encore-watch-v1")&&offer instanceof java.util.function.BiConsumer<?,?> observer)
+                    audience=(java.util.function.BiConsumer<ServerLevel,CompoundTag>)observer;
                 if(m.method().equals("show-social-v1")&&offer instanceof java.util.function.BiPredicate<?,?> visiting)
                     socialGuest=(java.util.function.BiPredicate<net.minecraft.world.entity.Mob,UUID>)visiting;
             });
     }
-    record Show(UUID id,long date,boolean real,BlockPos stage,UUID owner,String status,String title){
+    record Show(UUID id,long date,boolean real,BlockPos stage,UUID owner,String status,String title,boolean encore){
         long remaining(ServerLevel s){return real?(date-System.currentTimeMillis())/50L:date-s.getDayTime();}
         boolean scheduled(){return status.equals("SCHEDULED");}
         boolean started(){return status.equals("STARTED");}
@@ -57,7 +65,7 @@ final class ShowBridge {
         var data=query.apply(level,contract);
         if(data.isEmpty()||!data.hasUUID("Owner"))return null;
         return new Show(contract,data.getLong("Date"),data.getBoolean("Real"),BlockPos.of(data.getLong("Stage")),
-            data.getUUID("Owner"),data.getString("Status"),data.getString("Title"));
+            data.getUUID("Owner"),data.getString("Status"),data.getString("Title"),data.getBoolean("Encore"));
     }
     static Optional<UUID> contract(ItemStack stack){return available()?identify.apply(stack):Optional.empty();}
     static ShopMarker venue(ServerLevel level,Show show){

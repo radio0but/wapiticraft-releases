@@ -84,7 +84,7 @@ public final class ShopPreview {
         BlockPos hover=null;
         if (mc.hitResult instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK && hit.getDirection()==Direction.UP) {
             var floor=hit.getBlockPos();
-            if (floor.above().closerThan(selection.sign(),ShopMarker.MAX_DISTANCE+0.01)
+            if (floor.above().closerThan(selection.sign(),selection.maxDistance()+0.01)
                     && level.getBlockState(floor).isFaceSturdy(level,floor,Direction.UP)
                     && level.getBlockState(floor.above()).getCollisionShape(level,floor.above()).isEmpty())
                 hover=floor.above();
@@ -98,7 +98,7 @@ public final class ShopPreview {
         poses.translate(-camera.x,-camera.y,-camera.z);
         BlockPos a=selection.first(), b=selection.second(), entry=selection.entrance();
         if (a!=null && b==null && hover!=null && hover.getY()==a.getY()
-                && Math.abs(a.getX()-hover.getX())<ShopMarker.MAX_SIDE && Math.abs(a.getZ()-hover.getZ())<ShopMarker.MAX_SIDE)
+                && Math.abs(a.getX()-hover.getX())<selection.maxSide() && Math.abs(a.getZ()-hover.getZ())<selection.maxSide())
             b=hover;
         if (a!=null && b!=null) {
             var box=new AABB(Math.min(a.getX(),b.getX())+.012,a.getY()+.012,Math.min(a.getZ(),b.getZ())+.012,

@@ -74,7 +74,7 @@ final class SingingPracticeGoal extends Goal {
                 && MusicianInstrumentPractice.tryClaim(level, position, musician.getUUID());
     }
 
-    @Override public void start() { nextPath = 0; }
+    @Override public void start() { if(position!=null&&musician.level() instanceof ServerLevel level)ShowTravelGoal.leaveOrdinarySeat(musician,level,position); nextPath = 0; }
 
     @Override public void tick() {
         if (!(musician.level() instanceof ServerLevel level)) return;

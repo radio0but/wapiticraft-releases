@@ -96,6 +96,74 @@ public final class ShowRouteGameTests {
         });
     }
 
+    @GameTest(template="route",timeoutTicks=100)
+    public static void displacedStandingMusicianWalksBackToMat(GameTestHelper h){
+        for(int x=1;x<=7;x++)for(int z=1;z<=5;z++)h.setBlock(new BlockPos(x,0,z),Blocks.STONE);
+        var mat=new BlockPos(4,1,3);
+        var absolute=h.absolutePos(mat);
+        h.setBlock(mat,MusicianRegistry.STAGE_POSITION_MAT.get());
+        var npc=h.spawn(MusicianRegistry.MUSICIAN.get(),mat.south());
+        npc.goalSelector.removeAllGoals(g->true);
+        h.runAfterDelay(4,()->{
+            npc.setOnGround(true);
+            h.assertTrue(ShowTravelGoal.recenterStandingMusician(npc,h.getLevel(),absolute),"A nearby unobstructed mat must allow direct walking");
+            h.succeedWhen(()->{
+                boolean arrived=npc.blockPosition().equals(absolute)&&npc.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(absolute))<=0.16;
+                if(!arrived)ShowTravelGoal.recenterStandingMusician(npc,h.getLevel(),absolute);
+                h.assertTrue(arrived,"Walk back to center of mat: "+npc.position());
+            });
+        });
+    }
+
+    @GameTest(template="route")
+    public static void microphoneDoesNotBlockMovement(GameTestHelper h){
+        var level=h.getLevel();var p=h.absolutePos(new BlockPos(4,1,2));
+        for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL){
+            var state=fr.wapiticraft.tools.ModRegistry.MICROPHONE.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,dir);
+            level.setBlockAndUpdate(p,state);
+            h.assertTrue(state.getCollisionShape(level,p).isEmpty(),"Mic stand must not obstruct a musician or path in any orientation");
+            h.assertTrue(!state.getShape(level,p).isEmpty(),"Mic remains targetable visually and for interaction");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "route", timeoutTicks = 300)
+    public static void communityRecallLeavesCreateSeat(GameTestHelper h){
+        var level=h.getLevel();for(int x=1;x<=7;x++)for(int z=1;z<=4;z++)h.setBlock(new BlockPos(x,0,z),Blocks.STONE);
+        var chair=new BlockPos(2,1,2);var home=h.absolutePos(new BlockPos(6,1,2));
+        var ordinary=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create","green_seat"));
+        h.setBlock(chair,ordinary);var npc=h.spawn(MusicianRegistry.MUSICIAN.get(),chair);
+        var saved=new net.minecraft.nbt.CompoundTag();npc.addAdditionalSaveData(saved);saved.putBoolean("Recruited",true);
+        npc.readAdditionalSaveData(saved);npc.restrictTo(home,16);npc.goalSelector.removeAllGoals(goal->!(goal instanceof MusicianCommunityWalkGoal));
+        var outing=new net.minecraft.nbt.CompoundTag();outing.putBoolean("Away",true);outing.putBoolean("Returning",true);outing.putLong("Day",Math.floorDiv(level.getDayTime(),24000));
+        npc.getPersistentData().put("WapiticraftCommunityWalk",outing);
+        com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(level,h.absolutePos(chair),npc);
+        h.assertTrue(npc.isPassenger(),"Recall starts while mounted on Create seat");
+        h.succeedWhen(()->h.assertTrue(!npc.isPassenger()&&!outing.getBoolean("Away")&&npc.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(home))<=8,
+            "Musician returns from ordinary cushion to home: "+npc.position()+" passenger="+npc.isPassenger()));
+    }
+
+    @GameTest(template = "route", timeoutTicks = 300)
+    public static void singerLeavesCreateSeatForShow(GameTestHelper h){
+        var level=h.getLevel();
+        for(int x=1;x<=7;x++)for(int z=1;z<=4;z++)h.setBlock(new BlockPos(x,0,z),Blocks.STONE);
+        var mat=new BlockPos(6,1,2);var microphone=mat.south();var chair=new BlockPos(2,1,2);
+        h.setBlock(mat.below(),MusicianRegistry.STAGE_TILE.get());h.setBlock(microphone.below(),MusicianRegistry.STAGE_TILE.get());
+        h.setBlock(mat,MusicianRegistry.STAGE_POSITION_MAT.get().defaultBlockState().setValue(StagePositionMat.SINGER,true));
+        h.setBlock(microphone,fr.wapiticraft.tools.ModRegistry.MICROPHONE.get());
+        var ordinary=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create","green_seat"));
+        h.setBlock(chair,ordinary);var npc=h.spawn(MusicianRegistry.MUSICIAN.get(),chair);
+        npc.goalSelector.removeAllGoals(goal->!(goal instanceof ShowTravelGoal));
+        npc.restrictTo(h.absolutePos(chair),16);
+        MusicianProfiles.setSkill(npc,MusicalSkill.SINGING,100);
+        com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(level,h.absolutePos(chair),npc);
+        h.assertTrue(npc.isPassenger()&&ShowTravelGoal.canLeaveSeat(npc),"Saved ordinary Create seat is allowed to yield");
+        var id=java.util.UUID.randomUUID();var owner=java.util.UUID.randomUUID();var shows=ScheduledShowData.get(level);long now=level.getDayTime();
+        shows.scheduleIfAbsent(id,owner,now,0,0);shows.setStage(id,owner,h.absolutePos(mat.below()));
+        h.assertTrue(shows.startAt(id,now),"Show starts");npc.getPersistentData().putUUID("WapiticraftShowAssignment",id);
+        h.succeedWhen(()->h.assertTrue(!npc.isPassenger()&&npc.isPerforming(),"Singer walks from seat to microphone without teleport: pos="+npc.position()+" target="+h.absolutePos(mat)+" passenger="+npc.isPassenger()+" onGround="+npc.onGround()+" path="+npc.getNavigation().getPath()+" performing="+npc.isPerforming()));
+    }
+
     @GameTest(template = "route", timeoutTicks = 300)
     public static void cancelledShowSendsSingerHome(GameTestHelper helper) {
         var level = helper.getLevel();

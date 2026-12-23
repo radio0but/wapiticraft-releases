@@ -42,7 +42,7 @@ final class VinylEngraverEntity extends KineticBlockEntity {
     void dropItems(Level w,BlockPos at){for(int i=0;i<2;i++)Containers.dropItemStack(w,at.getX(),at.getY(),at.getZ(),stacks.getStackInSlot(i));}
     @Override public void tick(){
         super.tick();
-        if(!(level instanceof ServerLevel)||getSpeed()==0||stacks.getStackInSlot(0).isEmpty())return;
+        if(!(level instanceof ServerLevel server)||getSpeed()==0||stacks.getStackInSlot(0).isEmpty())return;
         var album=album().orElse(null);if(album==null)return;
         var result=VinylDisc.make(album);var out=stacks.getStackInSlot(1);
         if(!out.isEmpty()&&(!ItemStack.isSameItemSameComponents(out,result)||out.getCount()>=result.getMaxStackSize()))return;
@@ -50,6 +50,10 @@ final class VinylEngraverEntity extends KineticBlockEntity {
         if(progress<WORK){setChanged();if(level.getGameTime()%10==0)sendData();return;}
         stacks.setStackInSlot(1,result.copyWithCount(out.getCount()+1));
         stacks.extractItem(0,1,false);progress=0;setChanged();sendData();
+        if (server == server.getServer().overworld()) EncoreHistory.get(server).pressed();
+        var operator = owner == null ? null : server.getServer().getPlayerList().getPlayer(owner);
+        if (operator != null && operator.level() == server && worldPosition.distToCenterSqr(operator.position()) <= 24 * 24)
+            NativeProgress.award(operator, "first_press");
     }
     @Override protected void write(CompoundTag tag,HolderLookup.Provider p,boolean client){
         super.write(tag,p,client);

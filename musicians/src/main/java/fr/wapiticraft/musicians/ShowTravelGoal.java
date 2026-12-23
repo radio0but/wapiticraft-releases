@@ -19,7 +19,7 @@ final class ShowTravelGoal extends Goal {
     private static final String CONTRACT = "WapiticraftShowAssignment";
     private static final String POSITION = "WapiticraftShowPosition";
     private static final String MESSAGE = "show.wapiticraft_musicians.";
-    private static final long LEAD_TICKS = 1200;
+    private static final long LEAD_TICKS = 2400;
     private final MusicianEntity musician;
     private record Station(BlockPos seat, StageInstruments.Role role, BlockPos device) {
         boolean standing() { return device != null; }
@@ -172,8 +172,9 @@ final class ShowTravelGoal extends Goal {
 
     static boolean hasShowToday(MusicianEntity musician,ServerLevel level){
         var assigned=musician.getPersistentData();
-        if(!assigned.hasUUID(CONTRACT))return false;
         var schedules=ScheduledShowData.get(level);
+        if(schedules.bandShowToday(musician.getUUID(),level.getDayTime(),System.currentTimeMillis()))return true;
+        if(!assigned.hasUUID(CONTRACT))return false;
         var show=schedules.findByContract(assigned.getUUID(CONTRACT)).orElse(null);
         if(show==null||schedules.stage(show.contractId())==null)return false;
         if(show.status()==ScheduledShowData.Status.STARTED)return true;
@@ -227,11 +228,32 @@ final class ShowTravelGoal extends Goal {
         boolean real = shows.realTime(show) != null;
         long remaining = show.scheduledOverworldTick() - (real ? System.currentTimeMillis()
                 : world.getServer().overworld().getDayTime());
-        return remaining >= (real && mountedByShow ? -5000 : 0) && remaining <= (real ? 60_000 : LEAD_TICKS) ? (continuing ? continuedDestination(world, shows.stage(id)) : destination(musician, world, shows.stage(id))) : null;
+        return remaining >= (real && mountedByShow ? -5000 : 0) && remaining <= (real ? 120_000 : LEAD_TICKS) ? (continuing ? continuedDestination(world, shows.stage(id)) : destination(musician, world, shows.stage(id))) : null;
     }
 
+    // A musician may have been saved mounted on an ordinary Create seat, with transient practice state gone.
+    static boolean canLeaveSeat(MusicianEntity musician){
+        return musician.getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity
+            && !musician.holdsShowSeat();
+    }
+    // Create's default dismount can leave the mob suspended over the cushion. Use vanilla's
+    // safe dismount search for the adjacent floor. No long-distance teleport or blocked-wall bypass.
+    static void leaveOrdinarySeat(MusicianEntity musician,ServerLevel level,BlockPos destination){
+        if(!canLeaveSeat(musician))return;
+        BlockPos origin=musician.getVehicle().blockPosition();
+        musician.stopRiding();
+        java.util.stream.Stream.of(net.minecraft.core.Direction.NORTH,net.minecraft.core.Direction.SOUTH,
+            net.minecraft.core.Direction.EAST,net.minecraft.core.Direction.WEST)
+            .map(origin::relative).filter(level::hasChunkAt).filter(p->level.getWorldBorder().isWithinBounds(p))
+            .filter(p->level.getFluidState(p).isEmpty()&&level.getBlockState(p.below()).isFaceSturdy(level,p.below(),net.minecraft.core.Direction.UP))
+            .sorted(Comparator.comparingDouble(p->p.distSqr(destination)))
+            .map(p->net.minecraft.world.entity.vehicle.DismountHelper.findSafeDismountLocation(musician.getType(),level,p,false))
+            .filter(java.util.Objects::nonNull)
+            .filter(v->net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level,v,musician,net.minecraft.world.entity.Pose.STANDING))
+            .findFirst().ifPresent(v->{musician.dismountTo(v.x,v.y,v.z);musician.setDeltaMovement(Vec3.ZERO);});
+    }
     @Override public boolean canUse() {
-        if (musician.isSleeping() || musician.isPassenger()) return false;
+        if (musician.isSleeping() || musician.isPassenger() && !canLeaveSeat(musician)) return false;
         if (returning) return !MusicianPractice.hasPendingCommitReturn(musician);
         target = currentTarget(false);
         return target != null;
@@ -247,9 +269,14 @@ final class ShowTravelGoal extends Goal {
 
     boolean waitingAtBandStation(UUID contract) {
         return targetBand && mountedByShow && target != null && contract.equals(targetContract)
-                && musician.isAlive() && (target.standing() ?
-                    musician.distanceToSqr(Vec3.atBottomCenterOf(target.seat())) <= 0.16
+                && musician.isAlive() && (target.standing() ? atStandingPosition()
                     : musician.isMountedAtInstrumentSeat(target.instrument(), target.seat()));
+    }
+
+    private boolean atStandingPosition() {
+        return target != null && target.standing() && musician.onGround()
+                && musician.blockPosition().equals(target.seat())
+                && musician.distanceToSqr(Vec3.atBottomCenterOf(target.seat())) <= 0.16;
     }
 
     boolean holdsShowSeat() {
@@ -258,6 +285,7 @@ final class ShowTravelGoal extends Goal {
     }
 
     @Override public void start() {
+        if(target!=null && musician.level() instanceof ServerLevel level)leaveOrdinarySeat(musician,level,target.seat());
         nextPathTick = 0;
         performingTicks = 0;
     }
@@ -278,7 +306,19 @@ final class ShowTravelGoal extends Goal {
             return;
         }
         if (target == null) return;
+        // A standing performer can be shoved away from its mat while waiting for the show.
+        // Re-acquire the assigned position rather than remaining indefinitely "mounted" elsewhere.
+        if (mountedByShow && target.standing() && !atStandingPosition()) {
+            mountedByShow = false;
+            nextPathTick = 0;
+        }
         if (mountedByShow) {
+            if (target.standing() && target.role() == StageInstruments.Role.GUITAR) {
+                float yaw = level.getBlockState(target.seat()).getValue(StagePositionMat.FACING).toYRot();
+                musician.setYRot(yaw);
+                musician.setYBodyRot(yaw);
+                musician.setYHeadRot(yaw);
+            }
             var world = level.getServer().overworld();
             var clock = ConcertClock.forServer(level.getServer());
             var snapshot = clock.snapshot(world);
@@ -287,8 +327,13 @@ final class ShowTravelGoal extends Goal {
             var show = data.findByContract(id).orElse(null);
             if (target.standing() && target.role() == StageInstruments.Role.SINGING) {
                 if (show != null && show.status() == ScheduledShowData.Status.STARTED) {
-                    musician.setSingingPerformance(true);
-                    SingingPracticeGoal.animateOnStage(musician, target.seat(), target.device());
+                    if(musician.isEncoreGuest() && carryingShowGuitar) {
+                        musician.setGuitarPracticeState(true, 1.0F);
+                        musician.getLookControl().setLookAt(Vec3.atLowerCornerWithOffset(target.device(), 0.5, 1.53, 0.5));
+                    } else {
+                        musician.setSingingPerformance(true);
+                        SingingPracticeGoal.animateOnStage(musician, target.seat(), target.device());
+                    }
                 } else {
                     musician.getLookControl().setLookAt(Vec3.atLowerCornerWithOffset(target.device(), 0.5, 1.53, 0.5));
                 }
@@ -297,7 +342,11 @@ final class ShowTravelGoal extends Goal {
             }
             if (show != null && show.status() == ScheduledShowData.Status.STARTED) {
                 if (!target.standing()) animateSeated(world, data.stage(id));
-                if (++performingTicks >= performanceLimitTicks(MusicianProfiles.skill(musician, target.skill()))) {
+                int skill = MusicianProfiles.skill(musician, target.skill());
+                // A fully trained member of a recorded band can finish its complete set;
+                // OggStagePlayback controls the end of the real recording.
+                if (++performingTicks >= performanceLimitTicks(skill) && !(targetBand && skill >= 100)) {
+                    com.mojang.logging.LogUtils.getLogger().info("Show {} shortened: skill limit member={} role={} skill={} activeTicks={}",id,musician.getDisplayName().getString(),target.skill(),skill,performingTicks);
                     data.shortenPlayback(id);
                 }
                 return;
@@ -317,6 +366,13 @@ final class ShowTravelGoal extends Goal {
         BlockPos seat = target.seat();
         if (target.standing()) {
             if (!MusicianInstrumentPractice.tryClaim(level, seat, musician.getUUID())) return;
+            if (target.role() == StageInstruments.Role.SINGING && musician.isEncoreGuest() && !carryingShowGuitar) {
+                var prop=SecretEncore.instrument(level,musician.getUUID());
+                if(GuitarInstruments.isGuitar(prop) && musician.getMainHandItem().isEmpty()){
+                    musician.setItemSlot(EquipmentSlot.MAINHAND,prop);
+                    carryingShowGuitar=true;
+                }
+            }
             if (target.role() == StageInstruments.Role.GUITAR && !carryingShowGuitar) {
                 if (!musician.getMainHandItem().isEmpty()) return;
                 BlockPos stand = target.device();
@@ -324,6 +380,12 @@ final class ShowTravelGoal extends Goal {
                     navigateAdjacent(musician, level, stand);
                     return;
                 }
+                if (musician.isEncoreGuest()) {
+                    var prop=SecretEncore.instrument(level,musician.getUUID());
+                    if (prop.isEmpty()) return;
+                    musician.setItemSlot(EquipmentSlot.MAINHAND,prop);
+                    carryingShowGuitar=true;
+                } else {
                 if (!GuitarStandBlock.tryReserveInstrument(level, stand, musician.getUUID())) return;
                 ItemStack guitar = GuitarStandBlock.takeReservedInstrument(level, stand, musician.getUUID());
                 GuitarStandBlock.releaseReservation(level, stand, musician.getUUID());
@@ -333,9 +395,9 @@ final class ShowTravelGoal extends Goal {
                 MusicianPractice.rememberReturnStand(musician, level, stand);
                 MusicianPractice.markPendingCommitReturn(musician);
                 carryingShowGuitar = true;
+                }
             }
-            if (musician.onGround() && musician.blockPosition().equals(seat)
-                    && musician.distanceToSqr(Vec3.atBottomCenterOf(seat)) <= 0.16) {
+            if (atStandingPosition()) {
                 mountedByShow = true;
                 if (target.role() == StageInstruments.Role.GUITAR) {
                     float yaw = level.getBlockState(seat).getValue(StagePositionMat.FACING).toYRot();
@@ -346,7 +408,8 @@ final class ShowTravelGoal extends Goal {
                 musician.getNavigation().stop();
                 tick();
             } else {
-                navigateExactly(musician, seat);
+                if (recenterStandingMusician(musician, level, seat)) nextPathTick=now;
+                else navigateExactly(musician, seat);
             }
             return;
         }
@@ -377,8 +440,8 @@ final class ShowTravelGoal extends Goal {
             if (target.role() == StageInstruments.Role.SINGING) musician.setSingingPerformance(false);
             if (carryingShowGuitar) musician.setGuitarPracticeState(false, 0.0F);
         } else if (mountedByShow) {
-            musician.endInstrumentPractice();
-            musician.stopRiding();
+            mountedByShow=false;musician.endInstrumentPractice();
+            if(musician.level() instanceof ServerLevel level)leaveOrdinarySeat(musician,level,musician.getRestrictCenter());
         }
         carryingShowGuitar = false;
         mountedByShow = false;
@@ -414,6 +477,24 @@ final class ShowTravelGoal extends Goal {
         return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(position);
     }
 
+    // A path can report arrival at an adjacent node while the performer is still off its mat.
+    // Only use direct walking for the last two blocks, on the same level with a clear swept body.
+    static boolean recenterStandingMusician(MusicianEntity musician, ServerLevel level, BlockPos seat) {
+        var center=Vec3.atBottomCenterOf(seat);
+        var delta=new Vec3(center.x-musician.getX(),0,center.z-musician.getZ());
+        if (!musician.onGround() || Math.abs(musician.getY()-center.y)>0.25 || delta.lengthSqr()>4
+                || !level.hasChunkAt(seat)) return false;
+        for(int i=1;i<=8;i++) {
+            var box=musician.getBoundingBox().move(delta.scale(i/8.0));
+            if(!level.noCollision(musician,box.move(0,0.125,0))) return false;
+            var floor=BlockPos.containing(musician.getX()+delta.x*i/8.0,musician.getY()-0.15,musician.getZ()+delta.z*i/8.0);
+            if(level.getBlockState(floor).getCollisionShape(level,floor).isEmpty())return false;
+        }
+        musician.getNavigation().stop();
+        musician.getMoveControl().setWantedPosition(center.x,musician.getY(),center.z,1.1);
+        return true;
+    }
+
     static boolean navigateExactly(MusicianEntity musician, BlockPos destination) {
         return musician.level().hasChunkAt(destination)
                 && ((ShowPathNavigation) musician.getNavigation()).moveToShowPosition(java.util.Set.of(destination));
@@ -427,7 +508,14 @@ final class ShowTravelGoal extends Goal {
             // The approach may be a step above or below the seat or stand.
             for (int offset = -1; offset <= 1; offset++) {
                 var candidate = neighbor.above(offset);
-                if (level.hasChunkAt(candidate)) candidates.add(candidate);
+                if (!level.hasChunkAt(candidate)) continue;
+                var ground = level.getBlockState(candidate.below()).getCollisionShape(level, candidate.below());
+                var feet = level.getBlockState(candidate).getCollisionShape(level, candidate);
+                var head = level.getBlockState(candidate.above()).getCollisionShape(level, candidate.above());
+                // Never ask the pathfinder to reach a solid stage tile below the actual floor.
+                if (!ground.isEmpty() && head.isEmpty()
+                        && (feet.isEmpty() || feet.max(net.minecraft.core.Direction.Axis.Y) <= 0.125))
+                    candidates.add(candidate);
             }
         }
         return ((ShowPathNavigation) musician.getNavigation()).moveToShowPosition(candidates);

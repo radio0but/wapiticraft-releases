@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "wapiticraft_musicians:vinyl_engraver"
+    },
+    "title": {
+      "translate": "advancement.wapiticraft_musicians.root.title"
+    },
+    "description": {
+      "translate": "advancement.wapiticraft_musicians.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "minecraft:textures/block/deepslate_tiles.png"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

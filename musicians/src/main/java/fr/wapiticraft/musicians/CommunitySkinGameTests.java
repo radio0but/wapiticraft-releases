@@ -267,7 +267,7 @@ public final class CommunitySkinGameTests {
                 helper.fail("Spawn egg did not initialize visitor status, home area, and name"); return;
             }
             if (!CommunitySkinCatalog.isPublicationId(visitor.getSkinId())
-                    && !java.util.Set.of("cyan_hoodie", "rose_explorer", "camo_soldier").contains(visitor.getSkinId())) {
+                    && !MusicianWardrobe.isStageSkin(visitor.getSkinId())) {
                 helper.fail("Spawn egg visitor has neither a community nor bundled fallback skin"); return;
             }
             long day = Math.floorDiv(level.getDayTime(), 24000L);

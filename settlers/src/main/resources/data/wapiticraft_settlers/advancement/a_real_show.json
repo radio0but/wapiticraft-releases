@@ -1,0 +1,23 @@
+{
+  "parent": "wapiticraft_settlers:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:note_block"
+    },
+    "title": {
+      "translate": "advancement.wapiticraft_settlers.a_real_show.title"
+    },
+    "description": {
+      "translate": "advancement.wapiticraft_settlers.a_real_show.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "wapiticraft_musicians:vinyl_engraver"
+    },
+    "title": {
+      "translate": "advancement.wapiticraft_musicians.first_press.title"
+    },
+    "description": {
+      "translate": "advancement.wapiticraft_musicians.first_press.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "wapiticraft_musicians:root",
+  "rewards": {
+    "loot": [
+      "wapiticraft_musicians:advancement/first_press"
+    ]
+  }
+}

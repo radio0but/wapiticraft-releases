@@ -80,6 +80,93 @@ public final class WidowedHomeGameTests {
         h.setBlock(at,foot.setValue(SettlerBed.PART,BedPart.HEAD));
         return h.absolutePos(at);
     }
+    @GameTest(template="household",timeoutTicks=120)
+    public static void wapitiBandRecognitionIsExactAndPropsStayVisual(GameTestHelper h) {
+        h.assertTrue(WapitiFanRecognition.memberKey("manu42_______").equals("manu"),"Exact cached Manu account");
+        h.assertTrue(WapitiFanRecognition.memberKey("uldarik").equals("marc"),"Exact Marc account");
+        h.assertTrue(WapitiFanRecognition.memberKey("Manu42").isEmpty()
+            &&WapitiFanRecognition.memberKey("").isEmpty()
+            &&WapitiFanRecognition.memberKey("Joe").isEmpty()
+            &&WapitiFanRecognition.memberKey("Vic").isEmpty(),"Ordinary players and dormant entries match nothing");
+        var resident=Settlers.RESIDENT.get().create(h.getLevel());
+        h.assertTrue(resident!=null,"Resident fixture");
+        resident.wearingEncoreBeanie(true);
+        h.assertTrue(resident.isWearingEncoreBeanie()
+            &&resident.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty(),"Synced prop is not equipment or loot");
+        resident.wearingEncoreBeanie(false);
+        h.assertTrue(!resident.isWearingEncoreBeanie(),"Prop flag clears immediately");
+        h.succeed();
+    }
+
+    @GameTest(template="household",timeoutTicks=120)
+    public static void encoreMemoryFadesWithoutSpoilingOrdinaryDialogue(GameTestHelper h){
+        var rumors=new EncoreRumors();var stage=h.absolutePos(BlockPos.ZERO);
+        h.assertTrue(EncoreRumors.strength(EncoreRumors.age(15,rumors.localDay(stage,15)))==0,"No gossip before the show");
+        rumors.performed(stage,15);
+        var restored=EncoreRumors.load(rumors.save(new CompoundTag(),h.getLevel().registryAccess()),h.getLevel().registryAccess());
+        h.assertTrue(restored.localDay(stage,15)==15,"Town learns of a completed show and persists it");
+        h.assertTrue(restored.localDay(stage.offset(100,0,0),15)==Long.MIN_VALUE,"No gossip in a distant town");
+        h.assertTrue(EncoreRumors.strength(0)>EncoreRumors.strength(12)
+            &&EncoreRumors.strength(12)>EncoreRumors.strength(23)&&EncoreRumors.strength(24)==0,"Gossip dies down in stages");
+        h.assertTrue(EncoreRumors.digressionChance(24,80)>EncoreRumors.digressionChance(24,30)
+            &&EncoreRumors.digressionChance(24,80)<50,"Expressive NPCs digress more, still under five percent");
+        h.assertTrue(EncoreRumors.casual(SettlerDialogueGraph.Node.TASTES)
+            &&!EncoreRumors.casual(SettlerDialogueGraph.Node.BOOK_ARTIST)
+            &&!EncoreRumors.casual(SettlerDialogueGraph.Node.FOOD_REQUEST),"Essential answers never digress");
+        h.assertTrue(WapitiFanRecognition.showsHearts("uldarik")&&WapitiFanRecognition.showsHearts("manu42_______")
+            &&!WapitiFanRecognition.showsHearts("Vic")&&!WapitiFanRecognition.showsHearts("manu42"),"Only the two specified accounts see hearts");
+        var life=new LifeStory();life.witnessedEncore(15);var reloaded=new LifeStory();reloaded.load(life.save());
+        h.assertTrue(reloaded.encoreSeen()==15,"Witness memories survive a reload");
+        h.succeed();
+    }
+
+    @GameTest(template="household",timeoutTicks=120)
+    public static void nativeProgressLoadsAndRewardsCreativeOnce(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        // Detached players exercise vanilla progression without pretending to negotiate Create networking.
+        var first = creativeTestPlayer(h,"NativeProgressA");
+        var second = creativeTestPlayer(h,"NativeProgressB");
+        record Check(String mod, String step, net.minecraft.world.item.Item reward, int amount) {}
+        var blank = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+            net.minecraft.resources.ResourceLocation.parse("wapiticraft_musicians:blank_vinyl"));
+        var checks = java.util.List.of(
+            new Check("wapiticraft_tools", "first_play", Items.REDSTONE, 4),
+            new Check("wapiticraft_settlers", "first_birth", Items.BREAD, 6),
+            new Check("wapiticraft_musicians", "first_press", blank, 2));
+        h.assertTrue(first.isCreative() && second.isCreative(), "Creative player fixture");
+        for (var c : checks) {
+            var registry = server.getAdvancements();
+            var root = registry.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(c.mod(),"root"));
+            var step = registry.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(c.mod(),c.step()));
+            h.assertTrue(root != null && step != null, c.mod() + " advancement JSON loaded by Minecraft");
+            h.assertTrue(!second.getAdvancements().getOrStartProgress(step).isDone(), "Second player starts locked");
+            var before = first.getInventory().countItem(c.reward());
+            h.assertTrue(first.getAdvancements().award(step,"done"), "Vanilla accepts the criterion");
+            h.assertTrue(first.getInventory().countItem(c.reward()) == before + c.amount(), "Creative gets " + c.amount() + " reward items");
+            h.assertTrue(!first.getAdvancements().award(step,"done"), "Already granted");
+            h.assertTrue(first.getInventory().countItem(c.reward()) == before + c.amount(), "No duplicate reward");
+            h.assertTrue(!second.getAdvancements().getOrStartProgress(step).isDone(), "No cross-player unlock");
+        }
+        var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+            net.minecraft.resources.ResourceLocation.parse("wapiticraft_musicians:antler_beanie"));
+        h.assertTrue(item instanceof net.minecraft.world.item.Equipable wearable
+            && wearable.getEquipmentSlot()==net.minecraft.world.entity.EquipmentSlot.HEAD,
+            "Antler beanie fits the head slot");
+        var secret=server.getAdvancements().get(net.minecraft.resources.ResourceLocation.parse("wapiticraft_musicians:secret_encore"));
+        h.assertTrue(secret != null && secret.value().display().orElseThrow().isHidden(), "Secret success is hidden natively");
+        h.assertTrue(first.getInventory().countItem(item)==0, "No bonnet before unlocking");
+        h.assertTrue(first.getAdvancements().award(secret,"done"), "Vanilla can unlock the secret");
+        h.assertTrue(first.getInventory().countItem(item)==1 && second.getInventory().countItem(item)==0, "Only the qualifying player gets the bonnet");
+        h.assertTrue(!first.getAdvancements().award(secret,"done") && first.getInventory().countItem(item)==1, "Bonnet reward is not duplicated");
+        h.succeed();
+    }
+    private static net.minecraft.server.level.ServerPlayer creativeTestPlayer(GameTestHelper h,String name) {
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),name);
+        return new net.minecraft.server.level.ServerPlayer(h.getLevel().getServer(), h.getLevel(), profile,
+                net.minecraft.server.level.ClientInformation.createDefault()) {
+            @Override public boolean isCreative() { return true; }
+        };
+    }
     @GameTest(template="household",timeoutTicks=550)
     public static void survivingParentRemarriesAndSingleMovesIntoExistingHome(GameTestHelper h){
         var level=h.getLevel();
@@ -187,7 +274,7 @@ public final class WidowedHomeGameTests {
                 host.homeLife().useWardrobe(level,host,wardrobe);
                 h.assertTrue(wardrobe.collected(host.getUUID(),new ItemStack(Items.MUSIC_DISC_CAT)),"Collected through actual wardrobe");
                 var artist=UUID.randomUUID();host.musicMemory().rememberArtist(artist,"Maya");
-                var show=new ShowBridge.Show(UUID.randomUUID(),level.getDayTime(),false,entrance,host.getUUID(),"STARTED","Samedi au Studio");
+                var show=new ShowBridge.Show(UUID.randomUUID(),level.getDayTime(),false,entrance,host.getUUID(),"STARTED","Samedi au Studio",false);
                 host.lifeStory().performance(show,"La Mésange",1);
                 host.lifeStory().performance(show,"La Mésange",1); // Re-entry must not add a duplicate ticket to the journal.
                 host.lifeStory().mourn(late.getUUID(),late.getName().getString(),1);

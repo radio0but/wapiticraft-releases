@@ -37,6 +37,7 @@ public final class SettlerConversation {
         final WeakReference<Resident> resident;
         long lastAction;
         int revision;
+        boolean sidetracked;
         Node page=Node.ROOT;
         Session(Resident resident,long now) {
             id=++nextId; started=now; lastAction=now-4; this.resident=new WeakReference<>(resident);
@@ -59,6 +60,11 @@ public final class SettlerConversation {
                 || event.getEntity().isSpectator()) return;
         event.setCanceled(true); event.setCancellationResult(InteractionResult.sidedSuccess(resident.level().isClientSide));
         if(event.getEntity() instanceof ServerPlayer player){
+            if(event.getItemStack().is(Settlers.SHOW_TICKET.get())){
+                boolean given=valid(player,resident)&&ShowTickets.give(player.serverLevel(),resident,event.getItemStack());
+                player.displayClientMessage(Component.translatable(given?"settlers.ticket.gifted":"settlers.ticket.gift_refused"),true);
+                return;
+            }
             if(event.getItemStack().is(Settlers.YULE_PARCEL.get())){
                 if(valid(player,resident))YuleGifts.give(player,resident,event.getItemStack());
                 else if(resident.isSleeping())player.displayClientMessage(Component.translatable(KEY+"sleeping"),true);
@@ -109,6 +115,10 @@ public final class SettlerConversation {
         Component reply=switch(session.page) {
             case ROOT -> {
                 if(r.hunger().hungry())yield line(p,r,ResidentHungerSpeech.topic(r));
+                if(session.revision==0){
+                    var surprise=WapitiFanRecognition.greeting(r,p);
+                    if(surprise!=null)yield surprise;
+                }
                 long now=p.serverLevel().getGameTime();
                 if(session.revision==0&&r.musicMemory().leadWithIt(r,now))yield r.musicMemory().greeting(r,p.getUUID());
                 if(session.revision==0&&r.musicMemory().suggestBooking(r,now))yield r.musicMemory().bookingLine(r,p.getUUID());
@@ -137,6 +147,14 @@ public final class SettlerConversation {
             case FEELING -> visit==null ? line(p,r,"intro",r.getName()) : line(p,r,"liked",visit.name());
             case NEXT -> visit==null ? line(p,r,"intro",r.getName()) : line(p,r,"next_"+visit.outcome().name().toLowerCase(Locale.ROOT),visit.name());
         };
+        if(session.revision>0){
+            var aside=EncoreRumors.digression(r,p,session.page,session.sidetracked);
+            if(aside!=null){
+                session.sidetracked=true;
+                // Put the aside in the chat, not in the limited-height answer box.
+                p.sendSystemMessage(Component.translatable("settlers.resident.talk.speaker",r.getName(),aside));
+            }
+        }
         PacketDistributor.sendToPlayer(p,new View(session.id,session.revision,true,r.getName().getString(),r.lookCode(),reply,options));
     }
 

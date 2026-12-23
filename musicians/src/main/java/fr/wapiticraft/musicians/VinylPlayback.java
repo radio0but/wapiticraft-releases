@@ -120,7 +120,10 @@ public final class VinylPlayback {
             var track=tracks.get(index);
             UUID ticket=MusicPreview.program(player,track.meta(),track.file(),new MusicPreview.Program(found.id,source,
                     elapsed+Math.min(250,player.connection.latency()/2),track.meta().milliseconds()));
-            if(ticket!=null)state.listeners.put(key,new Listener(found.id,index,ticket));
+            if(ticket!=null){
+                state.listeners.put(key,new Listener(found.id,index,ticket));
+                if(NativeProgress.done(player,"first_press")) NativeProgress.award(player,"first_vinyl");
+            }
         }
         state.listeners.keySet().removeIf(id->server.getPlayerList().getPlayer(id)==null);
     }

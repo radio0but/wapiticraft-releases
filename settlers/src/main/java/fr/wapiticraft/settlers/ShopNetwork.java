@@ -75,13 +75,13 @@ public final class ShopNetwork {
     }
 
     public record Selection(BlockPos sign, boolean active, BlockPos first, BlockPos second, BlockPos entrance,
-                            int height, String status) implements CustomPacketPayload {
+                            int height, String status, int maxSide, int maxDistance) implements CustomPacketPayload {
         static final Type<Selection> TYPE = ShopNetwork.type("shop_selection");
         static final StreamCodec<RegistryFriendlyByteBuf, Selection> CODEC = StreamCodec.of((b,p) -> {
             b.writeBlockPos(p.sign); b.writeBoolean(p.active);
             point(b,p.first); point(b,p.second); point(b,p.entrance);
-            b.writeByte(p.height); b.writeUtf(p.status,32);
-        }, b -> new Selection(b.readBlockPos(),b.readBoolean(),point(b),point(b),point(b),b.readUnsignedByte(),b.readUtf(32)));
+            b.writeByte(p.height); b.writeUtf(p.status,32); b.writeByte(p.maxSide); b.writeByte(p.maxDistance);
+        }, b -> new Selection(b.readBlockPos(),b.readBoolean(),point(b),point(b),point(b),b.readUnsignedByte(),b.readUtf(32),b.readUnsignedByte(),b.readUnsignedByte()));
         private static void point(RegistryFriendlyByteBuf b, BlockPos p) {
             b.writeBoolean(p!=null);
             if (p!=null) b.writeBlockPos(p);
@@ -115,11 +115,11 @@ public final class ShopNetwork {
 
     private static void clear(ServerPlayer p, BlockPos pos, String status) {
         DRAFTS.remove(p);
-        PacketDistributor.sendToPlayer(p,new Selection(pos,false,null,null,null,ShopMarker.DEFAULT_HEIGHT,status));
+        PacketDistributor.sendToPlayer(p,new Selection(pos,false,null,null,null,ShopMarker.DEFAULT_HEIGHT,status,ShopMarker.MAX_SIDE,ShopMarker.MAX_DISTANCE));
     }
 
     private static void tell(ServerPlayer p, Draft d, int height, String status) {
-        PacketDistributor.sendToPlayer(p,new Selection(d.sign.getBlockPos(),true,d.first,d.second,d.entrance,height,status));
+        PacketDistributor.sendToPlayer(p,new Selection(d.sign.getBlockPos(),true,d.first,d.second,d.entrance,height,status,ShopMarker.maxSide(d.category),ShopMarker.maxDistance(d.category)));
     }
 
     private static void update(ServerPlayer p, Update request) {
@@ -174,17 +174,17 @@ public final class ShopNetwork {
         if (d==null) return;
         consume(event);
         if (d.count()==3) { tell(p,d,ShopMarker.DEFAULT_HEIGHT,""); return; }
-        if (event.getFace()!=Direction.UP || !d.sign.usableFloor(pos.above())) { message(p,"floor_required"); return; }
+        if (event.getFace()!=Direction.UP || !d.sign.usableFloor(pos.above(),d.category)) { message(p,"floor_required"); return; }
         String error=recordPick(d,pos.above());
         if (!error.isEmpty()) { message(p,error); return; }
         tell(p,d,ShopMarker.DEFAULT_HEIGHT,"");
     }
 
     static String recordPick(Draft d, BlockPos p) {
-        if (!d.sign.usableFloor(p)) return "floor_required";
+        if (!d.sign.usableFloor(p,d.category)) return "floor_required";
         if (d.first==null) d.first=p.immutable();
         else if (d.second==null) {
-            String error=d.sign.checkCorners(d.first,p);
+            String error=d.sign.checkCorners(d.first,p,d.category);
             if (!error.isEmpty()) return error;
             d.second=p.immutable();
         } else if (d.entrance==null) {

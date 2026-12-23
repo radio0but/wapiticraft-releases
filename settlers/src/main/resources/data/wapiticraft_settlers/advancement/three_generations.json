@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "wapiticraft_settlers:civic_panel"
+    },
+    "title": {
+      "translate": "advancement.wapiticraft_settlers.three_generations.title"
+    },
+    "description": {
+      "translate": "advancement.wapiticraft_settlers.three_generations.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "wapiticraft_settlers:root"
+}

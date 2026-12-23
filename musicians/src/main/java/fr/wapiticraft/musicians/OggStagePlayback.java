@@ -15,10 +15,13 @@ import net.minecraft.world.level.storage.LevelResource;
 /** One server timeline per performance; listeners seek against elapsed time, not packet arrival. */
 final class OggStagePlayback {
     private static final Map<MinecraftServer, State> STATES=new WeakHashMap<>();
+    private static final org.slf4j.Logger LOG=com.mojang.logging.LogUtils.getLogger();
     private record Track(TrackStore.Track meta,Path file){}
     private record Cue(int index,Track track,long elapsed){}
     private record Listening(UUID concert,int index,BlockPos source,UUID ticket){}
-    private record Session(BandBookingPlan.Confirmed plan,List<Track> tracks,List<BlockPos> outputs,long beganNs) {
+    static final long REPLACEMENT_GRACE_TICKS=500; // 30 Minecraft minutes, even during Warp Time.
+    static final long REPOSITION_GRACE_TICKS=100; // Five seconds at 20 TPS; permits multiple path retries.
+    private record Session(BandBookingPlan.Confirmed plan,List<Track> tracks,List<BlockPos> outputs,long beganNs,long graceUntil) {
         Cue cue(long now){
             long age=Math.max(0,(now-beganNs)/1_000_000);
             for(int i=0;i<tracks.size();i++){
@@ -33,6 +36,8 @@ final class OggStagePlayback {
         final Map<UUID,CompletableFuture<List<Track>>> pending=new HashMap<>();
         final Map<UUID,Session> active=new LinkedHashMap<>();
         final Map<UUID,Listening> listening=new HashMap<>();
+        final Map<UUID,Long> missingSince=new HashMap<>();
+        final Set<UUID> fullyReady=new HashSet<>();
         List<ScheduledShowData.Show> candidates=List.of();
     }
 
@@ -42,12 +47,18 @@ final class OggStagePlayback {
         return state!=null&&state.listening.containsKey(player);
     }
 
+    static boolean listeningTo(MinecraftServer server,UUID player,UUID contract) {
+        var state=STATES.get(server);
+        var listening=state==null?null:state.listening.get(player);
+        return listening!=null&&listening.concert().equals(contract);
+    }
     static void tick(ServerLevel world,ConcertClock.Snapshot clock) {
         var server=world.getServer();var state=STATES.computeIfAbsent(server,ignored->new State());
         var data=ScheduledShowData.get(world);
         long ms=System.currentTimeMillis(), ns=System.nanoTime(), tick=world.getDayTime();
         if(server.getTickCount()%10==0)
-            state.candidates=data.upcomingBandShows(tick,ms);
+            state.candidates=data.upcomingBandShows(tick,ms).stream()
+                .sorted(Comparator.comparing(show->!SecretEncore.isEncore(world,show.contractId()))).toList();
         var valid=new HashSet<UUID>();
         for(var event:state.candidates){
             UUID id=event.contractId();
@@ -71,14 +82,26 @@ final class OggStagePlayback {
             }
             var future=state.pending.get(id);
             if(future==null||!future.isDone()||future.isCompletedExceptionally()||future.getNow(null)==null)continue;
-            if(!ready(world,plan))continue;
+            var missing=missing(world,plan.lineup(),id);
+            boolean encore=SecretEncore.isEncore(world,id);
+            // Only an ordinary band missing precisely one member can start incomplete.
+            if(!missing.isEmpty()&&(encore||!canStartPartial(plan.lineup().size(),missing.size())))continue;
+            if(SecretEncore.isEncore(world,id)&&(!SecretEncore.canTakeStage(world,id)||!SecretEncore.sponsorPresent(world,id)
+                ||SettlersAudienceBridge.hall(world,stage,"seated",id)==0))continue;
             var outputs=StageAudioOutputs.find(world,stage);
             if(!StageAudioOutputs.claim(server,id,outputs))continue;
             if(!data.startBandAt(id,due)){
                 StageAudioOutputs.release(server,id);
                 continue;
             }
-            state.active.put(id,new Session(plan,future.getNow(List.of()),outputs,ns));
+            if(SecretEncore.isEncore(world,id))SecretEncore.takeStage(world,id);
+            long graceUntil=missing.isEmpty()?0:world.getGameTime()+REPLACEMENT_GRACE_TICKS;
+            if(!missing.isEmpty()){
+                LOG.info("Show {} starts with one absent role {} ({})",id,missing.getFirst().role(),missing.getFirst().name());
+                callReplacement(world,data,event,plan,missing.getFirst());
+            }
+            state.active.put(id,new Session(plan,future.getNow(List.of()),outputs,ns,graceUntil));
+            if(missing.isEmpty())state.fullyReady.add(id);else state.missingSince.put(id,world.getGameTime());
             state.pending.remove(id);
             ShowWarpTime.begin(world,id);
         }
@@ -91,11 +114,29 @@ final class OggStagePlayback {
             boolean started=show!=null&&show.status()==ScheduledShowData.Status.STARTED;
             var outputs=started?StageAudioOutputs.loaded(world,session.outputs()):List.<BlockPos>of();
             Cue cue=session.cue(ns);
-            boolean lost=started&&(outputs.isEmpty()||(!ready(world,session.plan())&&ns-session.beganNs()>250_000_000L));
+            var missingNow=started?missing(world,data.liveLineup(session.plan()),id):List.<BandBookingPlan.Assignment>of();
+            int missingCount=missingNow.size();long nowTick=world.getGameTime();
+            if(started&&missingCount==0){state.missingSince.remove(id);state.fullyReady.add(id);}
+            long since=missingCount==0?nowTick:state.missingSince.computeIfAbsent(id,ignored->nowTick);
+            boolean encore=SecretEncore.isEncore(world,id);
+            long initialDeadline=state.fullyReady.contains(id)?0:session.graceUntil();
+            boolean missingTooLong=missingCount>0&&(encore?nowTick-since>=5:
+                readinessExpired(missingCount,nowTick,since,initialDeadline));
+            boolean lost=started&&(outputs.isEmpty()||missingTooLong);
             if(started&&!lost&&cue!=null){live.put(id,outputs);continue;}
-            if(lost)data.shortenPlayback(id);
-            else if(started)data.finishPlayback(id);
-            StageAudioOutputs.release(server,id);it.remove();
+            if(lost){
+                LOG.info("Show {} shortened: reason={} elapsedMs={} missing={} positions={} graceTicks={}",id,
+                    outputs.isEmpty()?"stage_audio_output_unavailable":"performer_not_at_station",
+                    (ns-session.beganNs())/1_000_000L,missingNow.stream().map(a->a.name()+"/"+a.role()).toList(),
+                    missingNow.stream().map(a->String.valueOf(world.getEntity(a.musician()) instanceof MusicianEntity m?m.position():"unloaded")).toList(),nowTick-since);
+                data.shortenPlayback(id);
+            }
+            else if(started){
+                data.finishPlayback(id);
+                SecretEncore.trackEnded(world,id);
+            }
+            state.missingSince.remove(id);state.fullyReady.remove(id);
+            data.clearLiveLineup(id);StageAudioOutputs.release(server,id);it.remove();
         }
         if(live.isEmpty()&&state.listening.isEmpty())return;
         for(var player:server.getPlayerList().getPlayers()){
@@ -127,12 +168,32 @@ final class OggStagePlayback {
         state.listening.keySet().removeIf(id->server.getPlayerList().getPlayer(id)==null);
     }
 
-    private static boolean ready(ServerLevel level,BandBookingPlan.Confirmed plan){
-        for(var member:plan.lineup()){
-            if(!(level.getEntity(member.musician()) instanceof MusicianEntity m)||!m.isRecruited()
-                    ||!m.waitingAtBandStation(plan.contract()))return false;
-        }
-        return true;
+    static boolean readinessExpired(int missing,long now,long since,long initialDeadline){
+        if(missing==0)return false;
+        if(missing>1)return now-since>=5;
+        return initialDeadline>0?now>=initialDeadline:now-since>=REPOSITION_GRACE_TICKS;
+    }
+    static boolean canStartPartial(int total,int missing){return total>=2&&missing==1;}
+    private static List<BandBookingPlan.Assignment> missing(ServerLevel level,List<BandBookingPlan.Assignment> lineup,UUID contract){
+        return lineup.stream().filter(member->!(level.getEntity(member.musician()) instanceof MusicianEntity m)
+            ||!m.isRecruited()||!m.waitingAtBandStation(contract)).toList();
+    }
+    private static void callReplacement(ServerLevel level,ScheduledShowData data,ScheduledShowData.Show show,
+            BandBookingPlan.Confirmed plan,BandBookingPlan.Assignment missing){
+        var candidate=GroupRegistry.membersForOwnerReadOnly(level,show.ownerId()).stream()
+            .filter(id->!data.hasBandBooking(id))
+            .map(level::getEntity).filter(MusicianEntity.class::isInstance).map(MusicianEntity.class::cast)
+            .filter(m->m.isAlive()&&m.isRecruited()&&!m.isEncoreGuest()&&!m.isSleeping()&&(!m.isPassenger()||ShowTravelGoal.canLeaveSeat(m))
+                &&ShowTravelGoal.individualAssignment(m)==null
+                &&MusicianProfiles.skill(m,missing.role())>0)
+            .min(Comparator.<MusicianEntity>comparingInt(m->-MusicianProfiles.skill(m,missing.role()))
+                .thenComparingDouble(m->m.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(missing.position()))))
+            .orElse(null);
+        if(candidate!=null&&data.replaceLiveMember(plan,missing,new BandBookingPlan.Assignment(candidate.getUUID(),
+            candidate.getDisplayName().getString(),missing.role(),missing.position())))
+            LOG.info("Show {} called reserve {} for {}",plan.contract(),candidate.getDisplayName().getString(),missing.role());
+        else LOG.info("Show {} no available reserve; original retains call",plan.contract());
+        // No suitable reserve: keep the original call active during the grace period.
     }
 
     private static CompletableFuture<List<Track>> prepare(ServerLevel world,BandBookingPlan.Confirmed plan){

@@ -258,6 +258,7 @@ final class SettlerOutingGoal extends Goal {
         var show=ticket.show(level);
         if(show==null||r.hunger().urgent()){done=true;return;}
         if(show.started()){
+            if(watched==0&&show.encore()&&r.musicMemory().superFan(r))r.wearingEncoreBeanie(true);
             if(++watched==20)r.lifeStory().performance(show,place.name(),CivicBook.day(level));
             return;
         }
@@ -265,6 +266,11 @@ final class SettlerOutingGoal extends Goal {
         if(watched>0&&show.status().equals("FINISHED")){
             r.lifeStory().performance(show,place.name(),CivicBook.day(level));
             r.interest().outing("show",place.name(),100);
+            if(show.encore())r.lifeStory().witnessedEncore(CivicBook.day(level));
+            ShowBridge.completed(level,show,false);
+            if (!show.encore()) for (var player : level.players()) {
+                if (place.inside(player.blockPosition())) NativeProgress.award(player,"a_real_show");
+            }
             var facing=level.getBlockState(chair).getValue(BlockStateProperties.HORIZONTAL_FACING);
             var spot=VenueDirectory.approaches(level,place,chair).stream()
                 .sorted(Comparator.<BlockPos>comparingInt(p->p.equals(chair.relative(facing))?0:1)
@@ -278,6 +284,10 @@ final class SettlerOutingGoal extends Goal {
                 r.moveTo(spot.getX()+.5,spot.getY(),spot.getZ()+.5,facing.toYRot(),0);
                 r.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                 r.applauding(true);
+                ShowBridge.completed(level,show,true);
+                if (!show.encore()) for (var player : level.players()) {
+                    if (place.inside(player.blockPosition())) NativeProgress.award(player,"standing_ovation");
+                }
                 ovationEnd=level.getGameTime()+64+Math.floorMod(r.getId(),13);
                 return;
             }
@@ -286,6 +296,7 @@ final class SettlerOutingGoal extends Goal {
         done=true;
     }
     @Override public void stop(){
+        if(job==Job.WATCH)r.wearingEncoreBeanie(false);
         r.applauding(false);ovationEnd=0;
         r.getNavigation().stop();
         if(job==Job.WATCH&&seated&&place!=null&&r.isAlive())r.interest().returnFrom(place);

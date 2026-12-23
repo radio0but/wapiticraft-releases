@@ -32,6 +32,20 @@ final class ResidentHungerSpeech {
         return heard;
     }
 
+    private boolean encoreTalk(Resident r,ServerLevel level){
+        if(r.isSleeping()||r.isTalking()||r.isSilent())return false;
+        long now=level.getGameTime();
+        var near=level.players().stream().filter(p->!p.isSpectator()&&p.isAlive()
+            &&p.distanceToSqr(r)<=RANGE_SQUARED&&now>=NEXT_REMARK.getOrDefault(p,0L)).toList();
+        if(near.isEmpty())return false;
+        var line=EncoreRumors.ambient(r,level);
+        if(line==null)return false;
+        for(var p:near){
+            p.sendSystemMessage(Component.translatable("settlers.resident.talk.speaker",r.getName(),line));
+            NEXT_REMARK.put(p,now+2400);
+        }
+        return true;
+    }
     private void interests(Resident r,ServerLevel level){
         long now=level.getGameTime();
         if(r.isBaby()||!r.interest().low()||now<nextInterest||r.isSleeping()||r.isTalking()||r.isSilent())return;
@@ -54,7 +68,8 @@ final class ResidentHungerSpeech {
     void tick(Resident resident, ServerLevel level) {
         if (!resident.hunger().hungry()) {
             lastSeverity = 0;
-            if(!fanTalk(resident,level))interests(resident,level);
+            if(!WapitiFanRecognition.nearby(resident,level,level.getGameTime())
+                &&!encoreTalk(resident,level)&&!fanTalk(resident,level))interests(resident,level);
             return;
         }
         if (resident.isSleeping() || resident.isTalking() || resident.isSilent()) return;

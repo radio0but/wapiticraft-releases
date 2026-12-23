@@ -80,6 +80,8 @@ final class GuitarSleepReturnGoal extends Goal {
 
     private void tickBedtime(ServerLevel level) {
         logBedRouteTrace(level, false);
+        var assigned=MusicianNeeds.assignedBed(musician,level);
+        if(assigned!=null)ShowTravelGoal.leaveOrdinarySeat(musician,level,assigned);
         if (hasCarriedPracticeStack()) {
             try {
                 returnController.tickSleepReturn(level);

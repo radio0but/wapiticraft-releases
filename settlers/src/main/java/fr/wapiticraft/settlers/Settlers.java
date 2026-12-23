@@ -155,6 +155,7 @@ public final class Settlers {
         bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
             {e.put(RESIDENT.get(), Resident.residentAttributes().build());e.put(YULE_SINGER.get(),YuleSinger.attributes().build());});
         bus.addListener(Settlers::addCreativeItems);
+        bus.addListener(EncoreHall::offer);
         bus.addListener(ShopNetwork::register);
         bus.addListener(CivicNetwork::register);
         bus.addListener(YuleSeason::registerNetwork);

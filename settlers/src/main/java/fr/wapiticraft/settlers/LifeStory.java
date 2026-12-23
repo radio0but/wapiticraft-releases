@@ -36,6 +36,9 @@ final class LifeStory {
         }
     }
     private long since=-1;
+    private long encoreSeen=Long.MIN_VALUE;
+    long encoreSeen(){return encoreSeen;}
+    void witnessedEncore(long day){encoreSeen=Math.max(encoreSeen,day);}
     private final List<Event> events=new ArrayList<>();
     void track(long day){if(since<0)since=day;}
     void visited(ShopMarker shop,long day){
@@ -117,10 +120,12 @@ final class LifeStory {
     static String label(String s){if(s==null)return "";return s.length()>96?s.substring(0,96):s;}
     CompoundTag save(){
         var tag=new CompoundTag();
-        tag.putLong("Since",since);tag.put("Events",write(events));return tag;
+        tag.putLong("Since",since);if(encoreSeen!=Long.MIN_VALUE)tag.putLong("EncoreSeen",encoreSeen);
+        tag.put("Events",write(events));return tag;
     }
     void load(CompoundTag tag){
         since=tag.contains("Since",Tag.TAG_LONG)?tag.getLong("Since"):-1;
+        encoreSeen=tag.contains("EncoreSeen",Tag.TAG_LONG)?tag.getLong("EncoreSeen"):Long.MIN_VALUE;
         events.clear();events.addAll(read(tag));
     }
     static ListTag write(List<Event> entries){

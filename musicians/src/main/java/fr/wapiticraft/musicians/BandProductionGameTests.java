@@ -11,6 +11,78 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class BandProductionGameTests {
     @GameTest(template = "empty")
+    public static void stageWardrobeHasEveryStableCombination(GameTestHelper h){
+        UUID id=UUID.randomUUID();
+        String chosen=MusicianWardrobe.forMusician("cyan_hoodie",id);
+        h.assertTrue(chosen.startsWith("stage_cyan_hoodie_")&&MusicianWardrobe.forMusician("cyan_hoodie",id).equals(chosen)
+            &&MusicianWardrobe.forMusician(chosen,UUID.randomUUID()).equals(chosen),"Stable wardrobe preserves base and existing outfit");
+        int count=0;
+        for(var base:MusicianWardrobe.BASES)for(int j=0;j<6;j++)for(int p=0;p<4;p++)for(int a=0;a<3;a++){
+            String skin="stage_"+base+"_j"+j+"_p"+p+"_a"+a;
+            h.assertTrue(MusicianWardrobe.isStageSkin(skin)&&MusicianWardrobe.class.getResource("/assets/wapiticraft_musicians/textures/entity/musician/"+skin+".png")!=null,"Missing "+skin);
+            count++;
+        }
+        h.assertTrue(count==576,"576 stage outfits available");h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void temporaryStageDisplacementDoesNotCutMusic(GameTestHelper h){
+        h.assertTrue(!OggStagePlayback.readinessExpired(1,150,100,0),"One temporarily displaced performer may regain the station");
+        h.assertTrue(OggStagePlayback.readinessExpired(1,200,100,0),"Continuous absence eventually shortens the show");
+        h.assertTrue(!OggStagePlayback.readinessExpired(0,200,100,0),"All ready resets loss");
+        h.assertTrue(!OggStagePlayback.readinessExpired(1,599,100,600)&&OggStagePlayback.readinessExpired(1,600,100,600),"Original thirty-minute replacement grace unchanged");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void oneMissingMemberUsesTemporaryStandIn(GameTestHelper h){
+        var owner=UUID.randomUUID();var contract=UUID.randomUUID();var band=UUID.randomUUID();
+        var a=new BandBookingPlan.Assignment(UUID.randomUUID(),"Arrived",MusicalSkill.GUITAR,new net.minecraft.core.BlockPos(1,1,1));
+        var b=new BandBookingPlan.Assignment(UUID.randomUUID(),"Late",MusicalSkill.SINGING,new net.minecraft.core.BlockPos(2,1,1));
+        var reserve=new BandBookingPlan.Assignment(UUID.randomUUID(),"Reserve",MusicalSkill.SINGING,b.position());
+        var plan=new BandBookingPlan.Confirmed(contract,band,"Test",new BandBookingPlan.Window(BandBookingPlan.Clock.WORLD,1000,2000),
+            java.util.List.of(a,b),"Set",java.util.List.of(new BandSetlists.ListEntry("a".repeat(64),10000)));
+        var data=new ScheduledShowData();data.scheduleIfAbsent(contract,owner,1000,0,0);
+        h.assertTrue(data.setStage(contract,owner,a.position()),"Stage linked");
+        h.assertTrue(data.freezeBandPlan(owner,plan),"Original signed band accepted");
+        h.assertTrue(!OggStagePlayback.canStartPartial(1,1)&&!OggStagePlayback.canStartPartial(4,2)&&OggStagePlayback.canStartPartial(4,1),"Only one late member may use grace");
+        h.assertTrue(OggStagePlayback.REPLACEMENT_GRACE_TICKS==500,"30 Minecraft minutes");
+        h.assertTrue(data.startBandAt(contract,1000),"Show can start at due time");
+        h.assertTrue(data.replaceLiveMember(plan,b,reserve),"Stand-in is called");
+        h.assertTrue(data.bandCall(reserve.musician(),null,1001,0,false)!=null&&data.bandCall(b.musician(),null,1001,0,false)==null,"Only substitute receives role");
+        h.assertTrue(data.bandPlan(contract).orElseThrow().equals(plan),"Signed plan unchanged");
+        h.assertTrue(!data.replaceLiveMember(plan,b,reserve),"No duplicate call");
+        data.finishPlayback(contract);data.clearLiveLineup(contract);
+        h.assertTrue(!data.hasBandBooking(reserve.musician())&&data.liveLineup(plan).equals(plan.lineup()),"Reserve released at end");h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void demoClaimTransfersOnlyUnclaimedRecords(GameTestHelper helper) {
+        UUID placeholder=DemoWorldOwnership.UNCLAIMED, host=UUID.randomUUID(), outsider=UUID.randomUUID();
+        var bands=new BandRegistry();var demo=bands.create(placeholder,"Demo","Blues",1);
+        var unrelated=bands.create(outsider,"Other","Rock",1);
+        var lists=new BandSetlists();
+        var track=new BandSetlists.ListEntry("a".repeat(64),3500,"Demo tune");
+        var list=lists.saveList(placeholder,demo,null,"Demo",java.util.List.of(track),java.util.List.of());
+        var albums=new AlbumCatalog();
+        var draft=albums.create(placeholder,demo,"Demo",AlbumCatalog.Format.SINGLE);
+        albums.update(placeholder,draft.id(),draft.title(),draft.format(),java.util.List.of(new AlbumCatalog.Track(track.hash(),track.title(),track.duration())));
+        albums.publish(placeholder,draft.id(),demo,java.util.Set.of(track.hash()),2);
+        var schedules=new ScheduledShowData();var contract=UUID.randomUUID();
+        var show=schedules.scheduleIfAbsent(contract,placeholder,30000,1,0);
+        var otherShow=schedules.scheduleIfAbsent(UUID.randomUUID(),outsider,30001,1,0);
+        bands.claimDemoOwner(host);lists.claimDemoOwner(host);albums.claimDemoOwner(host);schedules.claimDemoOwner(host);
+        bands.claimDemoOwner(outsider);lists.claimDemoOwner(outsider);albums.claimDemoOwner(outsider);schedules.claimDemoOwner(outsider);
+        helper.assertTrue(bands.find(host,demo.id()).isPresent()&&bands.find(outsider,unrelated.id()).isPresent(),"Claim only the neutral band");
+        helper.assertTrue(lists.find(host,demo.id(),list.id()).isPresent(),"Preserve setlist");
+        helper.assertTrue(albums.draft(host,draft.id()).isPresent()&&albums.edition(draft.id(),1).orElseThrow().tracks().size()==1,"Preserve published music");
+        helper.assertTrue(schedules.findByContract(contract).orElseThrow().ownerId().equals(host)&&schedules.find(otherShow.showId()).orElseThrow().ownerId().equals(outsider),"Claim only the neutral show");
+        helper.assertTrue(schedules.reschedule(show.showId(),host,40000,1,1000).isPresent(),"New host can reschedule");
+        helper.assertTrue(schedules.reschedule(show.showId(),outsider,45000,1,1000).isEmpty(),"Unrelated player cannot reschedule");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void multipleBandsAndFormerMemberKeepIndependentHistory(GameTestHelper helper) {
         UUID owner = UUID.randomUUID(), musician = UUID.randomUUID();
         var registry = new BandRegistry();

@@ -48,7 +48,7 @@ final class ResidentMusicMemory {
     boolean hasMemory(){return last!=null&&!name.isBlank()&&ShowBridge.canRecognizeMusicians();}
     boolean fan(Resident resident){return !resident.isBaby()&&resident.shopLife().interest(resident)==ShopCategory.MUSIC;}
 
-    private boolean superFan(Resident r){return fan(r)&&r.profile().personality().expressiveness()>=65;}
+    boolean superFan(Resident r){return fan(r)&&r.profile().personality().expressiveness()>=65;}
 
     Component greeting(Resident r,UUID viewer){
         if(!superFan(r))return line(r,viewer);

@@ -455,5 +455,9 @@
   "item.wapiticraft_tools.copper_wire": "Fil de cuivre",
   "item.wapiticraft_tools.circuit_board": "Circuit électronique",
   "item.wapiticraft_tools.treated_hide": "Peau traitée",
-  "item.wapiticraft_tools.incomplete_component": "Composant inachevé"
+  "item.wapiticraft_tools.incomplete_component": "Composant inachevé",
+  "advancement.wapiticraft_tools.root.title": "WapitiCraft : Toolkit",
+  "advancement.wapiticraft_tools.root.description": "Les progrès de Toolkit.",
+  "advancement.wapiticraft_tools.first_play.title": "Ça sonne !",
+  "advancement.wapiticraft_tools.first_play.description": "Lancer un morceau MIDI non vide sur une enceinte WapitiCraft."
 }

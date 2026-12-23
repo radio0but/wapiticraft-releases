@@ -50,7 +50,7 @@ final class MusicianCommunityWalkGoal extends Goal {
                 ||musician.isInWaterOrBubble()||MusicianNeeds.sleepReturnRequested(musician)
                 ||MusicianPractice.hasPendingCommitReturn(musician))return false;
         // A seated practice goal yields and dismounts normally. Never pull them out of a show or another vehicle.
-        return !musician.isPassenger()||musician.isInstrumentPracticePassenger()&&!musician.holdsShowSeat();
+        return !musician.isPassenger()||ShowTravelGoal.canLeaveSeat(musician);
     }
     private boolean allowedToVisit(ServerLevel level){
         return level==level.getServer().overworld()&&inWindow(level.getDayTime())
@@ -71,6 +71,7 @@ final class MusicianCommunityWalkGoal extends Goal {
         leavingDay=resume?state.getLong("Day"):day;
         returning=resume&&state.getBoolean("Returning");
         if(!resume){
+            ShowTravelGoal.leaveOrdinarySeat(musician,level,musician.getRestrictCenter());
             state.putLong("Day",day);state.putBoolean("Away",true);
             greeted.clear();
         }
@@ -87,6 +88,7 @@ final class MusicianCommunityWalkGoal extends Goal {
             returning=true;data().putBoolean("Returning",true);retry=0;clearGuest();musician.getNavigation().stop();
         }
         if(returning){
+            ShowTravelGoal.leaveOrdinarySeat(musician,level,musician.getRestrictCenter());
             if(arrived(level)){
                 MusicianNeeds.mealAfterWalk(musician,level,musician.getRestrictCenter());
                 var state=data();state.remove("Away");state.remove("Returning");

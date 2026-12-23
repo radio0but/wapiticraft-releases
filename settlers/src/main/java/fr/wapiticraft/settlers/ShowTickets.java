@@ -50,9 +50,10 @@ final class ShowTickets extends SavedData {
     private final Map<Run,Long> firstPrint=new HashMap<>();
     private static final Factory<ShowTickets> FACTORY=new Factory<>(ShowTickets::new,ShowTickets::load,null);
     private final Map<Key,Row> issued=new HashMap<>();
+    private final java.util.Set<UUID> ephemeralRuns=new java.util.HashSet<>();
     private final Map<UUID,Ticket> spectators=new HashMap<>();
     static ShowTickets get(ServerLevel level){return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,"wapiticraft_show_tickets");}
-    private static ShowTickets load(CompoundTag tag,HolderLookup.Provider p){
+    static ShowTickets load(CompoundTag tag,HolderLookup.Provider p){
         var book=new ShowTickets();
         for(var value:tag.getList("Tickets",Tag.TAG_COMPOUND)){
             var row=(CompoundTag)value;var ticket=Ticket.decode(row);
@@ -67,6 +68,7 @@ final class ShowTickets extends SavedData {
     @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider p){
         var out=new ListTag();
         issued.forEach((key,row)->{
+            if(ephemeralRuns.contains(key.contract))return;
             var t=new Ticket(key,row.serial).encode();t.putBoolean("Used",row.used);
             var opened=firstPrint.get(key.run());if(opened!=null)t.putLong("SaleOpened",opened);
             out.add(t);
@@ -75,7 +77,7 @@ final class ShowTickets extends SavedData {
     }
     ItemStack print(ServerLevel level,ShowBridge.Show show){
         var hall=ShowBridge.venue(level,show);
-        if(hall==null||!show.scheduled()||show.remaining(level)<=0)return ItemStack.EMPTY;
+        if(hall==null||show.encore()||!show.scheduled()||show.remaining(level)<=0)return ItemStack.EMPTY;
         var run=Run.of(show);
         for(var seat:VenueDirectory.get(level).seats(level,hall,show.stage(),true)){
             var key=run.seat(seat);
@@ -90,6 +92,28 @@ final class ShowTickets extends SavedData {
         }
         return ItemStack.EMPTY;
     }
+    Ticket invite(ServerLevel level, ShowBridge.Show show, ShopMarker hall, java.util.List<BlockPos> seats, UUID resident) {
+        var run=Run.of(show);
+        for (var seat : seats) {
+            var key=run.seat(seat);
+            if (issued.containsKey(key) || !hall.inside(seat) || SeatBlock.isSeatOccupied(level,seat)
+                || VenueDirectory.get(level).reservedByOther(seat,resident,level.getGameTime())) continue;
+            var serial=UUID.randomUUID();
+            issued.put(key,new Row(serial,false));ephemeralRuns.add(show.id());setDirty();
+            return new Ticket(key,serial);
+        }
+        return null;
+    }
+    void clearInvitations(UUID contract){
+        if(!ephemeralRuns.remove(contract))return;
+        issued.keySet().removeIf(key->key.contract.equals(contract));
+        firstPrint.keySet().removeIf(key->key.contract.equals(contract));
+        setDirty();
+    }
+    int redeemed(ShowBridge.Show show,java.util.List<BlockPos> seats) {
+        var run=Run.of(show);
+        return (int)seats.stream().map(run::seat).map(issued::get).filter(row->row!=null&&row.used).count();
+    }
     int issued(ShowBridge.Show show,java.util.List<BlockPos> seats){
         var run=Run.of(show);return (int)seats.stream().map(run::seat).filter(issued::containsKey).count();
     }
@@ -103,6 +127,29 @@ final class ShowTickets extends SavedData {
         if(ticket==null)return false;
         var row=issued.get(ticket.key);
         return row!=null&&!row.used&&row.serial.equals(ticket.serial);
+    }
+    // Renew the bearer serial on a handoff: stale copies cannot redeem or be returned again.
+    Ticket transfer(Ticket ticket){
+        if(!valid(ticket))return null;
+        var next=new Ticket(ticket.key,UUID.randomUUID());
+        issued.put(ticket.key,new Row(next.serial,false));setDirty();return next;
+    }
+    boolean release(Ticket ticket){
+        if(!valid(ticket))return false;
+        issued.remove(ticket.key);setDirty();return true;
+    }
+    static boolean give(ServerLevel level,Resident resident,ItemStack stack){
+        var book=get(level);var ticket=Ticket.read(stack);
+        if(!book.valid(ticket)||resident.isBaby()||resident.interest().migrant())return false;
+        var old=resident.interest().ticket();
+        if(book.valid(old)){var prior=old.show(level);if(prior!=null&&(prior.scheduled()||prior.started()))return false;}
+        var show=ticket.show(level);
+        if(show==null||!show.started()&&(!show.scheduled()||show.remaining(level)<=0))return false;
+        var hall=ShowBridge.venue(level,show);
+        if(hall==null||!hall.inside(ticket.pos())||!VenueDirectory.exists(level,ticket.pos(),true))return false;
+        var received=book.transfer(ticket);
+        if(received==null)return false;
+        resident.interest().ticket(received);stack.shrink(1);return true;
     }
     boolean redeem(Ticket ticket){
         if(!valid(ticket))return false;

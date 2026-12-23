@@ -29,7 +29,8 @@ final class MusicianSeatedModel extends PlayerModel<MusicianEntity> {
     @Override
     public void setupAnim(MusicianEntity musician, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
-        boolean practiceSeat = musician.isVisiblySeatedInstrumentPassenger();
+        var mountedInstrument = SeatPoseCalibration.mountedInstrument(musician);
+        boolean practiceSeat = SeatPoseCalibration.mountedCreateSeat(musician);
         boolean wasRiding = riding;
         if (practiceSeat) riding = true;
         try {
@@ -37,9 +38,9 @@ final class MusicianSeatedModel extends PlayerModel<MusicianEntity> {
         } finally {
             riding = wasRiding;
         }
-        ResourceLocation instrument = musician.performanceInstrument();
+        ResourceLocation instrument = mountedInstrument != null ? mountedInstrument.id() : musician.performanceInstrument();
         boolean supportedInstrument = DRUMS.equals(instrument) || PIANO.equals(instrument);
-        if (practiceSeat && supportedInstrument) {
+        if (practiceSeat) {
             // Ignore the standing look controller while our body is aligned with the instrument.
             head.yRot = 0.0F;
             head.xRot = PIANO.equals(instrument) ? 0.22F : 0.14F;

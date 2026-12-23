@@ -181,6 +181,7 @@ public final class MusicianNeeds {
                 if (!musician.isSleeping()) {
                     BlockPos assigned = assignedBed(musician, level);
                     if (assigned != null) {
+                        ShowTravelGoal.leaveOrdinarySeat(musician,level,assigned);
                         if (musician.distanceToSqr(assigned.getX() + .5, assigned.getY() + .5, assigned.getZ() + .5) < 4) {
                             musician.startSleeping(assigned);
                             if (musician.isSleeping()) return;
@@ -222,7 +223,8 @@ public final class MusicianNeeds {
                     var food = stack.get(DataComponents.FOOD);
                     if (food == null) continue;
                     if (musician.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) > 9) {
-                        musician.getNavigation().moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, 1.0);
+                        ShowTravelGoal.leaveOrdinarySeat(musician,level,pos);
+                        ShowTravelGoal.navigateAdjacent(musician,level,pos);
                     } else {
                         fridge.removeItem(slot, 1);
                         fridge.setChanged();

@@ -195,6 +195,7 @@ public final class MusicSpeakerNetwork {
                 reply(player, "message.wapiticraft_tools.midi.no_notes_or_too_long");
                 return;
             }
+            if (payload.volume() > 0) NativeProgress.award(player, "first_play");
             reply(player, "message.wapiticraft_tools.midi.world_playing");
         } catch (Exception exception) {
             WapiticraftTools.LOGGER.warn("MIDI speaker upload rejected for {}: {}", player.getGameProfile().getName(), exception.getMessage());

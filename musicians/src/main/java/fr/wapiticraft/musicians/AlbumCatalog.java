@@ -48,6 +48,19 @@ final class AlbumCatalog extends SavedData {
     static AlbumCatalog get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, "wapiticraft_musicians_albums");
     }
+    void claimDemoOwner(UUID owner) {
+        boolean[] changed={false};
+        drafts.replaceAll((id,d)->{
+            if(!d.owner().equals(DemoWorldOwnership.UNCLAIMED))return d;
+            changed[0]=true;return new Draft(d.id(),owner,d.band(),d.title(),d.format(),d.tracks());
+        });
+        editions.replaceAll((id,history)->history.stream().map(e->{
+            if(!e.owner().equals(DemoWorldOwnership.UNCLAIMED))return e;
+            changed[0]=true;
+            return new Edition(e.id(),e.version(),owner,e.band(),e.artist(),e.title(),e.format(),e.tracks(),e.credits(),e.published());
+        }).toList());
+        if(changed[0])setDirty();
+    }
     Draft create(UUID owner, BandRegistry.Band band, String title, Format format) {
         if (!band.owner().equals(owner) || band.archived()) throw new IllegalArgumentException("band");
         if (drafts.values().stream().filter(d -> d.owner().equals(owner)).count() >= MAX_RELEASES_PER_PRODUCER)

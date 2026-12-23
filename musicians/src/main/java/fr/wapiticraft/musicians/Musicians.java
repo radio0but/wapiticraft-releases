@@ -30,8 +30,10 @@ public final class Musicians {
         bus.addListener(SeatPoseCalibrationNetwork::register);
         bus.addListener(MusicianConversation::register);
         NeoForge.EVENT_BUS.addListener(Concerts::registerCommands);
+        NeoForge.EVENT_BUS.addListener(SecretEncore::commands);
         NeoForge.EVENT_BUS.addListener(Concerts::tick);
         NeoForge.EVENT_BUS.addListener(ContractBureauNetwork::onLogout);
+        NeoForge.EVENT_BUS.addListener(DemoWorldOwnership::login);
         NeoForge.EVENT_BUS.addListener(CommunitySkinCatalog::onStartTracking);
         NeoForge.EVENT_BUS.addListener(GroupRegistry::registerCommands);
         NeoForge.EVENT_BUS.addListener(BandCommands::register);
@@ -44,6 +46,7 @@ public final class Musicians {
             bus.addListener(fr.wapiticraft.musicians.client.CommunitySkinClientPayloads::register);
             bus.addListener(fr.wapiticraft.musicians.client.MusicianConfigClientPayloads::register);
             MusicianRenderer.register(bus);
+            bus.addListener(fr.wapiticraft.musicians.client.AntlerCreative::addUnlockedItem);
             fr.wapiticraft.musicians.client.SeatPoseTunerKey.register(bus);
         } else {
             bus.addListener(CommunitySkinCatalog::registerPayloads);

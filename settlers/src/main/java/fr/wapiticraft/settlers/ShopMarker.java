@@ -15,6 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class ShopMarker extends BlockEntity {
     public static final int MIN_HEIGHT = 2, DEFAULT_HEIGHT = 3, MAX_HEIGHT = 8, MAX_SIDE = 21, MAX_DISTANCE = 25;
+    public static final int HALL_MAX_SIDE = 48, HALL_MAX_DISTANCE = 72;
+    public static int maxSide(ShopCategory group) { return group == ShopCategory.CONCERT_HALL ? HALL_MAX_SIDE : MAX_SIDE; }
+    public static int maxDistance(ShopCategory group) { return group == ShopCategory.CONCERT_HALL ? HALL_MAX_DISTANCE : MAX_DISTANCE; }
 
     record Area(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         static Area from(BlockPos a, BlockPos b, int height) {
@@ -80,29 +83,32 @@ public final class ShopMarker extends BlockEntity {
         return "";
     }
 
-    boolean usableFloor(BlockPos p) {
-        if (!validPoint(p) || !level.hasChunkAt(p)) return false;
+    boolean usableFloor(BlockPos p) { return usableFloor(p,category); }
+    boolean usableFloor(BlockPos p,ShopCategory group) {
+        if (!validPoint(p,group) || !level.hasChunkAt(p)) return false;
         var floor = p.below();
         return level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)
             && level.getBlockState(p).getCollisionShape(level, p).isEmpty();
     }
 
-    String checkCorners(BlockPos a, BlockPos b) {
-        if (!validPoint(a) || !validPoint(b)) return "too_far";
+    String checkCorners(BlockPos a, BlockPos b) { return checkCorners(a,b,category); }
+    String checkCorners(BlockPos a, BlockPos b,ShopCategory group) {
+        if (!validPoint(a,group) || !validPoint(b,group)) return "too_far";
         if (a.getY() != b.getY()) return "same_floor";
-        if (Math.abs(a.getX()-b.getX()) >= MAX_SIDE || Math.abs(a.getZ()-b.getZ()) >= MAX_SIDE) return "too_large";
+        if (Math.abs(a.getX()-b.getX()) >= maxSide(group) || Math.abs(a.getZ()-b.getZ()) >= maxSide(group)) return "too_large";
         return "";
     }
 
-    String checkZone(BlockPos a, BlockPos b, BlockPos e, int requestedHeight) {
-        String error = checkCorners(a,b);
+    String checkZone(BlockPos a, BlockPos b, BlockPos e, int requestedHeight) { return checkZone(a,b,e,requestedHeight,category); }
+    String checkZone(BlockPos a, BlockPos b, BlockPos e, int requestedHeight,ShopCategory group) {
+        String error = checkCorners(a,b,group);
         if (!error.isEmpty()) return error;
         if (requestedHeight < MIN_HEIGHT || requestedHeight > MAX_HEIGHT) return "bad_height";
-        if (!validPoint(e)) return "too_far";
+        if (!validPoint(e,group)) return "too_far";
         var area = Area.from(a, b, requestedHeight);
         if (e.getY() != a.getY() || !area.contains(e)) return "entrance_outside";
         if (level.isOutsideBuildHeight(area.maxY())) return "bad_height";
-        if (!usableFloor(a) || !usableFloor(b) || !usableFloor(e)) return "floor_required";
+        if (!usableFloor(a,group) || !usableFloor(b,group) || !usableFloor(e,group)) return "floor_required";
         if (!level.getBlockState(e.above()).getCollisionShape(level,e.above()).isEmpty()) return "entrance_blocked";
         if (level instanceof ServerLevel server &&
                 (ShopZones.get(server).overlaps(worldPosition, area) || ShopDirectory.get(server).overlaps(server, this, area))) return "overlap";
@@ -112,7 +118,7 @@ public final class ShopMarker extends BlockEntity {
     String commit(String value, ShopCategory group, BlockPos a, BlockPos b, BlockPos e, int requestedHeight) {
         var trimmed = trimName(value);
         if (trimmed.isBlank()) return "empty_name";
-        String error = checkZone(a,b,e,requestedHeight);
+        String error = checkZone(a,b,e,requestedHeight,group);
         if (!error.isEmpty()) return error;
         name = trimmed; category = group;
         first = a.immutable(); second = b.immutable(); entry = e.immutable(); height = requestedHeight;
@@ -121,8 +127,8 @@ public final class ShopMarker extends BlockEntity {
         return "";
     }
 
-    private boolean validPoint(BlockPos p) {
-        return p != null && p.closerThan(worldPosition, MAX_DISTANCE + 0.01) && level != null
+    private boolean validPoint(BlockPos p,ShopCategory group) {
+        return p != null && p.closerThan(worldPosition, maxDistance(group) + 0.01) && level != null
             && !level.isOutsideBuildHeight(p) && level.getWorldBorder().isWithinBounds(p);
     }
 

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "wapiticraft_musicians:pressed_vinyl"
+    },
+    "title": {
+      "translate": "advancement.wapiticraft_musicians.first_vinyl.title"
+    },
+    "description": {
+      "translate": "advancement.wapiticraft_musicians.first_vinyl.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "wapiticraft_musicians:first_press"
+}

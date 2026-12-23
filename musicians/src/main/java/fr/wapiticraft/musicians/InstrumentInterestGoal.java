@@ -40,6 +40,7 @@ public final class InstrumentInterestGoal extends Goal {
 
     @Override public void start() {
         remaining = 160;
+        if(approach!=null&&musician.level() instanceof net.minecraft.server.level.ServerLevel level)ShowTravelGoal.leaveOrdinarySeat(musician,level,approach);
         Path path = pathTo(approach);
         if (path == null || !path.canReach() || path.getNodeCount() == 0
                 || !path.getNodePos(path.getNodeCount() - 1).equals(approach)) {

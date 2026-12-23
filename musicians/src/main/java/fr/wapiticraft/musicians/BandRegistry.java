@@ -27,6 +27,15 @@ final class BandRegistry extends SavedData {
     static BandRegistry get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, "wapiticraft_musicians_bands");
     }
+    void claimDemoOwner(UUID owner) {
+        boolean[] changed={false};
+        bands.replaceAll((id,b) -> {
+            if (!b.owner().equals(DemoWorldOwnership.UNCLAIMED)) return b;
+            changed[0]=true;
+            return new Band(b.id(),owner,b.name(),b.genre(),b.formed(),b.archived(),b.members(),b.history());
+        });
+        if (changed[0]) setDirty();
+    }
     List<Band> owned(UUID owner) {
         return bands.values().stream().filter(b -> b.owner().equals(owner)).toList();
     }

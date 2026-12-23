@@ -1,6 +1,7 @@
 package fr.wapiticraft.musicians;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -47,6 +48,17 @@ public final class ScheduledShowData extends SavedData {
         return anyLevel.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, DATA_ID);
     }
 
+    void claimDemoOwner(UUID owner) {
+        boolean[] changed = {false};
+        byShowId.replaceAll((id,show) -> {
+            if (!show.ownerId().equals(DemoWorldOwnership.UNCLAIMED)) return show;
+            changed[0]=true;
+            return new Show(show.showId(),show.contractId(),owner,show.scheduledOverworldTick(),
+                    show.delayDays(),show.createdAtOverworldTick(),show.status(),show.rescheduleReason(),show.observedOverworldTick());
+        });
+        if (changed[0]) setDirty();
+    }
+
     public Optional<Show> find(UUID showId) {
         return Optional.ofNullable(byShowId.get(showId));
     }
@@ -84,9 +96,61 @@ public final class ScheduledShowData extends SavedData {
     }
 
     private final Map<UUID, BandBookingPlan.Confirmed> bandPlans = new LinkedHashMap<>();
+    private final java.util.Set<UUID> ephemeral = new java.util.HashSet<>();
+    void markEphemeral(UUID contract){ephemeral.add(contract);}
+    void dropEphemeral(UUID contract){
+        if(!ephemeral.remove(contract))return;
+        UUID id=showIdByContractId.remove(contract);
+        if(id!=null){
+            byShowId.remove(id);sequenceByShowId.remove(id);
+            reconciliationQueue.remove(id);queuedShowIds.remove(id);
+        }
+        var plan=bandPlans.remove(contract);
+        if(plan!=null)for(var member:plan.lineup()){
+            var set=bandContractsByMusician.get(member.musician());
+            if(set!=null){set.remove(contract);if(set.isEmpty())bandContractsByMusician.remove(member.musician());}
+        }
+        stageByContract.remove(contract);
+        setDirty();
+    }
 
     private final Map<UUID, LinkedHashSet<UUID>> bandContractsByMusician = new HashMap<>();
     record BandCall(Show show, BandBookingPlan.Assignment placement) {}
+    // Only the running performance changes; the signed lineup stays frozen for rescheduling.
+    private final Map<UUID,List<BandBookingPlan.Assignment>> liveLineups=new HashMap<>();
+    List<BandBookingPlan.Assignment> liveLineup(BandBookingPlan.Confirmed plan){
+        return liveLineups.getOrDefault(plan.contract(),plan.lineup());
+    }
+    boolean replaceLiveMember(BandBookingPlan.Confirmed plan,BandBookingPlan.Assignment missing,BandBookingPlan.Assignment replacement){
+        var show=findByContract(plan.contract()).orElse(null);
+        if(show==null||show.status()!=Status.STARTED||liveLineups.containsKey(plan.contract())
+                ||hasBandBooking(replacement.musician())||!plan.lineup().contains(missing)
+                ||missing.role()!=replacement.role()||!missing.position().equals(replacement.position()))return false;
+        var lineup=new ArrayList<>(plan.lineup());lineup.set(lineup.indexOf(missing),replacement);
+        liveLineups.put(plan.contract(),List.copyOf(lineup));
+        bandContractsByMusician.computeIfAbsent(replacement.musician(),ignored->new LinkedHashSet<>()).add(plan.contract());
+        return true;
+    }
+    void clearLiveLineup(UUID contract){
+        var live=liveLineups.remove(contract);var original=bandPlans.get(contract);
+        if(live==null||original==null)return;
+        for(var a:live)if(original.lineup().stream().noneMatch(old->old.musician().equals(a.musician()))){
+            var entries=bandContractsByMusician.get(a.musician());
+            if(entries!=null){entries.remove(contract);if(entries.isEmpty())bandContractsByMusician.remove(a.musician());}
+        }
+    }
+    boolean bandShowToday(UUID musician,long worldTick,long realMs){
+        var ids=bandContractsByMusician.get(musician);if(ids==null)return false;
+        for(var id:ids){
+            var show=findByContract(id).orElse(null);if(show==null||stage(id)==null)continue;
+            if(show.status()==Status.STARTED)return true;
+            if(show.status()!=Status.SCHEDULED)continue;
+            if(realZones.containsKey(id)){
+                long remaining=show.scheduledOverworldTick()-realMs,within=Math.floorMod(worldTick,24000L);
+                if(remaining>=-within*50&&remaining<(24000-within)*50)return true;
+            }else if(Math.floorDiv(worldTick,24000L)==Math.floorDiv(show.scheduledOverworldTick(),24000L))return true;
+        }return false;
+    }
 
     private void indexBandPlan(BandBookingPlan.Confirmed plan) {
         bandPlans.put(plan.contract(), plan);
@@ -118,10 +182,10 @@ public final class ScheduledShowData extends SavedData {
             boolean real = realZones.containsKey(id);
             long remain = show.scheduledOverworldTick() - (real ? realMs : worldTick);
             if (show.status() == Status.SCHEDULED && (remain < (real && mounted ? -5_000L : 0)
-                    || remain > (real ? 60_000L : 1_200L))) continue;
+                    || remain > (real ? 120_000L : 2_400L))) continue;
             long score = show.status() == Status.STARTED ? Long.MIN_VALUE : (real ? remain : remain * 50);
             if (score >= earliest) continue;
-            var placement = bandPlans.get(id).lineup().stream().filter(a -> a.musician().equals(musician)).findFirst().orElse(null);
+            var placement = liveLineup(bandPlans.get(id)).stream().filter(a -> a.musician().equals(musician)).findFirst().orElse(null);
             if (placement != null) {
                 earliest = score;
                 best = new BandCall(show, placement);
@@ -291,6 +355,12 @@ public final class ScheduledShowData extends SavedData {
                 Status.STARTED, RescheduleReason.NONE, tick));
         setDirty();
         return true;
+    }
+
+    boolean preemptForEncore(UUID contract,long observedOverworldTick){
+        var show=findByContract(contract).orElse(null);
+        return show!=null&&show.status()==Status.SCHEDULED&&!ephemeral.contains(contract)
+            &&markNeedsReschedule(show.showId(),RescheduleReason.SLOT_TAKEN,observedOverworldTick).isPresent();
     }
 
     boolean cancel(UUID contract, UUID owner) {
@@ -464,7 +534,7 @@ public final class ScheduledShowData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
         var stages = new CompoundTag();
-        stageByContract.forEach((id, pos) -> stages.putLong(id.toString(), pos.asLong()));
+        stageByContract.forEach((id, pos) -> { if(!ephemeral.contains(id))stages.putLong(id.toString(),pos.asLong()); });
         tag.put("Stages", stages);
         var names = new CompoundTag();
         stageNames.forEach((pos, name) -> names.putString(Long.toString(pos.asLong()), name));
@@ -472,6 +542,7 @@ public final class ScheduledShowData extends SavedData {
         tag.putInt("SchemaVersion", SCHEMA_VERSION);
         ListTag shows = new ListTag();
         for (Show show : byShowId.values()) {
+            if(ephemeral.contains(show.contractId()))continue;
             CompoundTag item = new CompoundTag();
             item.putUUID("ShowId", show.showId());
             item.putUUID("ContractId", show.contractId());
@@ -515,7 +586,7 @@ public final class ScheduledShowData extends SavedData {
 
     java.util.List<Show> stageBookings(java.util.List<net.minecraft.core.BlockPos> tiles) {
         var positions = new java.util.HashSet<>(tiles);
-        return byShowId.values().stream().filter(show -> positions.contains(stage(show.contractId()))
+        return byShowId.values().stream().filter(show -> !ephemeral.contains(show.contractId()) && positions.contains(stage(show.contractId()))
                 && (show.status() == Status.SCHEDULED || show.status() == Status.STARTED)).toList();
     }
 
@@ -633,7 +704,7 @@ public final class ScheduledShowData extends SavedData {
     }
 
     public enum Status { SCHEDULED, NEEDS_RESCHEDULE, CANCELLED, STARTED, FINISHED, SHORTENED }
-    public enum RescheduleReason { NONE, TIME_JUMPED, SCHEDULE_PASSED, PLAYBACK_UNAVAILABLE }
+    public enum RescheduleReason { NONE, TIME_JUMPED, SCHEDULE_PASSED, PLAYBACK_UNAVAILABLE, SLOT_TAKEN }
 
     public record Show(UUID showId, UUID contractId, UUID ownerId, long scheduledOverworldTick,
                        int delayDays, long createdAtOverworldTick, Status status,

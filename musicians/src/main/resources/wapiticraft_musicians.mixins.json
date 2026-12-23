@@ -2,6 +2,16 @@
   "required": true,
   "package": "fr.wapiticraft.musicians.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ServerDayTimeMixin", "VinylJukeboxMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "mixins": [
+    "ServerDayTimeMixin",
+    "VinylJukeboxMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "ClientProgressAccessor",
+    "CreativeTabCacheAccessor",
+    "SecretProgressRefreshMixin"
+  ]
 }

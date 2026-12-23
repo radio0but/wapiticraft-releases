@@ -35,6 +35,19 @@ public final class TicketPrinterRenderGameTests {
   resident.stopRiding();resident.discard();h.succeed();
  }
  @GameTest(template="household", timeoutTicks=100)
+ public static void ticketHandoffInvalidatesOldCopies(GameTestHelper h){
+  var key=new ShowTickets.Key(java.util.UUID.randomUUID(),30000,false,1,2);
+  var ticket=new ShowTickets.Ticket(key,java.util.UUID.randomUUID());
+  var root=new net.minecraft.nbt.CompoundTag();var list=new net.minecraft.nbt.ListTag();list.add(ticket.encode());root.put("Tickets",list);
+  var book=ShowTickets.load(root,h.getLevel().registryAccess());
+  var transferred=book.transfer(ticket);
+  h.assertTrue(transferred!=null&&book.valid(transferred)&&!book.valid(ticket),"Only the new serial is usable");
+  h.assertTrue(book.transfer(ticket)==null&&!book.release(ticket),"Stale copy cannot be transferred or returned again");
+  h.assertTrue(book.redeem(transferred)&&book.transfer(transferred)==null&&!book.release(transferred),"Used tickets are not eligible");
+  var other=ShowTickets.load(root,h.getLevel().registryAccess());
+  h.assertTrue(other.release(ticket)&&!other.valid(ticket),"Full tray can release one unspent seat");h.succeed();
+ }
+ @GameTest(template="household", timeoutTicks=100)
  public static void printerDoesNotOccludeNeighborFaces(GameTestHelper h) {
   var level=h.getLevel();
   BlockPos printer=h.absolutePos(new BlockPos(4,3,4));

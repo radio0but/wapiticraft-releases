@@ -8,7 +8,7 @@ import net.minecraft.world.level.pathfinder.Path;
 
 final class ShowPathNavigation extends GroundPathNavigation {
     // The stage can be close across a wall even when the route through a door is long.
-    private static final float SHOW_RANGE = 96;
+    private static final float SHOW_RANGE = 256;
     private static final float SHOW_NODE_MULTIPLIER = 4;
     private boolean followingShowPath;
 
@@ -29,8 +29,16 @@ final class ShowPathNavigation extends GroundPathNavigation {
     private Path findShowPath(Set<BlockPos> positions) {
         setMaxVisitedNodesMultiplier(SHOW_NODE_MULTIPLIER);
         try {
-            Path route = super.createPath(positions, 8, false, 0, SHOW_RANGE);
-            return route != null && route.canReach() ? route : null;
+            double distance = positions.stream().mapToDouble(p -> Math.sqrt(p.distSqr(mob.blockPosition()))).max().orElse(0);
+            float range = (float)Math.min(SHOW_RANGE, Math.max(128, 32 + distance * 2.0));
+            Path route = super.createPath(positions, 8, false, 0, range);
+            if (route == null || route.getEndNode() == null) return null;
+            if (route.canReach()) return route;
+            // A long trip may only be planned through currently loaded streets.
+            // Follow a substantial advance and replan when the current segment ends.
+            double remaining = Math.sqrt(route.getEndNode().asBlockPos().distSqr(route.getTarget()));
+            double from = Math.sqrt(mob.blockPosition().distSqr(route.getTarget()));
+            return from > 40 && route.getNodeCount() > 5 && from - remaining >= 8 ? route : null;
         } finally {
             resetMaxVisitedNodesMultiplier();
         }

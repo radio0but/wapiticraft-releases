@@ -53,6 +53,7 @@ public final class ConcertClock {
         ServerLevel overworld = server.overworld();
         Snapshot snapshot = clock.snapshot(overworld, System.nanoTime());
         OggStagePlayback.tick(overworld,snapshot);
+        SecretEncore.tick(overworld,snapshot);
         VinylPlayback.tick(server);
         if (server.getTickCount() % RECONCILE_INTERVAL_TICKS == 0) {
             ScheduledShowData.get(overworld).expireRealShows(System.currentTimeMillis());
@@ -241,7 +242,7 @@ public final class ConcertClock {
     private static AssessmentReason assessmentReason(ScheduledShowData.RescheduleReason reason) {
         return switch (reason) {
             case TIME_JUMPED -> AssessmentReason.TIME_JUMPED;
-            case PLAYBACK_UNAVAILABLE, SCHEDULE_PASSED -> AssessmentReason.SCHEDULE_PASSED;
+            case PLAYBACK_UNAVAILABLE, SCHEDULE_PASSED, SLOT_TAKEN -> AssessmentReason.SCHEDULE_PASSED;
             case NONE -> AssessmentReason.NONE;
         };
     }

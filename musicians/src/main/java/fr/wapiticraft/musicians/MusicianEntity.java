@@ -65,7 +65,6 @@ public final class MusicianEntity extends PathfinderMob implements GuitarPerform
     private static final EntityDataAccessor<Integer> PERFORMANCE_VELOCITY = SynchedEntityData.defineId(MusicianEntity.class, EntityDataSerializers.INT);
     private static final ResourceLocation DRUM_PERFORMANCE_ID = ResourceLocation.fromNamespaceAndPath("wapiticraft_tools", "drum_mat");
     private static final ResourceLocation PIANO_PERFORMANCE_ID = ResourceLocation.fromNamespaceAndPath("wapiticraft_tools", "piano");
-    private static final String[] SKINS = {"cyan_hoodie", "rose_explorer", "copper_hoodie", "night_hoodie", "fern_hoodie", "plum_explorer", "dune_explorer", "lake_explorer"};
     private static final String[] FIRST_NAMES = {"Alex", "Amara", "Bea", "Camille", "Charlie", "Dani", "Eden", "Ellis", "Emery", "Finley", "Frankie", "Harper", "Indigo", "Jules", "Kai", "Kit", "Lee", "Lou", "Marlowe", "Max", "Morgan", "Noa", "Parker", "Quinn", "Remy", "Riley", "Robin", "Rowan", "Sam", "Sky", "Toni", "Val"};
     private static final String[] LAST_NAMES = {"Bell", "Bennett", "Bishop", "Blake", "Brooks", "Campbell", "Carter", "Chen", "Clarke", "Cole", "Davis", "Ellis", "Foster", "Fox", "Gray", "Green", "Hayes", "Hill", "James", "King", "Lane", "Lee", "Martin", "Miller", "Morgan", "Parker", "Reed", "Rivera", "Ross", "Stone", "Taylor", "Wells"};
     private boolean recruited;
@@ -316,9 +315,10 @@ public final class MusicianEntity extends PathfinderMob implements GuitarPerform
     public String getSkinProvider() { return entityData.get(SKIN_PROVIDER); }
     public String getSkinSourceHash() { return entityData.get(SKIN_SOURCE_HASH); }
     private void ensureSkin() {
+        if (encoreGuest && getSkinId().startsWith("wapiti_guest_")) return;
         if (getSkinId().isEmpty() || (!CommunitySkinCatalog.externalSkinsEnabled()
-                && (!"local".equals(getSkinProvider()) || !java.util.Arrays.asList(SKINS).contains(getSkinId())))) {
-            entityData.set(SKIN, SKINS[random.nextInt(SKINS.length)]);
+                && (!"local".equals(getSkinProvider()) || !MusicianWardrobe.isStageSkin(getSkinId())))) {
+            entityData.set(SKIN, MusicianWardrobe.forMusician("local".equals(getSkinProvider())?getSkinId():"",getUUID()));
             entityData.set(SKIN_SLIM, false);
             entityData.set(SKIN_NAME, "");
             entityData.set(SKIN_LICENSE, "");
@@ -506,9 +506,22 @@ public final class MusicianEntity extends PathfinderMob implements GuitarPerform
         VisitorRegistry.get(serverLevel).release(getUUID());
         return true;
     }
+    private boolean encoreGuest;
+    boolean isEncoreGuest(){return encoreGuest;}
+    void prepareEncoreGuest(String name,String skin,MusicalSkill role) {
+        encoreGuest=true;recruited=true;setInvulnerable(true);
+        setCustomName(Component.literal(name));setCustomNameVisible(true);
+        entityData.set(SKIN,skin);entityData.set(SKIN_PROVIDER,"local");
+        entityData.set(SKIN_SLIM,"wapiti_guest_manu".equals(skin));
+        setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,MusicianRegistry.ANTLER_BEANIE.get().getDefaultInstance());
+        setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD,0.0F);
+        MusicianProfiles.setSkill(this,role,100);
+    }
+    @Override public boolean shouldBeSaved(){return !encoreGuest&&super.shouldBeSaved();}
     @Override public void tick() {
         holdSleepingPosition();
         super.tick();
+        if (encoreGuest) return;
         if (level() instanceof ServerLevel server && !isPerforming()
                 && server.getGameTime() >= nextPracticeGoalDiagnosticTick) {
             nextPracticeGoalDiagnosticTick = server.getGameTime() + 1200L;
@@ -530,7 +543,7 @@ public final class MusicianEntity extends PathfinderMob implements GuitarPerform
                 && getVehicle() != null && server.hasChunkAt(getVehicle().blockPosition())
                 && InstrumentSeatRegistry.isInstrumentSeat(server, getVehicle().blockPosition())
                 && !holdsShowSeat()) {
-            stopRiding();
+            ShowTravelGoal.leaveOrdinarySeat(this,server,getRestrictCenter());
         }
         if (level() instanceof ServerLevel server) MusicianPractice.tickRecovery(this, server);
         holdSleepingPosition();

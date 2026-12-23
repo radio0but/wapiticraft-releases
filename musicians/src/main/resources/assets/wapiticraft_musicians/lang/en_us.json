@@ -57,6 +57,7 @@
   "screen.wapiticraft_musicians.contract_bureau.midi_saved": "MIDI or WAV file linked.",
   "screen.wapiticraft_musicians.contract_bureau.midi_invalid": "MIDI or WAV unavailable or contract cannot be edited.",
   "screen.wapiticraft_musicians.contract_bureau.show_status.finished": "Finished",
+  "screen.wapiticraft_musicians.contract_bureau.reason.slot_taken": "An unexpected event cancelled this slot. The contract is intact; choose a new date at the booking office.",
   "screen.wapiticraft_musicians.contract_bureau.reason.playback_unavailable": "Playback unavailable",
   "document.wapiticraft_musicians.contract.finished": "Finished",
   "screen.wapiticraft_musicians.contract_bureau.clock_minecraft": "Minecraft time",
@@ -790,5 +791,14 @@
   "wapiticraft_musicians.ponder.play_a_record.header": "Listen to a pressed album",
   "wapiticraft_musicians.ponder.play_a_record.text_1": "Right-click an ordinary Minecraft jukebox with the pressed record. Stay nearby to hear the album in track order.",
   "wapiticraft_musicians.ponder.play_a_record.text_2": "The sound comes from the server’s music library; the item identifies the edition but does not contain the audio.",
-  "wapiticraft_musicians.ponder.play_a_record.text_3": "Right-click again to eject the record. You can keep it, lend it to someone, or play it again."
+  "wapiticraft_musicians.ponder.play_a_record.text_3": "Right-click again to eject the record. You can keep it, lend it to someone, or play it again.",
+  "advancement.wapiticraft_musicians.root.title": "WapitiCraft: Musicians",
+  "advancement.wapiticraft_musicians.root.description": "Progress in Musicians.",
+  "advancement.wapiticraft_musicians.first_press.title": "Spinning up",
+  "advancement.wapiticraft_musicians.first_press.description": "Engrave a vinyl record.",
+  "advancement.wapiticraft_musicians.first_vinyl.title": "First pressing",
+  "advancement.wapiticraft_musicians.first_vinyl.description": "Engrave a vinyl record, then listen to an album on a jukebox.",
+  "item.wapiticraft_musicians.antler_beanie": "WapitiWoop Antler Beanie",
+  "advancement.wapiticraft_musicians.secret_encore.title": "Woop Woop, it was them!",
+  "advancement.wapiticraft_musicians.secret_encore.description": "Catch the WapitiWoop surprise show."
 }

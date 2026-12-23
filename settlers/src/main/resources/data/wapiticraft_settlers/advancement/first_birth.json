@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "wapiticraft_settlers:civic_panel"
+    },
+    "title": {
+      "translate": "advancement.wapiticraft_settlers.first_birth.title"
+    },
+    "description": {
+      "translate": "advancement.wapiticraft_settlers.first_birth.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "wapiticraft_settlers:root",
+  "rewards": {
+    "loot": [
+      "wapiticraft_settlers:advancement/first_birth"
+    ]
+  }
+}

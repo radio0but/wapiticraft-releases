@@ -26,9 +26,9 @@ final class SeatPoseCalibration {
 
     /** Offsets relative to the Create rider anchor. The upholstered bench top is half a block high. */
     static Pose defaults(Instrument instrument) {
-        if (instrument == PIANO) return new Pose(0.0D, -0.516D, -0.17D, 0.0D);
-        if (instrument == DRUMS) return new Pose(0.0D, -0.51D, -0.12D, 0.0D);
-        return new Pose(0.0D, -0.25D, 0.0D, 0.0D);
+        if (instrument == PIANO) return new Pose(0.0D, fr.wapiticraft.tools.api.SeatVisualGeometry.anchorOffset(1.016D), -0.17D, 0.0D);
+        if (instrument == DRUMS) return new Pose(0.0D, fr.wapiticraft.tools.api.SeatVisualGeometry.anchorOffset(1.01D), -0.12D, 0.0D);
+        return new Pose(0.0D, fr.wapiticraft.tools.api.SeatVisualGeometry.anchorOffset(1.0325D), 0.0D, 0.0D);
     }
 
     // Model-part space: y runs down the arm; the hand occupies its last few pixels.
@@ -92,12 +92,30 @@ final class SeatPoseCalibration {
 
     /** Returns the active draft only for the exact preview NPC, while still seated at its matching instrument. */
     static Pose renderPose(MusicianEntity musician) {
-        if (!musician.isVisiblySeatedInstrumentPassenger()) return null;
-        Instrument instrument = forEntity(musician);
-        if (instrument == null) return defaults(null);
+        // Calibrate the physical seated pose as soon as the rider mounts the instrument
+        // bench; the performance flag is intentionally false while waiting for a concert.
+        Instrument instrument = mountedInstrument(musician);
+        if (instrument == null) return mountedCreateSeat(musician) ? defaults(null) : null;
         if (active && target != null && target.equals(musician.getUUID()) && selected == instrument)
             return draft();
         return defaults(instrument);
+    }
+
+    static boolean mountedCreateSeat(MusicianEntity musician) {
+        var vehicle = musician.getVehicle();
+        if (!(vehicle instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity)) return false;
+        var pos = vehicle.blockPosition();
+        return musician.level().hasChunkAt(pos) && musician.level().getBlockState(pos).getBlock()
+                instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
+    }
+
+    static Instrument mountedInstrument(MusicianEntity musician) {
+        if (!mountedCreateSeat(musician)) return null;
+        var level = musician.level();
+        var pos = musician.getVehicle().blockPosition();
+        if (fr.wapiticraft.tools.InstrumentSeatRegistry.isPianoSeat(level, pos)) return PIANO;
+        if (fr.wapiticraft.tools.InstrumentSeatRegistry.isDrumSeat(level, pos)) return DRUMS;
+        return null;
     }
 
     static Instrument forEntity(MusicianEntity musician) {

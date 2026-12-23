@@ -38,7 +38,7 @@ final class MusicianInstrumentPractice {
 
     static boolean canStart(MusicianEntity musician, PracticeInstrument instrument) {
         if (!(musician.level() instanceof ServerLevel level) || !MusicianPractice.hasDailyPracticeBudget(musician, level)) return false;
-        if (!musician.isRecruited() || musician.isSleeping() || musician.isPassenger()
+        if (!musician.isRecruited() || musician.isSleeping() || musician.isPassenger()&&!ShowTravelGoal.canLeaveSeat(musician)
                 || musician.isGuitarPracticing() || musician.isPerforming()
                 || MusicianNeeds.sleepReturnRequested(musician)
                 || MusicianPractice.fatigue(musician) > MusicianPractice.PRACTICE_RESUME_FATIGUE
@@ -137,29 +137,10 @@ final class MusicianInstrumentPractice {
         if (!musician.isInstrumentPracticePassenger() || musician.holdsShowSeat()) return;
         BlockPos seat = musician.activePracticeSeat();
         musician.endInstrumentPractice();
-        if (musician.isPassenger()) musician.stopRiding();
+        BlockPos bed=MusicianNeeds.assignedBed(musician,level);
+        ShowTravelGoal.leaveOrdinarySeat(musician,level,bed!=null?bed:musician.getRestrictCenter());
         if (seat != null) releaseClaim(level, seat, musician.getUUID());
-        if (seat == null) return;
 
-        // Create's seat dismount point is centered on the seat block. Move the
-        // musician to an adjacent standing cell so its body is not left inside
-        // the seat collision and vanilla pathfinding can route it to bed.
-        musician.getNavigation().stop();
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            BlockPos exit = seat.relative(direction);
-            if (!level.hasChunkAt(exit) || !level.hasChunkAt(exit.above()) || !level.hasChunkAt(exit.below())) continue;
-            if (!level.getBlockState(exit).getCollisionShape(level, exit).isEmpty()
-                    || !level.getBlockState(exit.above()).getCollisionShape(level, exit.above()).isEmpty()
-                    || !level.getBlockState(exit.below()).isFaceSturdy(level, exit.below(), Direction.UP)) continue;
-            // Create seat passengers are positioned at the seat's raised
-            // riding height. Preserve X/Z selection but snap feet to the
-            // walkable cell's floor level; carrying the passenger Y offset
-            // leaves vanilla land navigation starting between path nodes.
-            musician.moveTo(exit.getX() + 0.5D, exit.getY(), exit.getZ() + 0.5D,
-                    musician.getYRot(), musician.getXRot());
-            musician.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-            break;
-        }
     }
 
     private record SeatClaim(UUID owner, long expiresAt) {}

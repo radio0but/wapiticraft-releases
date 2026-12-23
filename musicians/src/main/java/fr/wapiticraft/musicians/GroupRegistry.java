@@ -37,6 +37,13 @@ public final class GroupRegistry extends SavedData {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, "wapiticraft_musicians_groups");
     }
 
+    void claimDemoOwner(UUID owner) {
+        boolean changed=false;
+        for (Band band:bands.values()) if(band.owner.equals(DemoWorldOwnership.UNCLAIMED)){
+            band.owner=owner;changed=true;
+        }
+        if(changed)setDirty();
+    }
     private Band byOwner(UUID owner) {
         return bands.values().stream().filter(b -> b.owner.equals(owner)).findFirst().orElse(null);
     }

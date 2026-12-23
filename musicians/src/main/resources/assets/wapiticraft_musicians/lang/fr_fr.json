@@ -57,6 +57,7 @@
   "screen.wapiticraft_musicians.contract_bureau.midi_saved": "Fichier MIDI ou WAV associé.",
   "screen.wapiticraft_musicians.contract_bureau.midi_invalid": "Fichier MIDI ou WAV indisponible ou contrat non modifiable.",
   "screen.wapiticraft_musicians.contract_bureau.show_status.finished": "Terminé",
+  "screen.wapiticraft_musicians.contract_bureau.reason.slot_taken": "Créneau annulé par un imprévu. Le contrat est conservé; choisis une nouvelle date au bureau.",
   "screen.wapiticraft_musicians.contract_bureau.reason.playback_unavailable": "Lecture indisponible",
   "document.wapiticraft_musicians.contract.finished": "Terminé",
   "screen.wapiticraft_musicians.contract_bureau.clock_minecraft": "Horaire Minecraft",
@@ -790,5 +791,14 @@
   "wapiticraft_musicians.ponder.play_a_record.header": "Écouter un album gravé",
   "wapiticraft_musicians.ponder.play_a_record.text_1": "Insère le vinyle gravé dans un jukebox Minecraft ordinaire d’un clic droit. Reste à proximité pour entendre les pistes dans l’ordre.",
   "wapiticraft_musicians.ponder.play_a_record.text_2": "Le son vient de la bibliothèque musicale du serveur. Le disque indique quelle édition jouer, mais ne contient pas les fichiers audio.",
-  "wapiticraft_musicians.ponder.play_a_record.text_3": "Fais un autre clic droit pour éjecter le disque. Tu peux le garder, le prêter ou le réécouter."
+  "wapiticraft_musicians.ponder.play_a_record.text_3": "Fais un autre clic droit pour éjecter le disque. Tu peux le garder, le prêter ou le réécouter.",
+  "advancement.wapiticraft_musicians.root.title": "WapitiCraft : Musicians",
+  "advancement.wapiticraft_musicians.root.description": "Les progrès de Musicians.",
+  "advancement.wapiticraft_musicians.first_press.title": "Ça tourne !",
+  "advancement.wapiticraft_musicians.first_press.description": "Graver un vinyle à la graveuse.",
+  "advancement.wapiticraft_musicians.first_vinyl.title": "Première galette",
+  "advancement.wapiticraft_musicians.first_vinyl.description": "Graver un vinyle puis écouter un album dans un jukebox.",
+  "item.wapiticraft_musicians.antler_beanie": "Bonnet à bois de WapitiWoop",
+  "advancement.wapiticraft_musicians.secret_encore.title": "Woop Woop, c’était eux !",
+  "advancement.wapiticraft_musicians.secret_encore.description": "Assister au spectacle surprise des WapitiWoop."
 }

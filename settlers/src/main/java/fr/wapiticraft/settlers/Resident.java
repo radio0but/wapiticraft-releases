@@ -41,6 +41,8 @@ public final class Resident extends PathfinderMob {
     private static final EntityDataAccessor<String> PROFILE_NAME=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> CHILD=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> FOOD=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> ENCORE_BEANIE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
+    private static final net.minecraft.resources.ResourceLocation ENCORE_BEANIE_ITEM=net.minecraft.resources.ResourceLocation.parse("wapiticraft_musicians:antler_beanie");
     private static final EntityDataAccessor<Boolean> APPLAUDING=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> INTEREST=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> HOLDING_PARCEL=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
@@ -314,6 +316,7 @@ public final class Resident extends PathfinderMob {
         builder.define(FOOD,20);
         builder.define(INTEREST,75);
         builder.define(APPLAUDING,false);
+        builder.define(ENCORE_BEANIE,false);
         builder.define(HOLDING_PARCEL,false);
         builder.define(YULE_BUILD_PIECE,-1);
         builder.define(YULE_GREETING,0);
@@ -332,8 +335,18 @@ public final class Resident extends PathfinderMob {
         var pos=createSeatPosition();
         return pos!=null && level().getBlockState(pos).getBlock() instanceof VenueSeat ? pos : null;
     }
+    // Settlers is also distributable without Toolkit. If installed, share its cushion
+    // geometry; otherwise the same Create half-block cushion is the standalone default.
+    private static final double CUSHION_TOP = sharedCushionTop();
+    private static double sharedCushionTop() {
+        try {
+            return Class.forName("fr.wapiticraft.tools.api.SeatVisualGeometry").getField("CUSHION_TOP").getDouble(null);
+        } catch (ReflectiveOperationException | LinkageError unavailable) {
+            return .5D;
+        }
+    }
     public double seatVisualOriginY(BlockPos seat) {
-        return seat.getY()+.5-(isBaby()?.31:.62);
+        return seat.getY()+CUSHION_TOP-(isBaby()?.31:.62);
     }
     public boolean yuleDancing(){return entityData.get(YULE_DANCE);}
     void yuleDancing(boolean dance){entityData.set(YULE_DANCE,dance);}
@@ -364,8 +377,15 @@ public final class Resident extends PathfinderMob {
             if(liftsYulePiece())return yulePieceProp;
             if(holdsYuleParcel())return Settlers.YULE_PARCEL.get().getDefaultInstance();
         }
-        return super.getItemBySlot(slot);
+        var equipped=super.getItemBySlot(slot);
+        if(level().isClientSide&&slot==net.minecraft.world.entity.EquipmentSlot.HEAD&&equipped.isEmpty()&&isWearingEncoreBeanie()){
+            var bonnet=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ENCORE_BEANIE_ITEM);
+            return bonnet==net.minecraft.world.item.Items.AIR?equipped:bonnet.getDefaultInstance();
+        }
+        return equipped;
     }
+    boolean isWearingEncoreBeanie(){return entityData.get(ENCORE_BEANIE);}
+    void wearingEncoreBeanie(boolean value){entityData.set(ENCORE_BEANIE,value);}
     public boolean isApplauding(){return entityData.get(APPLAUDING);}
     void applauding(boolean value){entityData.set(APPLAUDING,value);}
 

@@ -137,6 +137,7 @@ public final class GuitarPracticeGoal extends Goal {
 
     @Override public void start() {
         if (!(musician.level() instanceof ServerLevel level)) return;
+        ShowTravelGoal.leaveOrdinarySeat(musician,level,target!=null?target:musician.getRestrictCenter());
         if (MusicianPractice.hasPendingCommitReturn(musician) || phase == Phase.RETURNING) {
             beginReturn(level);
         } else if (phase == Phase.SEEKING) {

@@ -267,6 +267,8 @@ public final class CivicNetwork {
         var payload=at>=children.size()?List.<Node>of():children.subList(at,at+Math.min(BRANCH_PAGE,children.size()-at))
             .stream().map(id->node(b,s.lineage,id,req.parent())).toList();
         PacketDistributor.sendToPlayer(p,new BranchView(s.panel,s.id,req.parent(),at,payload));
+        if (!payload.isEmpty() && !s.lineage.roots().contains(req.parent()))
+            NativeProgress.award(p,"three_generations");
     }
     private static void portrait(ServerPlayer player,PortraitRequest request){
         var session=check(player,request.pos(),request.nonce(),true);

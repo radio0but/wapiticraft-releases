@@ -32,6 +32,14 @@ final class BandSetlists extends SavedData {
     static BandSetlists get(ServerLevel level){
         return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,"wapiticraft_musicians_setlists");
     }
+    void claimDemoOwner(UUID owner){
+        boolean[] changed={false};
+        lists.replaceAll((id,l)->{
+            if(!l.owner().equals(DemoWorldOwnership.UNCLAIMED))return l;
+            changed[0]=true;return new Setlist(l.id(),owner,l.band(),l.title(),l.main(),l.encore());
+        });
+        if(changed[0])setDirty();
+    }
     List<Setlist> forBand(UUID owner,UUID band){
         return lists.values().stream().filter(l->l.owner().equals(owner)&&l.band().equals(band)).toList();
     }

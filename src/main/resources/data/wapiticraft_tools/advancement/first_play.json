@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "wapiticraft_tools:midi_speaker"
+    },
+    "title": {
+      "translate": "advancement.wapiticraft_tools.first_play.title"
+    },
+    "description": {
+      "translate": "advancement.wapiticraft_tools.first_play.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "wapiticraft_tools:root",
+  "rewards": {
+    "loot": [
+      "wapiticraft_tools:advancement/first_play"
+    ]
+  }
+}

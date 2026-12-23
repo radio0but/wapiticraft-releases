@@ -460,5 +460,9 @@
   "item.wapiticraft_tools.copper_wire": "Copper wire",
   "item.wapiticraft_tools.circuit_board": "Circuit board",
   "item.wapiticraft_tools.treated_hide": "Treated hide",
-  "item.wapiticraft_tools.incomplete_component": "Incomplete component"
+  "item.wapiticraft_tools.incomplete_component": "Incomplete component",
+  "advancement.wapiticraft_tools.root.title": "WapitiCraft: Toolkit",
+  "advancement.wapiticraft_tools.root.description": "Progress in Toolkit.",
+  "advancement.wapiticraft_tools.first_play.title": "Now we're playing!",
+  "advancement.wapiticraft_tools.first_play.description": "Play a non-empty MIDI piece on a WapitiCraft speaker."
 }

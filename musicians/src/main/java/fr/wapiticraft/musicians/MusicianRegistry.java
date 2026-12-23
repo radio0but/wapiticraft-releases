@@ -59,6 +59,7 @@ public final class MusicianRegistry {
         () -> new ProducerDeskBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD).noOcclusion()));
     public static final Supplier<Item> PRODUCER_DESK_ITEM = ITEMS.register("producer_desk",
         () -> new BlockItem(PRODUCER_DESK.get(), new Item.Properties()));
+    public static final Supplier<Item> ANTLER_BEANIE = ITEMS.register("antler_beanie", AntlerBeanieItem::new);
     public static final Supplier<Item> VINYL_DISC=ITEMS.register("pressed_vinyl",()->new Item(new Item.Properties().stacksTo(16).component(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE,VinylPlayback.playable())));
     public static final Supplier<Block> VINYL_ENGRAVER=BLOCKS.register("vinyl_engraver",
         ()->new VinylEngraverBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.METAL)

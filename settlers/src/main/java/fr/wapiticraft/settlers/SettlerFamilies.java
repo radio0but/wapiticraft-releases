@@ -223,6 +223,9 @@ final class SettlerFamilies extends SavedData {
         store(key,new Nursery(child.getUUID(),home,day));
         reserve.resetContributions();
         child.startSleeping(pos);
+        for (var player : level.players()) {
+            if (pos.distToCenterSqr(player.position()) <= 24 * 24) NativeProgress.award(player, "first_birth");
+        }
         level.sendParticles(ParticleTypes.HEART,pos.getX()+.5,pos.getY()+.9,pos.getZ()+.5,7,.3,.18,.3,.025);
     }
 
