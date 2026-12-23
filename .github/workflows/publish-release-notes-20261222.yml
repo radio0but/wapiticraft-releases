@@ -1,0 +1,20 @@
+name: Update approved release notes
+on:
+  push:
+    branches: [release/notes-20261222]
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Update bilingual notes only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit toolkit-v0.2.36 --repo radio0but/wapiticraft-releases --notes-file release-notes/toolkit.md
+          gh release edit musicians-v0.1.4 --repo radio0but/wapiticraft-releases --notes-file release-notes/musicians.md
+          gh release edit settlers-v0.1.6 --repo radio0but/wapiticraft-releases --notes-file release-notes/settlers.md
