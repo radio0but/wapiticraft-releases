@@ -3,7 +3,7 @@ name: Reproducible release verification
 on:
   workflow_dispatch:
   push:
-    branches: [work/reproducible-release]
+    branches: [main, work/reproducible-release]
   pull_request:
     paths:
       - '.github/workflows/reproducible-release.yml'
