@@ -33,6 +33,7 @@ public final class SettlerRenderer extends HumanoidMobRenderer<Resident, PlayerM
         addLayer(new net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<>(this,
             new net.minecraft.client.model.HumanoidModel<Resident>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
             new net.minecraft.client.model.HumanoidModel<Resident>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),context.getModelManager()));
+        addLayer(new ElderAidLayer(this));
     }
 
     @Override public void render(Resident resident,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
