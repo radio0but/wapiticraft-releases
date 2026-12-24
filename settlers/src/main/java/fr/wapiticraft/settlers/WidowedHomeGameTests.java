@@ -640,10 +640,30 @@ public final class WidowedHomeGameTests {
             var owned=child.getUUID();var stage=fr.wapiticraft.settlers.domain.ResidentAge.Stage.CHILD;
             h.assertTrue(child.lifeStage()==stage&&child.isBaby()&&child.getAgeScale()==.5f,"Child stage and hitbox scale");
             h.assertTrue(SettlerCradle.belongs(level,crib,owned)&&!level.getBlockState(crib).getValue(SettlerCradle.TEEN_BED),"Normal owned cradle");
+            var initialFacing=level.getBlockState(crib).getValue(SettlerCradle.FACING);
+            var initialFoot=crib.relative(initialFacing.getOpposite());
+            var alternateFoot=crib.relative(initialFacing.getClockWise().getOpposite());
+            var initialState=level.getBlockState(initialFoot);var alternateState=level.getBlockState(alternateFoot);
+            var alternateSupport=level.getBlockState(alternateFoot.below());
+            level.setBlockAndUpdate(initialFoot,Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(alternateFoot.below(),Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(alternateFoot,Blocks.AIR.defaultBlockState());
             child.advanceAge(child.age().teenStartTicks()-child.age().ticks());
+            h.assertTrue(level.getBlockState(crib).getValue(SettlerCradle.FACING)==initialFacing.getClockWise()
+                &&level.getBlockState(crib).getValue(SettlerCradle.LONG_TEEN_BED)&&level.getBlockState(initialFoot).is(Blocks.STONE),"Choose clear alternative orientation during transformation without destroying an obstruction");
+            level.setBlockAndUpdate(initialFoot,initialState);level.setBlockAndUpdate(alternateFoot,alternateState);level.setBlockAndUpdate(alternateFoot.below(),alternateSupport);
             h.assertTrue(child.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.TEEN&&child.isBaby()&&!child.age().fertile()
                 &&child.getAgeScale()==.75f,"Adolescent is intermediate size, dependent, infertile");
             h.assertTrue(SettlerCradle.belongs(level,crib,owned)&&level.getBlockState(crib).getValue(SettlerCradle.TEEN_BED),"Same owned block becomes adolescent bed");
+            var foot=crib.relative(level.getBlockState(crib).getValue(SettlerCradle.FACING).getOpposite());
+            var previousFoot=level.getBlockState(foot);var previousSupport=level.getBlockState(foot.below());
+            level.setBlockAndUpdate(foot.below(),Blocks.STONE.defaultBlockState());level.setBlockAndUpdate(foot,Blocks.AIR.defaultBlockState());
+            SettlerCradle.setTeenBed(level,crib,owned,true);
+            h.assertTrue(level.getBlockState(crib).getValue(SettlerCradle.LONG_TEEN_BED),"Extend foot visually if the adjacent space is clear and supported");
+            level.setBlockAndUpdate(foot,Blocks.STONE.defaultBlockState());SettlerCradle.setTeenBed(level,crib,owned,true);
+            h.assertTrue(!level.getBlockState(crib).getValue(SettlerCradle.LONG_TEEN_BED)&&level.getBlockState(foot).is(Blocks.STONE),"Obstruction shrinks visual bed without replacing a block");
+            level.setBlockAndUpdate(foot,previousFoot);level.setBlockAndUpdate(foot.below(),previousSupport);SettlerCradle.setTeenBed(level,crib,owned,true);
+
             h.assertTrue(child.getSleepingPos().filter(crib::equals).isPresent()&&level.getBlockState(crib).getValue(SettlerCradle.OCCUPIED),"The sleeping teen's owned bed remains occupied");
             h.assertTrue(families.hasDependent(level,host.getUUID())&&child.profile().look().equals(look),"Still dependent; original appearance preserved");
             var saved=child.saveWithoutId(new CompoundTag());var restored=Settlers.RESIDENT.get().create(level);
