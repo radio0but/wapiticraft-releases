@@ -41,15 +41,26 @@ public final class BedAssignmentNetwork {
         candidates.sort(java.util.Comparator.comparing(Candidate::name, String.CASE_INSENSITIVE_ORDER));
         boolean occupiedOther = occupant != null && !members.contains(occupant);
         UUID visibleOccupant = occupiedOther ? null : occupant;
-        String occupantName = visibleOccupant == null ? "" : MusicianNeeds.BedClaims.get(level).ownerName(key);
-        if (visibleOccupant != null) {
-            Entity entity = level.getEntity(visibleOccupant);
+        // The NPC's name is visible to visitors, but only the owning band's
+        // members can edit the claim or receive the editable assignment UUID.
+        String occupantName = occupant == null ? "" : MusicianNeeds.BedClaims.get(level).ownerName(key);
+        if (occupant != null) {
+            Entity entity = level.getEntity(occupant);
             if (entity instanceof MusicianEntity musician) {
                 occupantName = musician.getName().getString();
-                MusicianNeeds.BedClaims.get(level).updateOwnerName(key, visibleOccupant, occupantName);
+                MusicianNeeds.BedClaims.get(level).updateOwnerName(key, occupant, occupantName);
             }
         }
+        if (status.isEmpty()) status = physicalStatus(level,head);
         PacketDistributor.sendToPlayer(player, new Snapshot(head, visibleOccupant, occupantName, occupiedOther, candidates, status));
+    }
+
+    static String physicalStatus(ServerLevel level,BlockPos head) {
+        var state=level.getBlockState(head);
+        boolean sleeping=state.getBlock() instanceof MusicianBedBlock
+            && state.getValue(MusicianBedBlock.PART)==net.minecraft.world.level.block.state.properties.BedPart.HEAD
+            && state.getValue(MusicianBedBlock.OCCUPIED);
+        return "screen.wapiticraft_musicians.bed."+(sleeping?"sleeping_now":"empty_now");
     }
 
     private static void handle(IPayloadContext context, Request request) {

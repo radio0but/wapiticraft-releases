@@ -44,7 +44,7 @@ final class VenueSeat extends SeatBlock implements EntityBlock {
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         var state=super.getStateForPlacement(context);
-        return state==null?null:state.setValue(BlockStateProperties.HORIZONTAL_FACING,context.getHorizontalDirection().getOpposite());
+        return state==null?null:state.setValue(BlockStateProperties.HORIZONTAL_FACING,context.getHorizontalDirection());
     }
     @Override public VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context) {
         var back=state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();

@@ -19,6 +19,62 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class WidowedHomeGameTests {
 
+    @GameTest(template="household",timeoutTicks=100)
+    public static void zoneUndoKeepsDraftAndCommittedRegion(GameTestHelper h) {
+        var level=h.getLevel();
+        var markerPos=new BlockPos(1,1,1);
+        h.setBlock(markerPos,Settlers.SHOP_MARKER.get().defaultBlockState());
+        var sign=(ShopMarker)level.getBlockEntity(h.absolutePos(markerPos));
+        h.assertTrue(sign!=null,"Shop marker exists");
+        for(int x=2;x<=5;x++)for(int z=2;z<=5;z++){
+            h.setBlock(new BlockPos(x,0,z),Blocks.STONE.defaultBlockState());
+            h.setBlock(new BlockPos(x,1,z),Blocks.AIR.defaultBlockState());
+            h.setBlock(new BlockPos(x,2,z),Blocks.AIR.defaultBlockState());
+        }
+        var a=h.absolutePos(new BlockPos(2,1,2));
+        var b=h.absolutePos(new BlockPos(4,1,4));
+        var c=h.absolutePos(new BlockPos(3,1,2));
+        var d=h.absolutePos(new BlockPos(5,1,5));
+        h.assertTrue(sign.commit("Existing",ShopCategory.GENERAL,a,b,c,3).isEmpty(),"Committed zone fixture");
+        var committed=sign.area();
+        var draft=new ShopNetwork.Draft(level,sign,"Updated",ShopCategory.GENERAL);
+        h.assertTrue(ShopNetwork.recordPick(draft,a).isEmpty()&&ShopNetwork.recordPick(draft,b).isEmpty()
+            &&ShopNetwork.recordPick(draft,c).isEmpty()&&draft.count()==3,"Three picks");
+        draft.undo();
+        h.assertTrue(draft.count()==2&&draft.first.equals(a)&&draft.second.equals(b),"Undo entrance preserves both corners");
+        draft.undo();
+        h.assertTrue(draft.count()==1&&draft.first.equals(a),"Undo second corner preserves first");
+        h.assertTrue(ShopNetwork.recordPick(draft,d).isEmpty(),"New second corner can be selected");
+        draft.undo();draft.undo();draft.undo();
+        h.assertTrue(draft.count()==0&&draft.name.equals("Updated")&&draft.category==ShopCategory.GENERAL,
+            "Empty undo retains draft metadata");
+        h.assertTrue(sign.area().equals(committed)&&sign.name().equals("Existing"),"Committed zone unchanged");
+        h.succeed();
+    }
+
+    @GameTest(template="household",timeoutTicks=100)
+    public static void bedAndChairsPlaceInPlayerLookDirection(GameTestHelper h) {
+        var level=h.getLevel();
+        var player=creativeTestPlayer(h,"FurnitureQA");
+        var floor=new BlockPos(3,0,3);
+        for(int x=2;x<=4;x++)for(int z=2;z<=4;z++){
+            h.setBlock(new BlockPos(x,0,z),Blocks.STONE);
+            h.setBlock(new BlockPos(x,1,z),Blocks.AIR);
+        }
+        var at=h.absolutePos(floor);
+        for(var direction:Direction.Plane.HORIZONTAL) {
+            player.setYRot(direction.toYRot());
+            for(var block:java.util.List.of(Settlers.BED.get(),Settlers.RESTAURANT_SEAT.get(),Settlers.CONCERT_SEAT.get())){
+                var hit=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at).add(0,.5,0),Direction.UP,at,false);
+                var ctx=new net.minecraft.world.item.context.BlockPlaceContext(player,net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(block),hit);
+                var state=block.getStateForPlacement(ctx);
+                h.assertTrue(state!=null&&state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)==direction,
+                    "New furniture faces way player looks: "+direction+" "+block);
+            }
+        }
+        h.succeed();
+    }
+
     @GameTest(template="household", timeoutTicks=100)
     public static void yuleWeatherClearsStormAndRestoresVanillaCycle(GameTestHelper h) {
         var level=h.getLevel();

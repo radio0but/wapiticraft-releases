@@ -76,6 +76,39 @@ public final class MusicianGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void musicianBedClaimClearsOnBlockReplacementAndShowsPhysicalState(GameTestHelper h) {
+        var level=h.getLevel();
+        var block=MusicianRegistry.MUSICIAN_BED.get();
+        var floor=new BlockPos(3,0,3);
+        for(int x=2;x<=4;x++)for(int z=2;z<=4;z++){
+            h.setBlock(new BlockPos(x,0,z),net.minecraft.world.level.block.Blocks.STONE);
+            h.setBlock(new BlockPos(x,1,z),net.minecraft.world.level.block.Blocks.AIR);
+        }
+        var player=new net.minecraft.server.level.ServerPlayer(level.getServer(),level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"BedQA"),net.minecraft.server.level.ClientInformation.createDefault());
+        var at=h.absolutePos(floor);
+        for(var direction:Direction.Plane.HORIZONTAL){
+            player.setYRot(direction.toYRot());
+            var hit=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at).add(0,.5,0),Direction.UP,at,false);
+            var ctx=new net.minecraft.world.item.context.BlockPlaceContext(player,net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(block),hit);
+            var state=block.getStateForPlacement(ctx);
+            h.assertTrue(state!=null&&state.getValue(MusicianBedBlock.FACING)==direction,"Bed placement matches look direction "+direction);
+        }
+        var foot=at.above();var head=foot.north();
+        var state=block.defaultBlockState().setValue(MusicianBedBlock.FACING,Direction.NORTH);
+        level.setBlock(foot,state,3);block.setPlacedBy(level,foot,state,null,ItemStack.EMPTY);
+        var claims=MusicianNeeds.BedClaims.get(level); var id=UUID.randomUUID();var key=MusicianNeeds.bedKey(level,head);
+        h.assertTrue(claims.claim(key,id,"Alex"),"Bed assignment");
+        h.assertTrue(BedAssignmentNetwork.physicalStatus(level,head).endsWith("empty_now"),"Assigned but empty now");
+        level.setBlock(head,level.getBlockState(head).setValue(MusicianBedBlock.OCCUPIED,true),3);
+        h.assertTrue(BedAssignmentNetwork.physicalStatus(level,head).endsWith("sleeping_now"),"Physically occupied");
+        h.assertTrue(claims.owns(key,id),"Occupancy bit does not clear claim");
+        level.setBlock(foot,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
+        h.assertTrue(claims.owner(key)==null&&claims.ownerName(key).isBlank(),"Non-player removal clears claim and name");
+        h.assertTrue(level.getBlockState(head).isAir(),"Matching bed half removed");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void fridgeAutomationFiltersAndExtracts(GameTestHelper helper) {
         FridgeBlockEntity fridge = new FridgeBlockEntity(BlockPos.ZERO, MusicianRegistry.FRIDGE.get().defaultBlockState());
         var inventory = fridge.itemHandler();

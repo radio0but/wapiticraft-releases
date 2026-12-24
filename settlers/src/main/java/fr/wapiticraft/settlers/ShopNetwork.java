@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class ShopNetwork {
     public static final String KEY = "settlers.shop.";
-    public static final int SAVE = 0, START = 1, CONFIRM = 2, RESTART = 3, CANCEL = 4;
+    public static final int SAVE = 0, START = 1, CONFIRM = 2, RESTART = 3, CANCEL = 4, UNDO = 5;
     private static final Map<ServerPlayer, Draft> DRAFTS = new WeakHashMap<>();
 
     static final class Draft {
@@ -38,6 +38,12 @@ public final class ShopNetwork {
         void touch() { expires=level.getGameTime()+6000; }
         int count() { return entrance!=null ? 3 : second!=null ? 2 : first!=null ? 1 : 0; }
         void reset() { first=second=entrance=null; touch(); }
+        void undo() {
+            if (entrance!=null) entrance=null;
+            else if (second!=null) second=null;
+            else first=null;
+            touch();
+        }
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
@@ -132,6 +138,8 @@ public final class ShopNetwork {
             if (request.action==CANCEL) clear(p,request.pos,"");
             else if (request.action==RESTART) {
                 d.reset(); tell(p,d,ShopMarker.DEFAULT_HEIGHT,"");
+            } else if (request.action==UNDO) {
+                d.undo(); tell(p,d,Math.clamp(request.height,ShopMarker.MIN_HEIGHT,ShopMarker.MAX_HEIGHT),"");
             } else if (request.action==CONFIRM && d.count()==3) {
                 String error=d.sign.commit(d.name,d.category,d.first,d.second,d.entrance,request.height);
                 if (error.isEmpty()) clear(p,request.pos,"saved");

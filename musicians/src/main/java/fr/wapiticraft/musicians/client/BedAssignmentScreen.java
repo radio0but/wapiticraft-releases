@@ -59,7 +59,9 @@ public final class BedAssignmentScreen extends Screen {
         graphics.renderOutline(left, top, 264, 224, 0xFF8B8B8B);
         graphics.drawCenteredString(font, title, width / 2, top + 8, 0xFFFFFF);
         Component occupant = snapshot.occupiedOther()
-                ? Component.translatable("screen.wapiticraft_musicians.bed.occupied_other")
+                ? (snapshot.occupantName().isBlank()
+                    ? Component.translatable("screen.wapiticraft_musicians.bed.occupied_other")
+                    : Component.translatable("screen.wapiticraft_musicians.bed.occupied_other_named", snapshot.occupantName()))
                 : snapshot.occupant() == null
                     ? Component.translatable("screen.wapiticraft_musicians.bed.unoccupied")
                     : snapshot.occupantName().isBlank()

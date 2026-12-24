@@ -100,6 +100,8 @@
   "settlers.shop.hint.2": "3/3: Right-click the floor just inside the entrance.",
   "settlers.shop.hint.3": "Right-click the floor to confirm the zone.",
   "settlers.shop.hint.cancel": "Esc cancels the selection.",
+  "settlers.shop.hint.undo": "Esc undoes the last point.",
+  "settlers.shop.undo": "Undo last point",
   "settlers.shop.shelf.title": "Shop Shelf",
   "settlers.resident.talk.speaker": "%1$s: %2$s",
   "settlers.resident.talk.warm.intro.0": "Hey! Looking for something around here?",

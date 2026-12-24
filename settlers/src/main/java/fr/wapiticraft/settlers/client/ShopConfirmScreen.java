@@ -20,7 +20,7 @@ final class ShopConfirmScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     @Override protected void init() {
-        w=Math.min(width-10,270); x=(width-w)/2; y=Math.max(4,(height-133)/2); int half=(w-30)/2;
+        w=Math.min(width-10,270); x=(width-w)/2; y=Math.max(4,(height-156)/2); int half=(w-30)/2;
         lower=addRenderableWidget(Button.builder(net.minecraft.network.chat.Component.literal("−"),b -> change(-1))
             .bounds(x+12,y+47,24,19).build());
         raise=addRenderableWidget(Button.builder(net.minecraft.network.chat.Component.literal("+"),b -> change(1))
@@ -34,6 +34,10 @@ final class ShopConfirmScreen extends Screen {
             ShopPreview.send(ShopNetwork.RESTART,h);
             onClose();
         }).bounds(x+18+half,y+98,half,18).build());
+        addRenderableWidget(Button.builder(key("undo"),b -> {
+            ShopPreview.send(ShopNetwork.UNDO,h);
+            onClose();
+        }).bounds(x+12,y+121,w-24,18).build());
         buttons();
     }
 
@@ -42,7 +46,7 @@ final class ShopConfirmScreen extends Screen {
 
     @Override public void renderBackground(GuiGraphics gfx,int mouseX,int mouseY,float partial) {
         renderTransparentBackground(gfx);
-        ShopScreen.panel(gfx,x,y,w,123);
+        ShopScreen.panel(gfx,x,y,w,146);
         gfx.drawCenteredString(font,title,width/2,y+8,0xfff3d5ad);
         int dx=Math.abs(draft.first().getX()-draft.second().getX())+1;
         int dz=Math.abs(draft.first().getZ()-draft.second().getZ())+1;

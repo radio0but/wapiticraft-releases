@@ -64,7 +64,7 @@ final class SettlerBed extends HorizontalDirectionalBlock {
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos foot = context.getClickedPos();
-        Direction facing = context.getHorizontalDirection().getOpposite();
+        Direction facing = context.getHorizontalDirection();
         BlockPos head = foot.relative(facing);
         if (!level.getWorldBorder().isWithinBounds(head) || !level.getBlockState(head).canBeReplaced(context)
                 || !stableFloor(level, foot) || !stableFloor(level, head)) return null;
