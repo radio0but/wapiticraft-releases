@@ -207,10 +207,11 @@ public final class Resident extends PathfinderMob {
         var stage=life.stage();
         if(entityData.get(LIFE_STAGE)==stage.ordinal())return false;
         entityData.set(LIFE_STAGE,stage.ordinal());
-        if(identity!=null){entityData.set(LOOK,visibleLook(identity));entityData.set(AGING_EXPRESSION,identity.genes().aging().expression(stage));}
+        if(identity!=null){entityData.set(LOOK,visibleLook(identity));entityData.set(AGING_EXPRESSION,identity.genes().aging().visibleExpression(stage));}
         return true;
     }
     public boolean hasBentBack(){return entityData!=null&&(entityData.get(AGING_EXPRESSION)&1)!=0;}
+    public int bentBackSeverity(){return entityData==null?0:(entityData.get(AGING_EXPRESSION)>>>2)&3;}
     public boolean hasOrientationDifficulty(){return entityData!=null&&(entityData.get(AGING_EXPRESSION)&2)!=0;}
     private int visibleLook(ResidentProfile identity){
         return (life!=null&&life.stage()==ResidentAge.Stage.ELDER?identity.look().elderly():identity.look()).packed();
@@ -440,7 +441,7 @@ public final class Resident extends PathfinderMob {
         identity=profile;
         if (!level().isClientSide) {
             entityData.set(LOOK,visibleLook(profile));
-            entityData.set(AGING_EXPRESSION,profile.genes().aging().expression(lifeStage()));
+            entityData.set(AGING_EXPRESSION,profile.genes().aging().visibleExpression(lifeStage()));
             entityData.set(PROFILE_NAME,profile.fullName());
         }
     }

@@ -41,7 +41,9 @@ public record ResidentProfile(
             var rng=rng(id.getMostSignificantBits()^Long.rotateLeft(id.getLeastSignificantBits(),27),0x6b2e8f8ef3a4b45cL);
             return new AgingGenes(pick(rng,a.postureA,a.postureB),pick(rng,b.postureA,b.postureB),pick(rng,a.navigationA,a.navigationB),pick(rng,b.navigationA,b.navigationB));
         }
-        public int expression(ResidentAge.Stage stage){return stage!=ResidentAge.Stage.ELDER?0:(postureA+postureB>=5?1:0)|(navigationA+navigationB>=5?2:0);}
+        public int postureSeverity(ResidentAge.Stage stage){return stage==ResidentAge.Stage.ELDER?Math.max(0,postureA+postureB-3):0;}
+        public int expression(ResidentAge.Stage stage){return stage!=ResidentAge.Stage.ELDER?0:(postureSeverity(stage)>0?1:0)|(navigationA+navigationB>=5?2:0);}
+        public int visibleExpression(ResidentAge.Stage stage){return expression(stage)|(postureSeverity(stage)<<2);}
         public boolean hesitatesDuringLeisure(ResidentAge.Stage stage,long ticks,int phase){return (expression(stage)&2)!=0&&Math.floorMod(ticks+phase,1200L)<100;}
         public int[] alleles(){return new int[]{postureA,postureB,navigationA,navigationB};}
     }

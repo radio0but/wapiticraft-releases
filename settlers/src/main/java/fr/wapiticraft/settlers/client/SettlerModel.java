@@ -73,9 +73,9 @@ final class SettlerModel extends PlayerModel<Resident> {
         }
         if(r.hasBentBack()&&!r.isSleeping()&&!seat&&!r.isPassenger()){
             // Rotate torso around hips, not the shoulders: no gap between torso and legs.
-            float bend=.30F,forward=Mth.sin(bend),rise=1F-Mth.cos(bend);
+            float bend=.10F+.09F*r.bentBackSeverity(),forward=Mth.sin(bend),rise=1F-Mth.cos(bend);
             body.xRot+=bend;body.z-=12F*forward;body.y+=12F*rise;
-            head.xRot+=.10F;head.z-=12F*forward;head.y+=12F*rise;
+            head.xRot+=bend/3F;head.z-=12F*forward;head.y+=12F*rise;
             rightArm.z-=10F*forward;leftArm.z-=10F*forward;
             rightArm.y+=10F*rise;leftArm.y+=10F*rise;
             jacket.copyFrom(body);hat.copyFrom(head);rightSleeve.copyFrom(rightArm);leftSleeve.copyFrom(leftArm);

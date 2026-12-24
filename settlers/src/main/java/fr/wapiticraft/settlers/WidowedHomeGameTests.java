@@ -686,8 +686,9 @@ public final class WidowedHomeGameTests {
                 &&child.profile().genes().equals(genes)&&child.profile().personality().equals(personality),"White hair only changes rendering, not inherited traits");
             int expression=genes.aging().expression(fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER);
             h.assertTrue(child.hasBentBack()==((expression&1)!=0)&&child.hasOrientationDifficulty()==((expression&2)!=0),"Elder phenotype follows inherited alleles exactly");
+            h.assertTrue(child.bentBackSeverity()==genes.aging().postureSeverity(fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER),"Visible severity matches inherited gene dosage");
             var elderRestored=Settlers.RESIDENT.get().create(level);elderRestored.load(child.saveWithoutId(new CompoundTag()));
-            h.assertTrue(elderRestored.profile().genes().equals(genes)&&elderRestored.hasBentBack()==child.hasBentBack()&&elderRestored.hasOrientationDifficulty()==child.hasOrientationDifficulty(),"Elder genes and phenotype survive save/load without reroll");
+            h.assertTrue(elderRestored.profile().genes().equals(genes)&&elderRestored.hasBentBack()==child.hasBentBack()&&elderRestored.hasOrientationDifficulty()==child.hasOrientationDifficulty()&&elderRestored.bentBackSeverity()==child.bentBackSeverity(),"Elder genes and phenotype survive save/load without reroll");
             host.stopSleeping();mate.stopSleeping();
             h.succeed();
         });

@@ -77,6 +77,9 @@ public final class ProfileCheck {
             }
         }
         var healthy=new AgingGenes(0,1,1,2);var curved=new AgingGenes(3,3,0,1);var hesitant=new AgingGenes(0,1,3,3);var both=new AgingGenes(3,3,3,3);
+        var mild=new AgingGenes(2,2,0,0);var moderate=new AgingGenes(2,3,0,0);
+        check(healthy.postureSeverity(ResidentAge.Stage.ELDER)==0&&mild.postureSeverity(ResidentAge.Stage.ELDER)==1&&moderate.postureSeverity(ResidentAge.Stage.ELDER)==2&&curved.postureSeverity(ResidentAge.Stage.ELDER)==3,"Three levels of hereditary curvature and healthy elders");
+        check(curved.visibleExpression(ResidentAge.Stage.ADULT)==0&&(curved.visibleExpression(ResidentAge.Stage.ELDER)>>>2)==3,"Severity synchronizes only at elder stage");
         check(healthy.expression(ResidentAge.Stage.ELDER)==0&&curved.expression(ResidentAge.Stage.ELDER)==1&&hesitant.expression(ResidentAge.Stage.ELDER)==2&&both.expression(ResidentAge.Stage.ELDER)==3,"All health phenotypes and combinations");
         check(hesitant.hesitatesDuringLeisure(ResidentAge.Stage.ELDER,2,0)&&!hesitant.hesitatesDuringLeisure(ResidentAge.Stage.ELDER,130,0)&&!hesitant.hesitatesDuringLeisure(ResidentAge.Stage.ADULT,2,0),"Only elders with inherited orientation difficulty pause temporarily");
         check(AgingGenes.inherit(new UUID(1,2),both,both).equals(both)&&AgingGenes.inherit(new UUID(1,2),healthy,healthy).expression(ResidentAge.Stage.ELDER)==0,"Inherited rather than rerolled at old age");
