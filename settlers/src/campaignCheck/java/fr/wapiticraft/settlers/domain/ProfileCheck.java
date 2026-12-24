@@ -62,6 +62,9 @@ public final class ProfileCheck {
             if(founder.interest()==Interest.MUSIC){musicCount++;if(look.outfit()==Outfit.ROCK)musicRocker++;}
             else {otherCount++;if(look.outfit()==Outfit.ROCK)otherRocker++;}
             if(i<25) {
+                var elder=look.elderly();
+                check(elder.hair()==12&&Look.unpack(elder.packed()).equals(elder)&&founder.look().equals(look),"White hair is a separate cosmetic descriptor");
+                check(ResidentSkin.pixels(elder).length==4096&&!Arrays.equals(ResidentSkin.pixels(elder),ResidentSkin.pixels(look)),"Elder hairstyle texture");
                 var pixels=ResidentSkin.pixels(look);
                 check(pixels.length==4096 && Arrays.equals(pixels,ResidentSkin.pixels(look)),"stable complete texture");
                 long opaque=Arrays.stream(pixels).filter(p->(p>>>24)==255).count();

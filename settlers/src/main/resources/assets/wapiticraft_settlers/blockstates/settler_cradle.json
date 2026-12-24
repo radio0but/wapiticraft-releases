@@ -1,33 +1,63 @@
 {
   "variants": {
-    "facing=north,occupied=true": {
+    "facing=north,occupied=true,teen_bed=false": {
       "model": "wapiticraft_settlers:block/settler_cradle"
     },
-    "facing=north,occupied=false": {
+    "facing=north,occupied=true,teen_bed=true": {
+      "model": "wapiticraft_settlers:block/settler_teen_bed"
+    },
+    "facing=north,occupied=false,teen_bed=false": {
       "model": "wapiticraft_settlers:block/settler_cradle"
     },
-    "facing=east,occupied=true": {
+    "facing=north,occupied=false,teen_bed=true": {
+      "model": "wapiticraft_settlers:block/settler_teen_bed"
+    },
+    "facing=east,occupied=true,teen_bed=false": {
       "model": "wapiticraft_settlers:block/settler_cradle",
       "y": 90
     },
-    "facing=east,occupied=false": {
+    "facing=east,occupied=true,teen_bed=true": {
+      "model": "wapiticraft_settlers:block/settler_teen_bed",
+      "y": 90
+    },
+    "facing=east,occupied=false,teen_bed=false": {
       "model": "wapiticraft_settlers:block/settler_cradle",
       "y": 90
     },
-    "facing=south,occupied=true": {
+    "facing=east,occupied=false,teen_bed=true": {
+      "model": "wapiticraft_settlers:block/settler_teen_bed",
+      "y": 90
+    },
+    "facing=south,occupied=true,teen_bed=false": {
       "model": "wapiticraft_settlers:block/settler_cradle",
       "y": 180
     },
-    "facing=south,occupied=false": {
+    "facing=south,occupied=true,teen_bed=true": {
+      "model": "wapiticraft_settlers:block/settler_teen_bed",
+      "y": 180
+    },
+    "facing=south,occupied=false,teen_bed=false": {
       "model": "wapiticraft_settlers:block/settler_cradle",
       "y": 180
     },
-    "facing=west,occupied=true": {
+    "facing=south,occupied=false,teen_bed=true": {
+      "model": "wapiticraft_settlers:block/settler_teen_bed",
+      "y": 180
+    },
+    "facing=west,occupied=true,teen_bed=false": {
       "model": "wapiticraft_settlers:block/settler_cradle",
       "y": 270
     },
-    "facing=west,occupied=false": {
+    "facing=west,occupied=true,teen_bed=true": {
+      "model": "wapiticraft_settlers:block/settler_teen_bed",
+      "y": 270
+    },
+    "facing=west,occupied=false,teen_bed=false": {
       "model": "wapiticraft_settlers:block/settler_cradle",
+      "y": 270
+    },
+    "facing=west,occupied=false,teen_bed=true": {
+      "model": "wapiticraft_settlers:block/settler_teen_bed",
       "y": 270
     }
   }

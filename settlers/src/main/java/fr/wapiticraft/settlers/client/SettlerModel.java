@@ -9,6 +9,8 @@ final class SettlerModel extends PlayerModel<Resident> {
     SettlerModel(ModelPart root,boolean slim){super(root,slim);}
 
     @Override public void setupAnim(Resident r,float swing,float amount,float age,float yaw,float pitch){
+        // Teenagers retain family behaviour, but no longer use the baby-proportioned model.
+        young=r.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.CHILD;
         boolean seat=r.createSeatPosition()!=null;
         rightArmPose=r.isUsingItem()&&r.getMainHandItem().is(net.minecraft.world.item.Items.BOW)?net.minecraft.client.model.HumanoidModel.ArmPose.BOW_AND_ARROW:net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
         boolean previous=riding;

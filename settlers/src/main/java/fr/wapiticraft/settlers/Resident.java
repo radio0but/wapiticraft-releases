@@ -49,6 +49,8 @@ public final class Resident extends PathfinderMob {
     private static final EntityDataAccessor<Integer> YULE_BUILD_PIECE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> YULE_GREETING=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> YULE_DANCE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> LIFE_STAGE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private static final ResidentAge.Stage[] LIFE_STAGES=ResidentAge.Stage.values();
     private net.minecraft.world.item.ItemStack sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
     private final CombatEquipment combatEquipment=new CombatEquipment();
     private long nextDefenseScan;
@@ -192,9 +194,32 @@ public final class Resident extends PathfinderMob {
 
     @Override public boolean isBaby(){return entityData!=null&&entityData.get(CHILD);}
 
+    public ResidentAge.Stage lifeStage(){
+        if(entityData==null) return ResidentAge.Stage.ADULT;
+        int stage=entityData.get(LIFE_STAGE);
+        return stage>=0&&stage<LIFE_STAGES.length?LIFE_STAGES[stage]:ResidentAge.Stage.ADULT;
+    }
+    @Override public float getAgeScale(){return lifeStage().scale();}
+
+    private boolean syncLifeStage() {
+        if(life==null||level().isClientSide) return false;
+        var stage=life.stage();
+        if(entityData.get(LIFE_STAGE)==stage.ordinal())return false;
+        entityData.set(LIFE_STAGE,stage.ordinal());
+        if(identity!=null)entityData.set(LOOK,visibleLook(identity));
+        return true;
+    }
+    private int visibleLook(ResidentProfile identity){
+        return (life!=null&&life.stage()==ResidentAge.Stage.ELDER?identity.look().elderly():identity.look()).packed();
+    }
+    private void syncFamilyBed(ServerLevel level){
+        if(childhood==null||!childhood.home().dimension().equals(level.dimension()))return;
+        SettlerCradle.setTeenBed(level,childhood.home().pos(),getUUID(),lifeStage()==ResidentAge.Stage.TEEN);
+    }
+
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> accessor){
         super.onSyncedDataUpdated(accessor);
-        if(CHILD.equals(accessor)) refreshDimensions();
+        if(CHILD.equals(accessor)||LIFE_STAGE.equals(accessor)) refreshDimensions();
         if(YULE_GREETING.equals(accessor))greetingStarted=tickCount;
         if(YULE_BUILD_PIECE.equals(accessor)&&level().isClientSide){
             yuleLiftStart=tickCount;
@@ -230,16 +255,21 @@ public final class Resident extends PathfinderMob {
         if(childhood!=null&&age().adult())ageUp(level);
         if(age().oldAge())hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
             .getHolderOrThrow(OLD_AGE)),Float.MAX_VALUE);
+        if(isAlive()){syncLifeStage();syncFamilyBed(level);}
     }
 
     void startChildhood(SettlerChildhood data){
         life=rollAge(3+getRandom().nextInt(4),0);
         childhood=data;villageAnchor=data.home().pos();movingOut=false;
         entityData.set(CHILD,true);
+        syncLifeStage();
     }
 
     void moveCradle(GlobalPos home) {
-        if(childhood!=null){childhood=new SettlerChildhood(home);villageAnchor=home.pos();}
+        if(childhood!=null){
+            childhood=new SettlerChildhood(home);villageAnchor=home.pos();
+            if(level() instanceof ServerLevel level)syncFamilyBed(level);
+        }
     }
 
     private void ageUp(ServerLevel level){
@@ -321,6 +351,7 @@ public final class Resident extends PathfinderMob {
         builder.define(YULE_BUILD_PIECE,-1);
         builder.define(YULE_GREETING,0);
         builder.define(YULE_DANCE,false);
+        builder.define(LIFE_STAGE,ResidentAge.Stage.ADULT.ordinal());
     }
 
     // A real Create cushion uses the same half-block seating surface as VenueSeat.
@@ -346,7 +377,7 @@ public final class Resident extends PathfinderMob {
         }
     }
     public double seatVisualOriginY(BlockPos seat) {
-        return seat.getY()+CUSHION_TOP-(isBaby()?.31:.62);
+        return seat.getY()+CUSHION_TOP-.62*getAgeScale();
     }
     public boolean yuleDancing(){return entityData.get(YULE_DANCE);}
     void yuleDancing(boolean dance){entityData.set(YULE_DANCE,dance);}
@@ -404,7 +435,7 @@ public final class Resident extends PathfinderMob {
     private void applyProfile(ResidentProfile profile) {
         identity=profile;
         if (!level().isClientSide) {
-            entityData.set(LOOK,profile.look().packed());
+            entityData.set(LOOK,visibleLook(profile));
             entityData.set(PROFILE_NAME,profile.fullName());
         }
     }
@@ -492,6 +523,10 @@ public final class Resident extends PathfinderMob {
                 applyAge(level);
                 if(!isAlive())return;
                 CivicBook.get(level).seen(level,this,false);
+            }else{
+                boolean changed=syncLifeStage();
+                if(changed)CivicBook.get(level).seen(level,this,false);
+                if(childhood!=null&&(changed||tickCount%20==0))syncFamilyBed(level);
             }
             // The vanilla damage source does not have the player's Peaceful/half-heart floor.
             // Shopping has already ticked, so a meal on this tick can prevent the damage.
@@ -596,6 +631,8 @@ public final class Resident extends PathfinderMob {
             life=rollAge(days,Math.clamp(oldChild.getLong("Elapsed"),0,(long)days*ResidentAge.DAY));
         }else life=null;
         entityData.set(CHILD,childhood!=null);
+        // Stage is derived from the same saved lifetime, including old-format worlds.
+        syncLifeStage();
         movingOut=childhood==null&&tag.getBoolean("SettlerMovingOut");
         joiningCradle=childhood!=null&&tag.getBoolean("SettlerJoiningCradle");
         if (!level().isClientSide && tag.contains("ResidentProfile",Tag.TAG_COMPOUND))

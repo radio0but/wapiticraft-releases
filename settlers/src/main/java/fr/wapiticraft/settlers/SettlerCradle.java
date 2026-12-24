@@ -26,19 +26,22 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class SettlerCradle extends BaseEntityBlock {
     static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING=BlockStateProperties.HORIZONTAL_FACING;
     static final net.minecraft.world.level.block.state.properties.BooleanProperty OCCUPIED=BlockStateProperties.OCCUPIED;
+    static final net.minecraft.world.level.block.state.properties.BooleanProperty TEEN_BED=
+        net.minecraft.world.level.block.state.properties.BooleanProperty.create("teen_bed");
+    private static final VoxelShape TEEN_SHAPE=box(1,0,1,15,10,15);
     private static final MapCodec<SettlerCradle> CODEC=simpleCodec(SettlerCradle::new);
     private static final VoxelShape SHAPE=box(1,0,1,15,10,15);
 
     SettlerCradle(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(OCCUPIED,false));
+        registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(OCCUPIED,false).setValue(TEEN_BED,false));
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec(){return CODEC;}
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(FACING,OCCUPIED);}
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(FACING,OCCUPIED,TEEN_BED);}
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){return new Claim(pos,state);}
     @Override public RenderShape getRenderShape(BlockState state){return RenderShape.MODEL;}
-    @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){return SHAPE;}
+    @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){return state.getValue(TEEN_BED)?TEEN_SHAPE:SHAPE;}
 
     @Override protected BlockState updateShape(BlockState state,Direction d,BlockState next,LevelAccessor level,BlockPos pos,BlockPos neighbor) {
         if(d==Direction.DOWN&&!next.isFaceSturdy(level,neighbor,Direction.UP)) return Blocks.AIR.defaultBlockState();
@@ -48,6 +51,14 @@ final class SettlerCradle extends BaseEntityBlock {
     static boolean belongs(Level level,BlockPos pos,UUID child) {
         return level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof Claim data
             && child.equals(data.child);
+    }
+
+    /** Update only the child's actual registered prop, never a bed or block placed by a player. */
+    static void setTeenBed(ServerLevel level,BlockPos pos,UUID child,boolean teen){
+        if(!belongs(level,pos,child))return;
+        BlockState state=level.getBlockState(pos);
+        if(state.is(Settlers.CRADLE.get())&&state.getValue(TEEN_BED)!=teen)
+            level.setBlock(pos,state.setValue(TEEN_BED,teen),Block.UPDATE_ALL);
     }
 
     @Override public boolean isBed(BlockState state,BlockGetter level,BlockPos pos,LivingEntity sleeper) {

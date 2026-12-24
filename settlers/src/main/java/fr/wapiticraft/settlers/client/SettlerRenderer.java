@@ -81,6 +81,15 @@ public final class SettlerRenderer extends HumanoidMobRenderer<Resident, PlayerM
             && !resident.isInvisible() && this.entityRenderDispatcher.distanceToSqr(resident)<=64.0D);
     }
 
+    @Override protected void scale(Resident resident,PoseStack pose,float partial) {
+        var stage=resident.lifeStage();
+        // Vanilla's young model already scales children; do not shrink that model twice.
+        if(stage==fr.wapiticraft.settlers.domain.ResidentAge.Stage.TEEN
+                ||stage==fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER)
+            pose.scale(stage.scale(),stage.scale(),stage.scale());
+        super.scale(resident,pose,partial);
+    }
+
     @Override public ResourceLocation getTextureLocation(Resident resident) {
         return portrait(resident.lookCode());
     }

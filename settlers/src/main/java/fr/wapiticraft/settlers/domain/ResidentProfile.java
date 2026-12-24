@@ -50,9 +50,11 @@ public record ResidentProfile(
     /** Only this cosmetic descriptor, and the resident's public name, need to travel to clients. */
     public record Look(int skin, int hair, int eyes, int face, int frame, int cut, Outfit outfit, int color, int accessory) {
         public Look {
-            skin=range(skin,8); hair=range(hair,12); eyes=range(eyes,6); face=range(face,4); frame=range(frame,2);
+            skin=range(skin,8); hair=range(hair,13); eyes=range(eyes,6); face=range(face,4); frame=range(frame,2);
             cut=range(cut,8); outfit=outfit==null ? Outfit.CASUAL : outfit; color=range(color,12); accessory=range(accessory,6);
         }
+        /** White hair is deliberately cosmetic: founders' Genes and inherited natural hair do not change. */
+        public Look elderly() { return new Look(skin,12,eyes,face,frame,cut,outfit,color,accessory); }
         public int packed() {
             return skin | hair<<3 | eyes<<7 | face<<10 | frame<<12 | cut<<13 | outfit.ordinal()<<16 | color<<19 | accessory<<23;
         }

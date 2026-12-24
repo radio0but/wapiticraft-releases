@@ -277,11 +277,16 @@ public final class WidowedHomeGameTests {
         h.assertTrue(baby.profile().familyName().equals(originalSurname)&&book.adoption(baby.getUUID())==null,"Care never rewrites parentage or surname");
         book.seen(level,baby,true);
         var reloaded=CivicBook.load(book.save(new CompoundTag(),level.registryAccess()),level.registryAccess());
-        h.assertTrue(reloaded.unions().size()==2&&reloaded.unions().stream().anyMatch(u->u.start()==0&&u.end()==1)
-            &&reloaded.unions().stream().anyMatch(u->u.start()==1&&u.end()<0),"Both dated unions survive the registry save/load");
+        // Other GameTest families share this world's civic registry. Verify our exact two unions,
+        // rather than assuming no other unrelated residents have ever married.
+        var hostUnions=reloaded.unions().stream().filter(u->u.pair().a().equals(host.getUUID())||u.pair().b().equals(host.getUUID())).toList();
+        var formerPair=CivicBook.UnionKey.of(host.getUUID(),late.getUUID());
+        var newPair=CivicBook.UnionKey.of(host.getUUID(),incoming.getUUID());
+        h.assertTrue(hostUnions.size()==2&&hostUnions.stream().anyMatch(u->u.pair().equals(formerPair)&&u.start()==0&&u.end()==1)
+            &&hostUnions.stream().anyMatch(u->u.pair().equals(newPair)&&u.start()==1&&u.end()<0),"Both dated unions survive the registry save/load");
         var graph=new CivicLineage(reloaded.tree(level,first,true),reloaded::adoption,reloaded.unions());
-        var old=graph.roots().stream().filter(id->graph.family(id).end()>=0).findFirst().orElseThrow();
-        var next=graph.roots().stream().filter(id->graph.family(id).spouse()!=null&&graph.family(id).end()<0).findFirst().orElseThrow();
+        var old=graph.roots().stream().filter(id->graph.family(id).spouse()!=null&&CivicBook.UnionKey.of(graph.family(id).first().id(),graph.family(id).spouse().id()).equals(formerPair)&&graph.family(id).end()>=0).findFirst().orElseThrow();
+        var next=graph.roots().stream().filter(id->graph.family(id).spouse()!=null&&CivicBook.UnionKey.of(graph.family(id).first().id(),graph.family(id).spouse().id()).equals(newPair)&&graph.family(id).end()<0).findFirst().orElseThrow();
         h.assertTrue(graph.children(old).size()==1&&graph.children(next).isEmpty(),"Only the original union shows the original child");
         var restored=SettlerCouples.load(couples.save(new CompoundTag(),level.registryAccess()),level.registryAccess());
         h.assertTrue(incoming.getUUID().equals(restored.partner(host.getUUID())),"New partnership survives a reload");
@@ -609,6 +614,57 @@ public final class WidowedHomeGameTests {
                 "Six oriented places have six separate approaches, including the two middle chairs");
         });
     }
+    @GameTest(template="household",batch="age_transition",timeoutTicks=100)
+    public static void familyChildTeenAdultElderTransitionsPreserveOwnershipAndGenes(GameTestHelper h) {
+        var level=h.getLevel();var server=level.getServer();
+        for(int x=0;x<10;x++)for(int z=0;z<8;z++)h.setBlock(new BlockPos(x,0,z),Blocks.STONE);
+        var a=bed(h,2,2);var b=bed(h,3,2);
+        var host=adult(h,"LifeStage host",new BlockPos(2,1,4),false);
+        var mate=adult(h,"LifeStage mate",new BlockPos(3,1,4),false);
+        h.assertTrue(SettlerCouples.get(level).pair(host,mate,level,level.getGameTime()),"Real test couple");
+        h.assertTrue(SettlerBeds.get(level).claimPair(level,new SettlerBeds.SlotPair(a,b),host.getUUID(),mate.getUUID(),false),"Parents claim double bed");
+        var fridgeAt=new BlockPos(1,1,0);
+        var fridge=Settlers.HOUSE_FRIDGE.get().defaultBlockState().setValue(HomeFurniture.FACING,Direction.SOUTH);
+        h.setBlock(fridgeAt,fridge);Settlers.HOUSE_FRIDGE.get().setPlacedBy(level,h.absolutePos(fridgeAt),fridge,null,ItemStack.EMPTY);
+        var reserve=(HouseholdStock)level.getBlockEntity(h.absolutePos(fridgeAt));
+        for(int i=0;i<HouseholdStock.CAPACITY;i++)reserve.deposit(i%2==0?host:mate,new ItemStack(Items.BREAD));
+        h.runAfterDelay(4,()->{
+            level.setDayTime(13000);host.homeLife().invalidate();mate.homeLife().invalidate();
+            host.startSleeping(a);mate.startSleeping(b);
+            var families=SettlerFamilies.get(level);
+            families.visitHome(host.getUUID().compareTo(mate.getUUID())<0?host:mate,level);
+            var child=families.childOf(level,host);
+            h.assertTrue(child!=null,"Actual birth generated child and cradle");
+            var crib=child.childhood().home().pos();
+            var genes=child.profile().genes();var look=child.profile().look();var personality=child.profile().personality();
+            var owned=child.getUUID();var stage=fr.wapiticraft.settlers.domain.ResidentAge.Stage.CHILD;
+            h.assertTrue(child.lifeStage()==stage&&child.isBaby()&&child.getAgeScale()==.5f,"Child stage and hitbox scale");
+            h.assertTrue(SettlerCradle.belongs(level,crib,owned)&&!level.getBlockState(crib).getValue(SettlerCradle.TEEN_BED),"Normal owned cradle");
+            child.advanceAge(child.age().teenStartTicks()-child.age().ticks());
+            h.assertTrue(child.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.TEEN&&child.isBaby()&&!child.age().fertile()
+                &&child.getAgeScale()==.75f,"Adolescent is intermediate size, dependent, infertile");
+            h.assertTrue(SettlerCradle.belongs(level,crib,owned)&&level.getBlockState(crib).getValue(SettlerCradle.TEEN_BED),"Same owned block becomes adolescent bed");
+            h.assertTrue(child.getSleepingPos().filter(crib::equals).isPresent()&&level.getBlockState(crib).getValue(SettlerCradle.OCCUPIED),"The sleeping teen's owned bed remains occupied");
+            h.assertTrue(families.hasDependent(level,host.getUUID())&&child.profile().look().equals(look),"Still dependent; original appearance preserved");
+            var saved=child.saveWithoutId(new CompoundTag());var restored=Settlers.RESIDENT.get().create(level);
+            restored.load(saved);
+            h.assertTrue(restored.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.TEEN&&restored.profile().genes().equals(genes)
+                &&restored.childhood().home().pos().equals(crib),"Teen stage derives from persisted age and owned home");
+            child.advanceAge((long)child.age().cradleDays()*24000L-child.age().ticks());
+            h.assertTrue(child.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.ADULT&&!child.isBaby()&&child.movingOut()
+                &&child.getAgeScale()==1f&&child.age().fertile(),"Adult starts moving out at original age");
+            h.assertTrue(level.getBlockState(crib).isAir()&&!families.hasDependent(level,host.getUUID()),"Only temporary bed removed; family can renew");
+            h.assertTrue(SettlerBed.hasLoadedPair(level,a)&&SettlerBed.hasLoadedPair(level,b),"Parents' double bed preserved");
+            child.advanceAge((long)child.age().fertilityEndDays()*24000L-child.age().ticks());
+            h.assertTrue(child.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER&&!child.age().fertile()
+                &&child.isAlive()&&child.getAgeScale()==.9f,"Elder alive but infertile");
+            h.assertTrue(ResidentProfile.Look.unpack(child.lookCode()).hair()==12&&child.profile().look().equals(look)
+                &&child.profile().genes().equals(genes)&&child.profile().personality().equals(personality),"White hair only changes rendering, not inherited traits");
+            host.stopSleeping();mate.stopSleeping();
+            h.succeed();
+        });
+    }
+
     @GameTest(template="household",batch="yule_cradle",timeoutTicks=800)
     public static void yuleChildLeavesRestaurantChairSleepsAndReturns(GameTestHelper h){
         var l=h.getLevel();var server=l.getServer();
