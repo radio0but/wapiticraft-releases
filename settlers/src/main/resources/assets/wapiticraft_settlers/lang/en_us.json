@@ -860,5 +860,10 @@
   "settlers.ticket.gifted": "Ticket offered.",
   "settlers.ticket.gift_refused": "This resident cannot accept this ticket.",
   "settlers.ticket.returned": "Ticket returned.",
-  "settlers.ticket.return_refused": "This ticket cannot be returned to this printer (invalid ticket, wrong show, or full stock)."
+  "settlers.ticket.return_refused": "This ticket cannot be returned to this printer (invalid ticket, wrong show, or full stock).",
+  "settlers.cradle.reservation.preview": "Preview the nursery and its future extension",
+  "settlers.cradle.reservation.controls": "Right click floor: reserve  |  R: rotate  |  Esc: cancel  |  Delete: clear reservation",
+  "settlers.cradle.reservation.saved": "Nursery space reserved. The cradle will appear when a child is born.",
+  "settlers.cradle.reservation.invalid": "Choose two clear, reachable blocks near this double bed. No blocks have been changed.",
+  "settlers.cradle.reservation.cleared": "Nursery reservation cleared."
 }

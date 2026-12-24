@@ -860,5 +860,10 @@
   "settlers.ticket.gifted": "Billet offert.",
   "settlers.ticket.gift_refused": "Ce Settler ne peut pas accepter ce billet.",
   "settlers.ticket.returned": "Billet remis à la billetterie.",
-  "settlers.ticket.return_refused": "Impossible de retourner ce billet (billet invalide, mauvais spectacle ou stock plein)."
+  "settlers.ticket.return_refused": "Impossible de retourner ce billet (billet invalide, mauvais spectacle ou stock plein).",
+  "settlers.cradle.reservation.preview": "Aperçu du berceau et de sa future extension",
+  "settlers.cradle.reservation.controls": "Clic droit sol : réserver  |  R : tourner  |  Échap : annuler  |  Suppr : effacer la réservation",
+  "settlers.cradle.reservation.saved": "Espace du berceau réservé. Il apparaîtra à la naissance d’un enfant.",
+  "settlers.cradle.reservation.invalid": "Choisis deux blocs libres et accessibles près du lit double. Aucun bloc modifié.",
+  "settlers.cradle.reservation.cleared": "Réservation du berceau effacée."
 }

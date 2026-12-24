@@ -628,14 +628,33 @@ public final class WidowedHomeGameTests {
         h.setBlock(fridgeAt,fridge);Settlers.HOUSE_FRIDGE.get().setPlacedBy(level,h.absolutePos(fridgeAt),fridge,null,ItemStack.EMPTY);
         var reserve=(HouseholdStock)level.getBlockEntity(h.absolutePos(fridgeAt));
         for(int i=0;i<HouseholdStock.CAPACITY;i++)reserve.deposit(i%2==0?host:mate,new ItemStack(Items.BREAD));
+        var pair=SettlerBeds.get(level).reservationPair(level,a);
+        h.assertTrue(pair!=null,"Recognize real physical double bed for reservation");
+        CradleReservations.Spot chosen=null;
+        search:for(int x=0;x<10;x++)for(int z=0;z<8;z++)for(Direction direction:Direction.Plane.HORIZONTAL){
+            var spot=new CradleReservations.Spot(h.absolutePos(new BlockPos(x,1,z)),direction);
+            if(SettlerFamilies.validReservation(level,a,b,spot)){chosen=spot;break search;}
+        }
+        h.assertTrue(chosen!=null,"Room has a safe invisible two-block nursery reservation");
+        var reserved=chosen;var reservations=CradleReservations.get(level);
+        h.assertTrue(reservations.reserve(level,pair,reserved)&&level.isEmptyBlock(reserved.pos())&&level.isEmptyBlock(reserved.foot()),"Reservation changes no blocks before birth");
+        var persisted=CradleReservations.load(reservations.save(new CompoundTag(),level.registryAccess()),level.registryAccess());
+        h.assertTrue(reserved.equals(persisted.forPair(level,b,a)),"Reservation survives save/load and canonical pair order");
+        level.setBlockAndUpdate(reserved.foot(),Blocks.STONE.defaultBlockState());
+        h.assertTrue(!SettlerFamilies.validReservation(level,a,b,reserved)&&!reservations.reserve(level,pair,reserved)&&reserved.equals(reservations.forPair(level,a,b)),"Blocked extension refuses reservation change without erasing existing preference");
+        h.assertTrue(level.getBlockState(reserved.foot()).is(Blocks.STONE),"No destruction of player's obstruction");
+        level.setBlockAndUpdate(reserved.foot(),Blocks.AIR.defaultBlockState());
+
         h.runAfterDelay(4,()->{
             level.setDayTime(13000);host.homeLife().invalidate();mate.homeLife().invalidate();
             host.startSleeping(a);mate.startSleeping(b);
             var families=SettlerFamilies.get(level);
+            h.assertTrue(SettlerFamilies.validReservation(level,a,b,reserved),"Reserved nursery still clear at birth time");
             families.visitHome(host.getUUID().compareTo(mate.getUUID())<0?host:mate,level);
             var child=families.childOf(level,host);
             h.assertTrue(child!=null,"Actual birth generated child and cradle");
             var crib=child.childhood().home().pos();
+            h.assertTrue(crib.equals(reserved.pos())&&level.getBlockState(crib).getValue(SettlerCradle.FACING)==reserved.facing(),"Real birth respects invisible reserved position and orientation");
             var genes=child.profile().genes();var look=child.profile().look();var personality=child.profile().personality();
             var owned=child.getUUID();var stage=fr.wapiticraft.settlers.domain.ResidentAge.Stage.CHILD;
             h.assertTrue(child.lifeStage()==stage&&child.isBaby()&&child.getAgeScale()==.5f,"Child stage and hitbox scale");
@@ -678,6 +697,9 @@ public final class WidowedHomeGameTests {
             h.assertTrue(child.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.ADULT&&!child.isBaby()&&child.movingOut()
                 &&child.getAgeScale()==1f&&child.age().fertile(),"Adult starts moving out at original age");
             h.assertTrue(level.getBlockState(crib).isAir()&&!families.hasDependent(level,host.getUUID()),"Only temporary bed removed; family can renew");
+            h.assertTrue(reserved.equals(reservations.forPair(level,a,b)),"Reservation remains for next child after temporary bed is removed");
+            reservations.clear(level,pair);
+            h.assertTrue(reservations.forPair(level,a,b)==null,"Explicit clear releases the invisible reservation");
             h.assertTrue(SettlerBed.hasLoadedPair(level,a)&&SettlerBed.hasLoadedPair(level,b),"Parents' double bed preserved");
             child.advanceAge((long)child.age().fertilityEndDays()*24000L-child.age().ticks());
             h.assertTrue(child.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER&&!child.age().fertile()

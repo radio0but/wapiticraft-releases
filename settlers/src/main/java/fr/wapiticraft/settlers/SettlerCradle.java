@@ -48,7 +48,8 @@ final class SettlerCradle extends BaseEntityBlock {
     @Override protected BlockState updateShape(BlockState state,Direction d,BlockState next,LevelAccessor level,BlockPos pos,BlockPos neighbor) {
         if(d==Direction.DOWN&&!next.isFaceSturdy(level,neighbor,Direction.UP)) return Blocks.AIR.defaultBlockState();
         if(d==state.getValue(FACING).getOpposite() && state.getValue(TEEN_BED))
-            state=state.setValue(LONG_TEEN_BED,next.isAir() && level.getBlockState(neighbor.below()).isFaceSturdy(level,neighbor.below(),Direction.UP));
+            state=state.setValue(LONG_TEEN_BED,next.isAir() && level.getBlockState(neighbor.below()).isFaceSturdy(level,neighbor.below(),Direction.UP)
+                &&(!(level instanceof ServerLevel server)||CradleReservations.get(server).canExtend(server,pos,neighbor)));
         return super.updateShape(state,d,next,level,pos,neighbor);
     }
 
@@ -77,7 +78,7 @@ final class SettlerCradle extends BaseEntityBlock {
 
     private static boolean canExtend(ServerLevel level,BlockPos pos,Direction facing){
         BlockPos foot=pos.relative(facing.getOpposite());
-        return level.hasChunkAt(foot)&&level.isEmptyBlock(foot)
+        return level.hasChunkAt(foot)&&level.isEmptyBlock(foot)&&CradleReservations.get(level).canExtend(level,pos,foot)
             &&level.getBlockState(foot.below()).isFaceSturdy(level,foot.below(),Direction.UP);
     }
 

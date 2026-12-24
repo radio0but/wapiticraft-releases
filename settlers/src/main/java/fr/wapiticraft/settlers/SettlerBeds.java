@@ -49,6 +49,7 @@ final class SettlerBeds extends SavedData {
 
     void forget(ServerLevel level,BlockPos head,Direction facing) {
         var pos=key(level,head);
+        CradleReservations.get(level).forget(level,head);
         if(!beds.containsKey(pos)) return;
         var former=beds.remove(pos);
         facings.remove(pos);
@@ -99,6 +100,12 @@ final class SettlerBeds extends SavedData {
         }
     }
 
+    SlotPair reservationPair(ServerLevel level,BlockPos head){
+        var group=row(level,head);
+        if(!group.complete()||group.slots().size()!=2)return null;
+        var a=group.slots().get(0);var b=group.slots().get(1);
+        return SettlerBed.hasLoadedPair(level,a)&&SettlerBed.hasLoadedPair(level,b)?new SlotPair(a,b):null;
+    }
     UUID ownerAt(ServerLevel level,BlockPos p){return owner(level,p);}
     boolean sameDouble(ServerLevel level,BlockPos a,BlockPos b){
         var group=row(level,a);
