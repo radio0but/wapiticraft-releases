@@ -6,9 +6,12 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
 final class SettlerModel extends PlayerModel<Resident> {
+    private boolean previouslyBent;
     SettlerModel(ModelPart root,boolean slim){super(root,slim);}
 
     @Override public void setupAnim(Resident r,float swing,float amount,float age,float yaw,float pitch){
+        // A model instance renders multiple residents. Reset the offsets left by the previous stoop.
+        if(previouslyBent){body.resetPose();head.resetPose();rightArm.resetPose();leftArm.resetPose();previouslyBent=false;}
         // Teenagers retain family behaviour, but no longer use the baby-proportioned model.
         young=r.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.CHILD;
         boolean seat=r.createSeatPosition()!=null;
@@ -69,9 +72,14 @@ final class SettlerModel extends PlayerModel<Resident> {
             leftSleeve.copyFrom(leftArm);
         }
         if(r.hasBentBack()&&!r.isSleeping()&&!seat&&!r.isPassenger()){
-            // Modest forward stoop. Keep positions and sleeping/sitting poses intact.
-            body.xRot+=.24F;head.xRot+=.10F;
-            jacket.copyFrom(body);hat.copyFrom(head);
+            // Rotate torso around hips, not the shoulders: no gap between torso and legs.
+            float bend=.30F,forward=Mth.sin(bend),rise=1F-Mth.cos(bend);
+            body.xRot+=bend;body.z-=12F*forward;body.y+=12F*rise;
+            head.xRot+=.10F;head.z-=12F*forward;head.y+=12F*rise;
+            rightArm.z-=10F*forward;leftArm.z-=10F*forward;
+            rightArm.y+=10F*rise;leftArm.y+=10F*rise;
+            jacket.copyFrom(body);hat.copyFrom(head);rightSleeve.copyFrom(rightArm);leftSleeve.copyFrom(leftArm);
+            previouslyBent=true;
         }
     }
 }
