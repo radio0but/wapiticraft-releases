@@ -50,6 +50,7 @@ public final class Resident extends PathfinderMob {
     private static final EntityDataAccessor<Integer> YULE_GREETING=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> YULE_DANCE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> LIFE_STAGE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AGING_EXPRESSION=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final ResidentAge.Stage[] LIFE_STAGES=ResidentAge.Stage.values();
     private net.minecraft.world.item.ItemStack sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
     private final CombatEquipment combatEquipment=new CombatEquipment();
@@ -206,9 +207,11 @@ public final class Resident extends PathfinderMob {
         var stage=life.stage();
         if(entityData.get(LIFE_STAGE)==stage.ordinal())return false;
         entityData.set(LIFE_STAGE,stage.ordinal());
-        if(identity!=null)entityData.set(LOOK,visibleLook(identity));
+        if(identity!=null){entityData.set(LOOK,visibleLook(identity));entityData.set(AGING_EXPRESSION,identity.genes().aging().expression(stage));}
         return true;
     }
+    public boolean hasBentBack(){return entityData!=null&&(entityData.get(AGING_EXPRESSION)&1)!=0;}
+    public boolean hasOrientationDifficulty(){return entityData!=null&&(entityData.get(AGING_EXPRESSION)&2)!=0;}
     private int visibleLook(ResidentProfile identity){
         return (life!=null&&life.stage()==ResidentAge.Stage.ELDER?identity.look().elderly():identity.look()).packed();
     }
@@ -352,6 +355,7 @@ public final class Resident extends PathfinderMob {
         builder.define(YULE_GREETING,0);
         builder.define(YULE_DANCE,false);
         builder.define(LIFE_STAGE,ResidentAge.Stage.ADULT.ordinal());
+        builder.define(AGING_EXPRESSION,0);
     }
 
     // A real Create cushion uses the same half-block seating surface as VenueSeat.
@@ -436,6 +440,7 @@ public final class Resident extends PathfinderMob {
         identity=profile;
         if (!level().isClientSide) {
             entityData.set(LOOK,visibleLook(profile));
+            entityData.set(AGING_EXPRESSION,profile.genes().aging().expression(lifeStage()));
             entityData.set(PROFILE_NAME,profile.fullName());
         }
     }
@@ -637,7 +642,7 @@ public final class Resident extends PathfinderMob {
         joiningCradle=childhood!=null&&tag.getBoolean("SettlerJoiningCradle");
         if (!level().isClientSide && tag.contains("ResidentProfile",Tag.TAG_COMPOUND))
             applyProfile(ResidentProfileTags.read(tag.getCompound("ResidentProfile"),getUUID()));
-        else identity=null;
+        else {identity=null;entityData.set(AGING_EXPRESSION,0);}
     }
 
     /** A background activity only: doors, floating and returning to bed take priority. */
@@ -646,7 +651,10 @@ public final class Resident extends PathfinderMob {
         VillageStroll() { super(Resident.this, .75D, 100, false); }
 
         @Override public boolean canUse() {
-            return !Resident.this.isSleeping() && !interest.migrant() && super.canUse();
+            // Defer only optional leisure, never food, family, shelter or defense goals.
+            return !Resident.this.isSleeping() && !interest.migrant()
+                && !(identity!=null&&identity.genes().aging().hesitatesDuringLeisure(lifeStage(),age().ticks(),getUUID().hashCode()))
+                && super.canUse();
         }
 
         @Override public boolean canContinueToUse() {

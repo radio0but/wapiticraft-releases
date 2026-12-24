@@ -639,6 +639,10 @@ public final class WidowedHomeGameTests {
             var genes=child.profile().genes();var look=child.profile().look();var personality=child.profile().personality();
             var owned=child.getUUID();var stage=fr.wapiticraft.settlers.domain.ResidentAge.Stage.CHILD;
             h.assertTrue(child.lifeStage()==stage&&child.isBaby()&&child.getAgeScale()==.5f,"Child stage and hitbox scale");
+            h.assertTrue(!child.hasBentBack()&&!child.hasOrientationDifficulty(),"Inherited health predisposition dormant in child");
+            var legacy=ResidentProfileTags.save(child.profile());legacy.remove("AgingGenes");
+            var migrated=ResidentProfileTags.read(legacy,child.getUUID());
+            h.assertTrue(migrated.look().equals(look)&&migrated.personality().equals(personality)&&migrated.equals(ResidentProfileTags.read(legacy,child.getUUID())),"Stable legacy migration preserves personality and presentation");
             h.assertTrue(SettlerCradle.belongs(level,crib,owned)&&!level.getBlockState(crib).getValue(SettlerCradle.TEEN_BED),"Normal owned cradle");
             var initialFacing=level.getBlockState(crib).getValue(SettlerCradle.FACING);
             var initialFoot=crib.relative(initialFacing.getOpposite());
@@ -680,6 +684,10 @@ public final class WidowedHomeGameTests {
                 &&child.isAlive()&&child.getAgeScale()==.9f,"Elder alive but infertile");
             h.assertTrue(ResidentProfile.Look.unpack(child.lookCode()).hair()==12&&child.profile().look().equals(look)
                 &&child.profile().genes().equals(genes)&&child.profile().personality().equals(personality),"White hair only changes rendering, not inherited traits");
+            int expression=genes.aging().expression(fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER);
+            h.assertTrue(child.hasBentBack()==((expression&1)!=0)&&child.hasOrientationDifficulty()==((expression&2)!=0),"Elder phenotype follows inherited alleles exactly");
+            var elderRestored=Settlers.RESIDENT.get().create(level);elderRestored.load(child.saveWithoutId(new CompoundTag()));
+            h.assertTrue(elderRestored.profile().genes().equals(genes)&&elderRestored.hasBentBack()==child.hasBentBack()&&elderRestored.hasOrientationDifficulty()==child.hasOrientationDifficulty(),"Elder genes and phenotype survive save/load without reroll");
             host.stopSleeping();mate.stopSleeping();
             h.succeed();
         });

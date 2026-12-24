@@ -68,5 +68,10 @@ final class SettlerModel extends PlayerModel<Resident> {
             rightSleeve.copyFrom(rightArm);
             leftSleeve.copyFrom(leftArm);
         }
+        if(r.hasBentBack()&&!r.isSleeping()&&!seat&&!r.isPassenger()){
+            // Modest forward stoop. Keep positions and sleeping/sitting poses intact.
+            body.xRot+=.24F;head.xRot+=.10F;
+            jacket.copyFrom(body);hat.copyFrom(head);
+        }
     }
 }

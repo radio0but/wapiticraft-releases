@@ -30,11 +30,26 @@ public record ResidentProfile(
         public Parent { Objects.requireNonNull(id); Objects.requireNonNull(profile); Objects.requireNonNull(role); }
     }
 
-    // Traits describe visual features for this game, not real genetics or eligibility to have children.
-    public record Genes(int skin, int naturalHair, int eyes, int face, int frame) {
+    /** Fictional diploid loci, not a biological model of human aging. */
+    public record AgingGenes(int postureA,int postureB,int navigationA,int navigationB) {
+        public AgingGenes {postureA=range(postureA,4);postureB=range(postureB,4);navigationA=range(navigationA,4);navigationB=range(navigationB,4);}
+        public static AgingGenes founder(UUID id){
+            var rng=rng(id.getMostSignificantBits()^Long.rotateLeft(id.getLeastSignificantBits(),27),0x280fd25fa78b3d1eL);
+            return new AgingGenes(rng.nextInt(4),rng.nextInt(4),rng.nextInt(4),rng.nextInt(4));
+        }
+        static AgingGenes inherit(UUID id,AgingGenes a,AgingGenes b){
+            var rng=rng(id.getMostSignificantBits()^Long.rotateLeft(id.getLeastSignificantBits(),27),0x6b2e8f8ef3a4b45cL);
+            return new AgingGenes(pick(rng,a.postureA,a.postureB),pick(rng,b.postureA,b.postureB),pick(rng,a.navigationA,a.navigationB),pick(rng,b.navigationA,b.navigationB));
+        }
+        public int expression(ResidentAge.Stage stage){return stage!=ResidentAge.Stage.ELDER?0:(postureA+postureB>=5?1:0)|(navigationA+navigationB>=5?2:0);}
+        public boolean hesitatesDuringLeisure(ResidentAge.Stage stage,long ticks,int phase){return (expression(stage)&2)!=0&&Math.floorMod(ticks+phase,1200L)<100;}
+        public int[] alleles(){return new int[]{postureA,postureB,navigationA,navigationB};}
+    }
+    // Appearance and late-life predispositions are saved independently of presentation and temperament.
+    public record Genes(int skin, int naturalHair, int eyes, int face, int frame, AgingGenes aging) {
         public Genes {
             skin=range(skin,8); naturalHair=range(naturalHair,7); eyes=range(eyes,6);
-            face=range(face,4); frame=range(frame,2);
+            face=range(face,4); frame=range(frame,2); Objects.requireNonNull(aging);
         }
     }
 
@@ -110,8 +125,9 @@ public record ResidentProfile(
         for (int attempt=0;a!=null && attempt<8 && (given.equals(a.profile.givenName)||given.equals(b.profile.givenName));attempt++)
             given=given(identity,gender);
         String family=surname==null ? choose(identity,FAMILIES) : surname.profile.familyName;
+        AgingGenes aging=a==null?AgingGenes.founder(id):AgingGenes.inherit(id,a.profile.genes.aging,b.profile.genes.aging);
         Genes genes=a==null ? new Genes(heredity.nextInt(8),heredity.nextInt(7),heredity.nextInt(6),
-            heredity.nextInt(4),heredity.nextInt(2)) : inheritGenes(heredity,a.profile.genes,b.profile.genes);
+            heredity.nextInt(4),heredity.nextInt(2),aging) : inheritGenes(heredity,a.profile.genes,b.profile.genes,aging);
         Temperament personality=a==null ? fresh(heredity) : inherit(heredity,a.profile.personality,b.profile.personality);
         int shopRoll=Math.floorMod(id.hashCode(),12);
         Interest interest=shopRoll<4 ? Interest.BOOKS : shopRoll<7 ? Interest.MUSIC : shopRoll<10 ? Interest.DECOR : Interest.GENERAL;
@@ -126,10 +142,10 @@ public record ResidentProfile(
         return choose(r,g==Gender.WOMAN?WOMEN:MEN);
     }
 
-    private static Genes inheritGenes(SplittableRandom r,Genes a,Genes b) {
+    private static Genes inheritGenes(SplittableRandom r,Genes a,Genes b,AgingGenes aging) {
         int pigment=r.nextBoolean() ? a.skin : b.skin;
         if (r.nextInt(4)==0) pigment=(a.skin+b.skin+r.nextInt(2))/2;
-        return new Genes(pigment,pick(r,a.naturalHair,b.naturalHair),pick(r,a.eyes,b.eyes),pick(r,a.face,b.face),pick(r,a.frame,b.frame));
+        return new Genes(pigment,pick(r,a.naturalHair,b.naturalHair),pick(r,a.eyes,b.eyes),pick(r,a.face,b.face),pick(r,a.frame,b.frame),aging);
     }
 
     private static Temperament fresh(SplittableRandom r) {

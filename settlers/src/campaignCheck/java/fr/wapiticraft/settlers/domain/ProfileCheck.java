@@ -44,6 +44,10 @@ public final class ProfileCheck {
             check(genes.naturalHair()==pa.genes().naturalHair() || genes.naturalHair()==pb.genes().naturalHair(),"natural hair inherited");
             check(genes.eyes()==pa.genes().eyes() || genes.eyes()==pb.genes().eyes(),"eyes inherited");
             check(genes.skin()>=Math.min(pa.genes().skin(),pb.genes().skin())&&genes.skin()<=Math.max(pa.genes().skin(),pb.genes().skin()),"skin in parental palette");
+            var ag=genes.aging();var aa=pa.genes().aging();var bb=pb.genes().aging();
+            check((ag.postureA()==aa.postureA()||ag.postureA()==aa.postureB())&&(ag.postureB()==bb.postureA()||ag.postureB()==bb.postureB()),"One posture allele from each parent");
+            check((ag.navigationA()==aa.navigationA()||ag.navigationA()==aa.navigationB())&&(ag.navigationB()==bb.navigationA()||ag.navigationB()==bb.navigationB()),"One orientation allele from each parent");
+            check(ag.expression(ResidentAge.Stage.CHILD)==0&&ag.expression(ResidentAge.Stage.TEEN)==0&&ag.expression(ResidentAge.Stage.ADULT)==0,"Dormant until elderly");
             var stats=child.personality().traits();
             for(int j=0;j<stats.length;j++) {
                 double mean=(pa.personality().traits()[j]+pb.personality().traits()[j])/2.0;
@@ -72,6 +76,10 @@ public final class ProfileCheck {
                 check((pixels[8+8*64]>>>24)==255 && (pixels[8+12*64]>>>24)==255,"visible head surface filled");
             }
         }
+        var healthy=new AgingGenes(0,1,1,2);var curved=new AgingGenes(3,3,0,1);var hesitant=new AgingGenes(0,1,3,3);var both=new AgingGenes(3,3,3,3);
+        check(healthy.expression(ResidentAge.Stage.ELDER)==0&&curved.expression(ResidentAge.Stage.ELDER)==1&&hesitant.expression(ResidentAge.Stage.ELDER)==2&&both.expression(ResidentAge.Stage.ELDER)==3,"All health phenotypes and combinations");
+        check(hesitant.hesitatesDuringLeisure(ResidentAge.Stage.ELDER,2,0)&&!hesitant.hesitatesDuringLeisure(ResidentAge.Stage.ELDER,130,0)&&!hesitant.hesitatesDuringLeisure(ResidentAge.Stage.ADULT,2,0),"Only elders with inherited orientation difficulty pause temporarily");
+        check(AgingGenes.inherit(new UUID(1,2),both,both).equals(both)&&AgingGenes.inherit(new UUID(1,2),healthy,healthy).expression(ResidentAge.Stage.ELDER)==0,"Inherited rather than rerolled at old age");
         check(wiggle>1600,"siblings not identical personality averages");
         check(looks.size()>400&&names.size()>275,"plenty of visual and name variation");
         check(genders.size()==3 && tones.size()==Tone.values().length && interests.size()==Interest.values().length && styles.size()==7,"each type represented");
