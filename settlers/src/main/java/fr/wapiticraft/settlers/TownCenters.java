@@ -218,6 +218,8 @@ final class TownCenters extends SavedData {
             var t=new Site(base,area);
             // Missing event kind is the legacy Yule tree format. Never recalculate the old footprint.
             var event=data.getString("EventKind");
+            // Persist the migration even if the center is not built or visited this season.
+            if(event.isEmpty())out.setDirty();
             if(!event.isEmpty()){
                 var driver=CONSTRUCTIONS.stream().filter(c->c.id().equals(event)).findFirst().orElse(null);
                 if(driver==null){out.unknownSites.put(base,data.copy());continue;}

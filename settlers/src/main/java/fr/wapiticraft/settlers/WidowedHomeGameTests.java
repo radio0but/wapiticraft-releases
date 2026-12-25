@@ -86,6 +86,7 @@ public final class WidowedHomeGameTests {
         var bits=new java.util.BitSet();bits.set(0,3);old.putLongArray("Placed",bits.toLongArray());
         var rows=new net.minecraft.nbt.ListTag();rows.add(old);var legacy=new CompoundTag();legacy.put("Sites",rows);
         var centers=TownCenters.load(legacy,l.registryAccess());
+        h.assertTrue(centers.isDirty(),"Legacy migration is saved even without another construction event");
         h.assertTrue(centers.hasSite()&&centers.centers().size()==1&&centers.centers().getFirst().base().equals(base)
             &&centers.centers().getFirst().footprint().equals(footprint),"Existing coordinates and square migrate unchanged");
         var same=centers.save(new CompoundTag(),l.registryAccess()).getList("Sites",10).getCompound(0);
