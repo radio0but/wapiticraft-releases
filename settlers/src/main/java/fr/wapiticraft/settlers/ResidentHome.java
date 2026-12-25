@@ -129,7 +129,10 @@ final class ResidentHome {
         if(r.hunger().urgent()&&!food.isEmpty())eat(level,r,food.removeFirst());
     }
     void feedAtCradle(ServerLevel level,Resident r){
-        if(!food.isEmpty()&&fridge(level,r)==null&&wantsMeal(level,r))eat(level,r,food.removeFirst());
+        var child=SettlerFamilies.get(level).childOf(level,r);
+        // Carry actual provisions to the nursery; an empty but registered fridge is not a reason to withhold food.
+        if(!food.isEmpty()&&child!=null&&child.distanceToSqr(r)<=64&&child.hunger().hungry()
+                &&(fridge(level,r)==null||child.hunger().urgent()))eat(level,r,food.removeFirst());
     }
     void useFridge(ServerLevel level,Resident r,HouseholdStock f){useFridge(level,r,f,null);}
     void useFridge(ServerLevel level,Resident r,HouseholdStock f,BlockPos chair){
@@ -138,6 +141,10 @@ final class ResidentHome {
             var meal=f.takeFood();
             if(meal.isEmpty()&&!food.isEmpty())meal=food.removeFirst();
             if(meal.isEmpty())break;
+            var child=SettlerFamilies.get(level).childOf(level,r);
+            if(child!=null&&child.hunger().urgent()&&child.distanceToSqr(r)>64&&foodCarried()<HouseholdStock.PORTABLE){
+                if(addFood(meal))break;
+            }
             eat(level,r,meal);
             if(chair!=null&&r.venueChair()!=null&&r.venueChair().equals(chair)){
                 var top=YuleParties.tabletop(level,chair);

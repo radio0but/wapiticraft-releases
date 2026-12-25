@@ -131,13 +131,13 @@ final class SettlerFamilies extends SavedData {
         var bond=SettlerCouples.get(level).bond(r.getUUID());
         return bond!=null&&bond.bereaved()&&dead(level,bond.partner());
     }
-    boolean soloChildUrgent(ServerLevel level,Resident r){
-        if(!solo(level,r))return false;
+    boolean childUrgent(ServerLevel level,Resident r){
         var child=childOf(level,r);
         return child!=null&&child.hunger().urgent();
     }
     boolean canFetchAsSurvivor(ServerLevel level,Resident r){
-        if(!solo(level,r)||!hasDependent(level,r.getUUID())||r.homeLife().foodCarried()>0)return false;
+        if(!hasDependent(level,r.getUUID())||r.homeLife().foodCarried()>0)return false;
+        if(!solo(level,r)&&(!childUrgent(level,r)||SettlerCouples.get(level).nearbyPartner(r,level)!=null))return false;
         var f=r.homeLife().fridge(level,r);
         if(f!=null)return f.low();
         var child=childOf(level,r);

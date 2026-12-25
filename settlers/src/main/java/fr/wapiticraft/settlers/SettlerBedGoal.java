@@ -62,7 +62,7 @@ final class SettlerBedGoal extends Goal {
     }
 
     private boolean shouldGoHome(ServerLevel level) {
-        return !resident.isBaby()&&!resident.isPassenger()&&!resident.interest().migrant()&&!resident.interest().returningHome()&&!resident.interest().showSoon(level)&&!resident.hunger().urgent()&&!SettlerFamilies.get(level).soloChildUrgent(level,resident)
+        return !resident.isBaby()&&!resident.isPassenger()&&!resident.interest().migrant()&&!resident.interest().returningHome()&&!resident.interest().showSoon(level)&&!resident.hunger().urgent()&&!SettlerFamilies.get(level).childUrgent(level,resident)
             && (bedtime(level) || resident.movingOut())&&!YuleParties.holdsBed(level,resident);
     }
 

@@ -565,7 +565,7 @@ public final class Resident extends PathfinderMob {
                             ||!SettlerCradle.belongs(level,crib.pos(),getUUID())) wakeFromCradle(level,crib.pos());
                 } else {
                     var claim=SettlerBeds.get(level).claimOf(getUUID());
-                    if (hunger.urgent() || interest.showSoon(level) || SettlerFamilies.get(level).soloChildUrgent(level,this)|| !SettlerBedGoal.bedtime(level)||claim==null||!claim.dimension().equals(level.dimension())
+                    if (hunger.urgent() || interest.showSoon(level) || SettlerFamilies.get(level).childUrgent(level,this)|| !SettlerBedGoal.bedtime(level)||claim==null||!claim.dimension().equals(level.dimension())
                             ||!getSleepingPos().filter(claim.pos()::equals).isPresent()) stopSleeping();
                 }
             }

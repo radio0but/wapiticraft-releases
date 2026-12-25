@@ -68,6 +68,30 @@ public final class TicketPrinterRenderGameTests {
   r.discard();h.succeed();
  }
  @GameTest(template="household", timeoutTicks=100)
+ public static void replacingGoalKeepsNewNavigationTarget(GameTestHelper h){
+  var l=h.getLevel();var start=h.absolutePos(new BlockPos(5,1,5));
+  var home=h.absolutePos(new BlockPos(2,1,5));var grocery=h.absolutePos(new BlockPos(8,1,5));
+  var outing=h.absolutePos(new BlockPos(5,1,8));
+  for(int x=1;x<=9;x++)for(int z=1;z<=9;z++){
+   var p=h.absolutePos(new BlockPos(x,1,z));l.setBlockAndUpdate(p.below(),Blocks.STONE.defaultBlockState());
+   l.setBlockAndUpdate(p,Blocks.AIR.defaultBlockState());l.setBlockAndUpdate(p.above(),Blocks.AIR.defaultBlockState());
+  }
+  var r=Settlers.RESIDENT.get().create(l);h.assertTrue(r!=null,"Resident created");r.setNoAi(true);
+  r.moveTo(start.getX()+.5,start.getY(),start.getZ()+.5,0,0);l.addFreshEntity(r);r.setOnGround(true);
+  var nav=r.getNavigation();var atHome=SettlerTravel.route(r,home);
+  h.assertTrue(atHome!=null&&nav.moveTo(atHome,1),"Old goal commits home");
+  var next=SettlerTravel.route(r,grocery);h.assertTrue(next!=null,"New hungry goal plans grocery");
+  var unused=SettlerTravel.route(r,outing);h.assertTrue(unused!=null,"Another query does not overwrite proposal");
+  nav.stop(); // GoalSelector stops old home after the new goal's canUse().
+  h.assertTrue(nav.moveTo(next,1),"Selected grocery proposal survives previous goal stop");
+  h.assertTrue(grocery.equals(nav.getTargetPos())&&grocery.equals(nav.getPath().getTarget()),"Live target and path both grocery, not obsolete home");
+  var local=nav.createPath(outing,0);h.assertTrue(local!=null,"Ordinary navigation probe succeeds");
+  h.assertTrue(grocery.equals(nav.getTargetPos()),"Ordinary uncommitted probe cannot redirect grocery journey");
+  nav.recomputePath();
+  h.assertTrue(grocery.equals(nav.getTargetPos())&&nav.getPath()!=null&&grocery.equals(nav.getPath().getTarget()),"Block update recalculation targets grocery too");
+  r.discard();h.succeed();
+ }
+ @GameTest(template="household", timeoutTicks=100)
  public static void adultBedWakeUsesReachableEntrySide(GameTestHelper h){
   var l=h.getLevel();var bed=h.absolutePos(new BlockPos(7,1,6));var approach=h.absolutePos(new BlockPos(7,1,4));
   var meal=h.absolutePos(new BlockPos(3,1,6));
@@ -105,6 +129,46 @@ public final class TicketPrinterRenderGameTests {
   for(int i=0;i<route.getNodeCount();i++){var n=route.getNode(i);
    h.assertTrue(n.x!=crib.getX()||n.z!=crib.getZ(),"Never walk or jump over any part of a crib");}
   r.discard();h.succeed();
+ }
+ @GameTest(template="household", timeoutTicks=400)
+ public static void hungryChildWakesBothParentsAndConsumesCarriedFood(GameTestHelper h){
+  var l=h.getLevel();l.setDayTime(1000);
+  for(int x=0;x<10;x++)for(int z=0;z<8;z++)h.setBlock(new BlockPos(x,0,z),Blocks.STONE);
+  var left=new BlockPos(2,1,2);var right=new BlockPos(3,1,2);
+  var foot=Settlers.BED.get().defaultBlockState().setValue(SettlerBed.FACING,Direction.NORTH);
+  for(var at:java.util.List.of(left,right)){
+   h.setBlock(at.south(),foot);h.setBlock(at,foot.setValue(SettlerBed.PART,net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+  }
+  var a=Settlers.RESIDENT.get().create(l);var b=Settlers.RESIDENT.get().create(l);
+  while(a.profile().gender()!=fr.wapiticraft.settlers.domain.ResidentProfile.Gender.NON_BINARY)a=Settlers.RESIDENT.get().create(l);
+  while(b.profile().gender()!=fr.wapiticraft.settlers.domain.ResidentProfile.Gender.NON_BINARY)b=Settlers.RESIDENT.get().create(l);
+  final var parent=a; final var mate=b;
+  var first=h.absolutePos(left);var second=h.absolutePos(right);
+  var pa=h.absolutePos(new BlockPos(2,1,4));var pb=h.absolutePos(new BlockPos(3,1,4));
+  parent.moveTo(pa.getX()+.5,pa.getY(),pa.getZ()+.5,0,0);mate.moveTo(pb.getX()+.5,pb.getY(),pb.getZ()+.5,0,0);
+  parent.setNoAi(true);mate.setNoAi(true);l.addFreshEntity(parent);l.addFreshEntity(mate);
+  h.assertTrue(SettlerCouples.get(l).pair(parent,mate,l,l.getGameTime()),"Parents form a real couple");
+  h.assertTrue(SettlerBeds.get(l).claimPair(l,new SettlerBeds.SlotPair(first,second),parent.getUUID(),mate.getUUID(),false),"Real shared bed");
+  var fp=new BlockPos(1,1,0);var state=Settlers.HOUSE_FRIDGE.get().defaultBlockState().setValue(HomeFurniture.FACING,Direction.SOUTH);
+  h.setBlock(fp,state);Settlers.HOUSE_FRIDGE.get().setPlacedBy(l,h.absolutePos(fp),state,null,net.minecraft.world.item.ItemStack.EMPTY);
+  var stock=(HouseholdStock)l.getBlockEntity(h.absolutePos(fp));
+  for(int i=0;i<HouseholdStock.CAPACITY;i++)stock.deposit(i%2==0?parent:mate,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD));
+  h.runAfterDelay(4,()->{
+   parent.homeLife().invalidate();mate.homeLife().invalidate();l.setDayTime(13000);
+   parent.startSleeping(first);mate.startSleeping(second);
+   var family=SettlerFamilies.get(l);family.visitHome(parent.getUUID().compareTo(mate.getUUID())<0?parent:mate,l);
+   var child=family.childOf(l,parent);h.assertTrue(child!=null,"Child is born in the actual nursery");
+   while(stock.foodCount()>0)stock.takeFood();
+   for(int i=0;i<6;i++)h.assertTrue(mate.homeLife().addFood(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD)),"Real provisions carried");
+   var hunger=new net.minecraft.nbt.CompoundTag();hunger.putInt("Food",3);child.hunger().load(hunger);
+   h.assertTrue(parent.hunger().points()>6&&mate.hunger().points()>6&&parent.isSleeping()&&mate.isSleeping(),"Both fed parents start sleeping while child is urgently hungry");
+   parent.setNoAi(false);mate.setNoAi(false);
+   h.runAfterDelay(3,()->h.assertTrue(!mate.isSleeping(),"Parent with real food wakes for the child even in a couple"));
+   h.succeedWhen(()->{
+    h.assertTrue(child.hunger().points()>6&&mate.homeLife().foodCarried()<6,"Child receives actual carried food during night");
+    h.assertTrue(stock.foodCount()==0,"No food materializes in the empty fridge");
+   });
+  });
  }
  @GameTest(template="household", timeoutTicks=100)
  public static void ticketHandoffInvalidatesOldCopies(GameTestHelper h){

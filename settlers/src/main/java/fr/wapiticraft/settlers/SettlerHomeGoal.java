@@ -13,7 +13,7 @@ final class SettlerHomeGoal extends Goal {
     private final boolean survivalOnly;
     private HouseholdStock stock;
     private BlockPos nursery;
-    private boolean guard;
+    private boolean guard,urgentCare;
     private Path path;
     private BlockPos target,chair;
     private boolean tableServed;
@@ -24,12 +24,21 @@ final class SettlerHomeGoal extends Goal {
                 ||r.isPassenger()||level.getGameTime()<nextTry||survivalOnly&&!mustEatNow(level))return false;
         nextTry=level.getGameTime()+20;
         var home=r.homeLife();
-        stock=null;path=null;target=null;chair=null;tableServed=false;
-        if(survivalOnly){
-            var fridge=home.fridge(level,r);
-            return fridge!=null&&fridge.foodCount()>0&&plan(level,fridge);
-        }
+        stock=null;path=null;target=null;chair=null;tableServed=false;guard=false;urgentCare=false;
         var families=SettlerFamilies.get(level);
+        if(survivalOnly){
+            nursery=families.nurseryOf(level,r);
+            urgentCare=nursery!=null&&families.childUrgent(level,r)&&home.foodCarried()>0;
+            if(urgentCare){
+                guard=true;
+                if(r.position().distanceToSqr(Vec3.atBottomCenterOf(nursery))<5.0)return true;
+                path=ResidentHome.route(level,r,nursery,false);
+                if(path!=null)return true;
+                guard=false;urgentCare=false;
+            }
+            var fridge=home.fridge(level,r);
+            return fridge!=null&&home.fridgeTask(level,r,fridge)&&plan(level,fridge);
+        }
         nursery=families.nurseryOf(level,r);
         guard=nursery!=null&&families.isGuardian(level,r);
         var fridge=home.fridge(level,r);
@@ -42,7 +51,7 @@ final class SettlerHomeGoal extends Goal {
         return path!=null;
     }
     private boolean mustEatNow(ServerLevel level){
-        return r.hunger().hungry()&&(!YuleParties.holdsBed(level,r)||r.hunger().urgent());
+        return SettlerFamilies.get(level).childUrgent(level,r)||r.hunger().hungry()&&(!YuleParties.holdsBed(level,r)||r.hunger().urgent());
     }
     private boolean plan(ServerLevel level,HouseholdStock s){
         if(s==null)return false;
@@ -68,9 +77,9 @@ final class SettlerHomeGoal extends Goal {
         if(r.isPassenger())return false;
         if(guard){
             var families=SettlerFamilies.get(level);
-            return families.isGuardian(level,r)&&!families.canFetchAsSurvivor(level,r);
+            return urgentCare?families.childUrgent(level,r)&&r.homeLife().foodCarried()>0:families.isGuardian(level,r)&&!families.canFetchAsSurvivor(level,r);
         }
-        return stock!=null&&!stock.isRemoved()&&(!survivalOnly||stock.foodCount()>0&&mustEatNow(level))
+        return stock!=null&&!stock.isRemoved()&&(!survivalOnly||mustEatNow(level)&&r.homeLife().fridgeTask(level,r,stock))
             &&(!r.getNavigation().isDone()||ResidentHome.close(r,target));
     }
     @Override public boolean requiresUpdateEveryTick(){return true;}
@@ -111,7 +120,7 @@ final class SettlerHomeGoal extends Goal {
         }
     }
     private boolean seekTable(ServerLevel level){
-        if(r.hunger().urgent()||!r.homeLife().wantsMeal(level,r)||stock.foodCount()==0||YuleParties.holdsBed(level,r))return false;
+        if(r.hunger().urgent()||SettlerFamilies.get(level).childUrgent(level,r)||!r.homeLife().wantsMeal(level,r)||stock.foodCount()==0||YuleParties.holdsBed(level,r))return false;
         var venues=VenueDirectory.get(level);
         for(var spot:YuleParties.homeSeats(level,ResidentHome.room(level,stock.getBlockPos()),stock.getBlockPos()).stream().limit(6).toList()){
             boolean nearby=ResidentHome.close(r,spot.approach())&&ResidentHome.sameSideOfWall(level,r,spot.approach());

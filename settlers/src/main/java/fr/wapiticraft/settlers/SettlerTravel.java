@@ -34,9 +34,12 @@ final class SettlerTravel {
     }
 
     static final class Navigation extends GroundPathNavigation {
-        private Path plannedTownPath;
-        private int plannedRange, travellingRange;
-        private boolean travelling, recomputingTownPath;
+        // GoalSelector can plan a replacement before calling stop() on the old goal.
+        // Proposals are tied to the Path instance, not transient navigation state.
+        private record Plan(int range,int padding,boolean above,int reach,boolean town) {}
+        private final WeakHashMap<Path,Plan> plans=new WeakHashMap<>();
+        private int travellingRange;
+        private boolean travelling, recomputingPath;
 
         Navigation(Resident resident, Level level) { super(resident, level); }
 
@@ -48,7 +51,7 @@ final class SettlerTravel {
                 .collect(Collectors.toUnmodifiableSet());
             if (loaded.isEmpty()) return null;
             int range=range(loaded);
-            Path result = probe(level, loaded, 8, false, 0, range);
+            Path result = probe(level, loaded, 8, false, 0, range,true);
             // A city route may initially point away from its destination to exit a
             // building or descend stairs. A straight-line budget can cut off a
             // perfectly walkable detour. Retry only a genuine partial result and
@@ -56,13 +59,12 @@ final class SettlerTravel {
             if(result!=null&&!result.canReach()&&result.getNodeCount()>1){
                 int extended=Math.min(132,Math.max(96,(int)Math.ceil(range*1.35)));
                 if(extended>range){
-                    result=probe(level,loaded,8,false,0,extended);
+                    result=probe(level,loaded,8,false,0,extended,true);
                     range=extended;
                 }
             }
             if (result == null || !result.canReach() || !loaded.contains(result.getTarget())) return null;
-            plannedTownPath = result;
-            plannedRange=range;
+            plans.put(result,new Plan(range,8,false,0,true));
             return result;
         }
 
@@ -79,9 +81,9 @@ final class SettlerTravel {
         }
         // Goal canUse probes must never overwrite the active navigation target or reset its stuck timer.
         // Vanilla createPath mutates those fields even when it produces only a partial, unreachable path.
-        private Path probe(ServerLevel level,Set<BlockPos> targets,int padding,boolean above,int reach,int range){
+        private Path probe(ServerLevel level,Set<BlockPos> targets,int padding,boolean above,int reach,int range,boolean town){
             if(!canUpdatePath()||mob.getY()<level.getMinBuildHeight())return null;
-            if(!claimQuota(level,range))return null;
+            if(town&&!claimQuota(level,range))return null;
             var evaluator=new net.minecraft.world.level.pathfinder.WalkNodeEvaluator();
             var live=getNodeEvaluator();evaluator.setCanPassDoors(live.canPassDoors());evaluator.setCanOpenDoors(live.canOpenDoors());
             evaluator.setCanFloat(live.canFloat());evaluator.setCanWalkOverFences(live.canWalkOverFences());
@@ -89,7 +91,7 @@ final class SettlerTravel {
             var finder=new net.minecraft.world.level.pathfinder.PathFinder(evaluator,nodes);
             BlockPos center=above?mob.blockPosition().above():mob.blockPosition();int radius=range+padding;
             var region=new net.minecraft.world.level.PathNavigationRegion(level,center.offset(-radius,-radius,-radius),center.offset(radius,radius,radius));
-            return finder.findPath(region,mob,targets,range,reach,range>48?2.5F:1.8F);
+            return finder.findPath(region,mob,targets,range,reach,town?(range>48?2.5F:1.8F):1.0F);
         }
         private Path compute(ServerLevel level,Set<BlockPos> targets,int padding,boolean above,int reach,boolean quota,int minimumRange){
             int range=Math.max(minimumRange,range(targets));
@@ -102,18 +104,21 @@ final class SettlerTravel {
         }
 
         @Override public boolean moveTo(Path candidate, double speed) {
-            boolean town = candidate != null && candidate == plannedTownPath;
-            plannedTownPath=null;
-            if(town&&level instanceof ServerLevel server){
-                // Commit only a selected route to the live navigator; this is where vanilla may set targetPos.
+            var plan = candidate==null?null:plans.remove(candidate);
+            if(plan!=null&&level instanceof ServerLevel server){
+                // Recreate the selected proposal through vanilla only on commitment.
+                // In particular, stop() on a previous goal cannot erase the new proposal.
                 BlockPos target=candidate.getTarget();
-                Path committed=compute(server,Set.of(target),8,false,0,false,plannedRange);
-                if(committed==null||!committed.canReach()||!target.equals(committed.getTarget()))return false;
+                Path committed=plan.town
+                    ?compute(server,Set.of(target),plan.padding,plan.above,plan.reach,false,plan.range)
+                    :super.createPath(Set.of(target),plan.padding,plan.above,plan.reach,(float)plan.range);
+                if(committed==null||(plan.town&&!committed.canReach())||!target.equals(committed.getTarget()))return false;
                 candidate=committed;
             }
+            boolean same=candidate!=null&&candidate==getPath();
             boolean kept = super.moveTo(candidate, speed);
-            travelling = kept && town;
-            travellingRange=travelling?plannedRange:0;
+            if(plan!=null){travelling=kept&&plan.town;travellingRange=travelling?plan.range:0;}
+            else if(!kept||!same){travelling=false;travellingRange=0;}
             return kept;
         }
 
@@ -128,25 +133,34 @@ final class SettlerTravel {
         }
 
         @Override public void recomputePath() {
-            recomputingTownPath = travelling && !isDone();
+            recomputingPath = true;
             try { super.recomputePath(); }
-            finally { recomputingTownPath = false; }
+            finally { recomputingPath = false; }
             if (travelling && getPath() != null && !getPath().canReach()) stop();
         }
 
-        @Override protected Path createPath(Set<BlockPos> targets, int padding, boolean above, int reach) {
-            if (!recomputingTownPath || !(level instanceof ServerLevel server))
-                return super.createPath(targets, padding, above, reach);
-            Set<BlockPos> loaded = targets.stream().filter(p -> server.hasChunkAt(p)
-                && p.closerThan(mob.blockPosition(), RADIUS + 2.0)
-                && server.getWorldBorder().isWithinBounds(p)).collect(Collectors.toUnmodifiableSet());
-            return loaded.isEmpty() ? null : compute(server, loaded, padding, above, reach,true,travellingRange);
+        @Override protected Path createPath(Set<BlockPos> targets,int padding,boolean above,int reach,float range) {
+            if(!(level instanceof ServerLevel server))return super.createPath(targets,padding,above,reach,range);
+            if(recomputingPath){
+                if(!travelling)return super.createPath(targets,padding,above,reach,range);
+                Set<BlockPos> loaded=targets.stream().filter(p->server.hasChunkAt(p)
+                    &&p.closerThan(mob.blockPosition(),RADIUS+2.0)&&server.getWorldBorder().isWithinBounds(p))
+                    .collect(Collectors.toUnmodifiableSet());
+                return loaded.isEmpty()?null:compute(server,loaded,padding,above,reach,true,travellingRange);
+            }
+            if(targets.isEmpty())return null;
+            // Ordinary vanilla probes must also be side-effect-free until a caller commits.
+            // Maintain ordinary follow range and 1.0 node-budget multiplier.
+            int localRange=(int)Math.ceil(range);
+            Path result=probe(server,targets,padding,above,reach,localRange,false);
+            if(result!=null)plans.put(result,new Plan(localRange,padding,above,reach,false));
+            return result;
         }
 
         @Override public void stop() {
             travelling = false;
             travellingRange=0;
-            plannedTownPath = null;
+            // Do not clear proposals: a replacing goal may have planned one before this stop.
             super.stop();
         }
     }

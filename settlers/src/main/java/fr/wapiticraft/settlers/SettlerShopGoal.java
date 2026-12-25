@@ -41,8 +41,8 @@ final class SettlerShopGoal extends Goal {
     @Override public boolean canUse() {
         if (!(resident.level() instanceof ServerLevel level) || !level.dimensionType().natural()
                 || resident.isBaby() || resident.isSleeping() || resident.isPassenger() || resident.isInWater() || level.getGameTime() < nextTry
-                || urgentOnly&&!resident.hunger().urgent()
-                || (!shoppingHour(level) && !resident.hunger().urgent()&&!SettlerFamilies.get(level).soloChildUrgent(level,resident))) return false;
+                || urgentOnly&&!resident.hunger().urgent()&&!SettlerFamilies.get(level).childUrgent(level,resident)
+                || (!shoppingHour(level) && !resident.hunger().urgent()&&!SettlerFamilies.get(level).childUrgent(level,resident))) return false;
         long now = level.getGameTime();
         nextTry = now + 40 + Math.floorMod(resident.getId(), 19);
         shop = null;
@@ -52,12 +52,17 @@ final class SettlerShopGoal extends Goal {
         var home=resident.homeLife();
         var families=SettlerFamilies.get(level);
         boolean urgent=resident.hunger().urgent();
+        boolean childEmergency=families.childUrgent(level,resident);
+        if(childEmergency&&!urgent){
+            var fridge=home.fridge(level,resident);
+            if(home.foodCarried()>0||fridge!=null&&fridge.foodCount()>0)return false;
+        }
         boolean grocery=(home.reserveNeedsFood(level,resident)||urgent&&home.foodCarried()==0)
-            &&(urgent||life.due(ShopCategory.GROCER,now)||families.soloChildUrgent(level,resident));
+            &&(urgent||life.due(ShopCategory.GROCER,now)||families.childUrgent(level,resident));
         if(families.isGuardian(level,resident))
             // Keep a guardian home ordinarily, but do not sacrifice the caregiver to starvation.
             return (families.canFetchAsSurvivor(level,resident)||urgent&&home.foodCarried()==0)&&grocery&&choose(level,ShopCategory.GROCER,now);
-        if(urgent)return grocery&&choose(level,ShopCategory.GROCER,now);
+        if(urgent||childEmergency)return grocery&&choose(level,ShopCategory.GROCER,now);
         if(resident.interest().returningHome())return false;
         if((home.fridge(level,resident)!=null||life.foodFirst(resident))&&grocery&&choose(level,ShopCategory.GROCER,now))return true;
         if(home.hasGoods())return false;
@@ -132,8 +137,8 @@ final class SettlerShopGoal extends Goal {
                 || level.getGameTime() >= deadline || shop == null || !shop.enabled()) return false;
         var family=SettlerFamilies.get(level);
         if(family.isGuardian(level,resident)&&!(intent==ShopCategory.GROCER&&(family.canFetchAsSurvivor(level,resident)||resident.hunger().urgent()&&resident.homeLife().foodCarried()==0)))return false;
-        if (intent != ShopCategory.GROCER && resident.hunger().urgent()) return false;
-        if (!shoppingHour(level) && !(intent==ShopCategory.GROCER&&(resident.hunger().urgent()||family.soloChildUrgent(level,resident)))) return false;
+        if (intent != ShopCategory.GROCER && (resident.hunger().urgent()||family.childUrgent(level,resident))) return false;
+        if (!shoppingHour(level) && !(intent==ShopCategory.GROCER&&(resident.hunger().urgent()||family.childUrgent(level,resident)))) return false;
         return level.hasChunkAt(shop.getBlockPos()) && level.getBlockEntity(shop.getBlockPos()) == shop;
     }
 
