@@ -39,6 +39,17 @@ final class SettlerCradle extends BaseEntityBlock {
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){return new Claim(pos,state);}
     @Override public RenderShape getRenderShape(BlockState state){return RenderShape.MODEL;}
     @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){return SHAPE;}
+    // The crib has a 10/16-block rail. Vanilla's default LAND path classification treats
+    // partial collision as open floor, which sends adults into the rail indefinitely.
+    // Classify it as a barrier, like a fence, so agents route around instead of climbing
+    // through an occupied child's bed. The child still approaches an adjacent clear side.
+    @Override public net.minecraft.world.level.pathfinder.PathType getBlockPathType(
+            BlockState state,BlockGetter level,BlockPos pos,net.minecraft.world.entity.Mob mob){
+        return net.minecraft.world.level.pathfinder.PathType.FENCE;
+    }
+    @Override protected boolean isPathfindable(BlockState state,net.minecraft.world.level.pathfinder.PathComputationType type){
+        return false;
+    }
 
     @Override protected BlockState updateShape(BlockState state,Direction d,BlockState next,LevelAccessor level,BlockPos pos,BlockPos neighbor) {
         if(d==Direction.DOWN&&!next.isFaceSturdy(level,neighbor,Direction.UP)) return Blocks.AIR.defaultBlockState();

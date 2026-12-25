@@ -167,6 +167,29 @@ public final class Resident extends PathfinderMob {
     void arrivedAtCradle(){joiningCradle=false;}
     // When a Settler climbs out of a custom cradle, use the same clear side
     // they approached instead of Minecraft's default bed wake-up offset.
+    // The entry-side floor cell is also the safest waking position for a custom adult bed.
+    private BlockPos adultBedApproach;
+    void sleepInBed(BlockPos bed,BlockPos approach){
+        adultBedApproach=approach.immutable();
+        startSleeping(bed);
+    }
+    @Override public void stopSleeping(){
+        var bed=getSleepingPos().orElse(null);
+        var approach=adultBedApproach;
+        adultBedApproach=null;
+        super.stopSleeping();
+        if(!(level() instanceof ServerLevel level)||bed==null||approach==null||isBaby()
+                ||!SettlerBed.hasLoadedPair(level,bed)) return;
+        var foot=SettlerBed.foot(bed,level.getBlockState(bed));
+        // Like the vanilla waking offset, this moves only onto an adjacent floor cell.
+        // Never choose a new location through a wall or with an obstructed standing body.
+        if(!(approach.distManhattan(bed)==1||approach.distManhattan(foot)==1)
+                ||!SettlerFamilies.walkable(level,approach)) return;
+        var point=net.minecraft.world.phys.Vec3.atBottomCenterOf(approach);
+        if(!level.noCollision(this,getBoundingBox().move(point.subtract(position()))))return;
+        getNavigation().stop();setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        setPos(point.x,point.y,point.z);
+    }
     private BlockPos cradleApproach;
     void sleepInCradle(BlockPos crib,BlockPos approach){
         cradleApproach=approach.immutable();
@@ -290,8 +313,29 @@ public final class Resident extends PathfinderMob {
         mourned.add(id);while(mourned.size()>32)mourned.removeFirst();
     }
     void resumeAfterLoad(){
+        // Create seat mounts outlive the transient AI activity after a save/reload.
+        if(level() instanceof ServerLevel level) releaseCreateSeat(level);
+    }
+    /** A free Create cushion is furniture, never a resident's permanent destination. */
+    void recoverUnexpectedCreateSeat(ServerLevel level){
         if(getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity
-                &&level().getBlockState(getVehicle().blockPosition()).getBlock() instanceof VenueSeat)stopRiding();
+                &&venueChair()==null) releaseCreateSeat(level);
+    }
+    private void releaseCreateSeat(ServerLevel level){
+        if(!(getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity))return;
+        BlockPos origin=getVehicle().blockPosition();
+        stopRiding();
+        // Use the same adjacent-floor safety checks as the musician seat exit.
+        for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL){
+            var p=origin.relative(dir);
+            if(!level.hasChunkAt(p)||!level.getWorldBorder().isWithinBounds(p)
+                    ||!level.getFluidState(p).isEmpty()
+                    ||!level.getBlockState(p.below()).isFaceSturdy(level,p.below(),net.minecraft.core.Direction.UP))continue;
+            var v=net.minecraft.world.entity.vehicle.DismountHelper.findSafeDismountLocation(getType(),level,p,false);
+            if(v!=null&&net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level,v,this,net.minecraft.world.entity.Pose.STANDING)){
+                dismountTo(v.x,v.y,v.z);setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);break;
+            }
+        }
     }
     void adminRemove(ServerLevel level){
         if(isSleeping())stopSleeping();
@@ -416,6 +460,7 @@ public final class Resident extends PathfinderMob {
         applyProfile(ResidentProfile.child(getUUID(),a,b,surnameParent));
     }
 
+    String activeGoalsForDiagnostics(){return goalSelector.getAvailableGoals().stream().filter(g->g.isRunning()).map(g->g.getGoal().getClass().getSimpleName()).sorted().collect(java.util.stream.Collectors.joining(","));}
     ResidentShopLife shopLife() { return shopLife; }
     public Resident(EntityType<? extends Resident> type, Level level) {
         super(type, level);
@@ -440,7 +485,9 @@ public final class Resident extends PathfinderMob {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new SettlerDefenseGoal(this));
-        goalSelector.addGoal(3, new SettlerHomeGoal(this,true));
+        // When starving, let a reachable stocked grocery take precedence over a failed home trip.
+        goalSelector.addGoal(3, new SettlerShopGoal(this,true));
+        goalSelector.addGoal(4, new SettlerHomeGoal(this,true));
         goalSelector.addGoal(3, new YuleAudienceGoal(this));
         goalSelector.addGoal(4, new SettlerAdoptionGoal(this));
         goalSelector.addGoal(4, new SettlerCradleGoal(this));
@@ -465,6 +512,7 @@ public final class Resident extends PathfinderMob {
     @Override public void tick() {
         if (level() instanceof ServerLevel civicLevel) {
             if(firstInterestTick){firstInterestTick=false;interest.recoverConcertReturn(civicLevel,this);resumeAfterLoad();}
+            if(!isNoAi())recoverUnexpectedCreateSeat(civicLevel);
             var civic=CivicBook.get(civicLevel);
             boolean newborn=civicEpoch<0;
             if(newborn)civicEpoch=civic.epoch();
@@ -541,6 +589,7 @@ public final class Resident extends PathfinderMob {
         var sightings=musicMemory.save();
         if(!sightings.isEmpty()) tag.put("SettlerMusicMemory",sightings);
         if(childhood!=null) tag.put("SettlerChildhood",childhood.save());
+        if(adultBedApproach!=null&&isSleeping())tag.putLong("SettlerBedApproach",adultBedApproach.asLong());
         if(movingOut) tag.putBoolean("SettlerMovingOut",true);
         if(joiningCradle)tag.putBoolean("SettlerJoiningCradle",true);
         if (level() instanceof ServerLevel level) {
@@ -568,6 +617,7 @@ public final class Resident extends PathfinderMob {
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        adultBedApproach=tag.contains("SettlerBedApproach")?BlockPos.of(tag.getLong("SettlerBedApproach")):null;
         sheathedSword=net.minecraft.world.item.ItemStack.parseOptional(registryAccess(),tag.getCompound("SettlerSheathedSword"));
         if(!CombatEquipment.weapon(sheathedSword))sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
         combatEquipment.load(this,tag.getCompound("SettlerCombatEquipment"));

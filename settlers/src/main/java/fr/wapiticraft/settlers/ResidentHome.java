@@ -174,13 +174,8 @@ final class ResidentHome {
     }
     static Path exactPath(Resident r,Set<BlockPos> aims){
         if(aims.isEmpty())return null;
-        if(aims.stream().noneMatch(p -> p.closerThan(r.blockPosition(), 33))) return SettlerTravel.route(r,aims);
-        var nav=r.getNavigation();
-        nav.setMaxVisitedNodesMultiplier(1.8F);
-        try{
-            var p=nav.createPath(aims,0);
-            return p!=null&&p.canReach()&&aims.contains(p.getTarget())?p:null;
-        }finally{nav.resetMaxVisitedNodesMultiplier();}
+        // Home candidates are also speculative (fridge, wardrobe, nursery); use the side-effect-free planner.
+        return SettlerTravel.route(r,aims);
     }
     static Path route(ServerLevel level,Resident r,BlockPos site,boolean furniture){
         return exactPath(r,approaches(level,site,furniture));

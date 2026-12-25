@@ -159,6 +159,12 @@ public final class MusicianEntity extends PathfinderMob implements GuitarPerform
                 .anyMatch(goal->goal.getGoal() instanceof ShowTravelGoal show && show.waitingAtBandStation(contract));
     }
 
+    void recoverUnexpectedCreateSeat(ServerLevel level) {
+        // An unowned Create cushion can trap a wandering musician just like an instrument seat.
+        if(!isPerforming() && !holdsShowSeat() && ShowTravelGoal.canLeaveSeat(this))
+            ShowTravelGoal.leaveOrdinarySeat(this,level,hasRestriction()?getRestrictCenter():blockPosition());
+    }
+
     boolean holdsShowSeat() {
         return goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning())
                 .anyMatch(goal -> goal.getGoal() instanceof ShowTravelGoal show && show.holdsShowSeat());
@@ -539,12 +545,7 @@ public final class MusicianEntity extends PathfinderMob implements GuitarPerform
                     MusicianNeeds.sleepReturnRequested(this), hasRestriction(),
                     hasRestriction() ? getRestrictCenter() : blockPosition(), runningGoals);
         }
-        if (level() instanceof ServerLevel server && isPassenger() && !isPerforming()
-                && getVehicle() != null && server.hasChunkAt(getVehicle().blockPosition())
-                && InstrumentSeatRegistry.isInstrumentSeat(server, getVehicle().blockPosition())
-                && !holdsShowSeat()) {
-            ShowTravelGoal.leaveOrdinarySeat(this,server,getRestrictCenter());
-        }
+        if (level() instanceof ServerLevel server && !isNoAi()) recoverUnexpectedCreateSeat(server);
         if (level() instanceof ServerLevel server) MusicianPractice.tickRecovery(this, server);
         holdSleepingPosition();
         if (!recruited && level() instanceof ServerLevel server) {

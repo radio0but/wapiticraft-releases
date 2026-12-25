@@ -134,15 +134,7 @@ final class SettlerBedGoal extends Goal {
             }
         }
         if (candidates.isEmpty()) return null;
-        if (!head.closerThan(resident.blockPosition(), 33)) return SettlerTravel.route(resident, candidates);
-        var nav = resident.getNavigation();
-        nav.setMaxVisitedNodesMultiplier(2.0F);
-        try {
-            Path result = nav.createPath(candidates, 0);
-            return result != null && result.canReach() && candidates.contains(result.getTarget()) ? result : null;
-        } finally {
-            nav.resetMaxVisitedNodesMultiplier();
-        }
+        return SettlerTravel.route(resident, candidates);
     }
 
     private static boolean openApproach(ServerLevel level, Resident resident, BlockPos p) {
@@ -182,7 +174,7 @@ final class SettlerBedGoal extends Goal {
                 && resident.position().distanceToSqr(Vec3.atBottomCenterOf(targetBed)) < 5.65D) {
             resident.getNavigation().stop();
             if(resident.movingOut()) resident.arrivedAtNewHome(targetBed);
-            if(bedtime(level)) resident.startSleeping(targetBed);
+            if(bedtime(level)) resident.sleepInBed(targetBed,approach);
         }
     }
 

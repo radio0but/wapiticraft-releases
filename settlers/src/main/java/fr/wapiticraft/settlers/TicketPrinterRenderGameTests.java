@@ -35,6 +35,78 @@ public final class TicketPrinterRenderGameTests {
   resident.stopRiding();resident.discard();h.succeed();
  }
  @GameTest(template="household", timeoutTicks=100)
+ public static void hungrySettlerLeavesUnplannedCreateCushion(GameTestHelper h){
+  var l=h.getLevel();var seat=h.absolutePos(new BlockPos(4,1,4));
+  for(var dir:Direction.Plane.HORIZONTAL)l.setBlockAndUpdate(seat.relative(dir).below(),Blocks.STONE.defaultBlockState());
+  l.setBlockAndUpdate(seat.below(),Blocks.STONE.defaultBlockState());
+  var ordinary=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create","green_seat"));
+  l.setBlockAndUpdate(seat,ordinary.defaultBlockState());
+  var r=Settlers.RESIDENT.get().create(l);h.assertTrue(r!=null,"Settler created");
+  r.moveTo(seat.getX()+.5,seat.getY(),seat.getZ()+.5,0,0);l.addFreshEntity(r);
+  r.hunger().eat(0);var hunger=new net.minecraft.nbt.CompoundTag();hunger.putInt("Food",2);r.hunger().load(hunger);
+  com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(l,seat,r);
+  h.assertTrue(r.isPassenger(),"Real Create cushion mounted");
+  h.runAfterDelay(5,()->{h.assertTrue(!r.isPassenger(),"Hungry resident left ordinary cushion without player intervention");
+   h.assertTrue(!r.blockPosition().equals(seat),"Resident is no longer on original cushion");r.discard();h.succeed();});
+ }
+ @GameTest(template="household", timeoutTicks=100)
+ public static void failedGroceryProbeDoesNotReplaceActiveHomeRoute(GameTestHelper h){
+  var level=h.getLevel();var start=h.absolutePos(new BlockPos(3,1,3));var home=h.absolutePos(new BlockPos(6,1,3));var blocked=h.absolutePos(new BlockPos(8,1,8));
+  for(int x=2;x<=9;x++)for(int z=2;z<=9;z++){
+   var p=h.absolutePos(new BlockPos(x,1,z));level.setBlockAndUpdate(p.below(),Blocks.STONE.defaultBlockState());
+   level.setBlockAndUpdate(p,Blocks.AIR.defaultBlockState());level.setBlockAndUpdate(p.above(),Blocks.AIR.defaultBlockState());
+  }
+  for(int x=-1;x<=1;x++)for(int y=0;y<=2;y++)for(int z=-1;z<=1;z++)level.setBlockAndUpdate(blocked.offset(x,y,z),Blocks.STONE.defaultBlockState());
+  var r=Settlers.RESIDENT.get().create(level);h.assertTrue(r!=null,"Settler created");r.setNoAi(true);
+  r.moveTo(start.getX()+.5,start.getY(),start.getZ()+.5,0,0);level.addFreshEntity(r);r.setOnGround(true);
+  var nav=r.getNavigation();var route=SettlerTravel.route(r,home);
+  h.assertTrue(route!=null&&nav.moveTo(route,1.0),"Reachable home route committed");
+  h.assertTrue(home.equals(nav.getTargetPos()),"Live route targets home");
+  var failed=SettlerTravel.route(r,blocked);
+  h.assertTrue(failed==null,"Solid occupied destination produces no accepted route");
+  h.assertTrue(home.equals(nav.getTargetPos())&&nav.getPath()!=null&&home.equals(nav.getPath().getTarget()),"Failed probe leaves the active home route intact");
+  r.discard();h.succeed();
+ }
+ @GameTest(template="household", timeoutTicks=100)
+ public static void adultBedWakeUsesReachableEntrySide(GameTestHelper h){
+  var l=h.getLevel();var bed=h.absolutePos(new BlockPos(7,1,6));var approach=h.absolutePos(new BlockPos(7,1,4));
+  var meal=h.absolutePos(new BlockPos(3,1,6));
+  for(int x=2;x<=9;x++)for(int z=2;z<=9;z++){
+   var p=h.absolutePos(new BlockPos(x,1,z));l.setBlockAndUpdate(p.below(),Blocks.STONE.defaultBlockState());
+   l.setBlockAndUpdate(p,Blocks.AIR.defaultBlockState());l.setBlockAndUpdate(p.above(),Blocks.AIR.defaultBlockState());
+  }
+  var state=Settlers.BED.get().defaultBlockState().setValue(SettlerBed.FACING,Direction.SOUTH);
+  l.setBlockAndUpdate(bed.north(),state);l.setBlockAndUpdate(bed,state.setValue(SettlerBed.PART,net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+  var wardrobe=h.absolutePos(new BlockPos(5,1,7));var furniture=Settlers.WARDROBE.get().defaultBlockState();
+  l.setBlockAndUpdate(wardrobe,furniture);Settlers.WARDROBE.get().setPlacedBy(l,wardrobe,furniture,null,net.minecraft.world.item.ItemStack.EMPTY);
+  var r=Settlers.RESIDENT.get().create(l);h.assertTrue(r!=null,"Adult created");r.setNoAi(true);
+  r.moveTo(approach.getX()+.5,approach.getY(),approach.getZ()+.5,0,0);l.addFreshEntity(r);r.setOnGround(true);
+  r.sleepInBed(bed,approach);h.assertTrue(r.isSleeping(),"Adult really in custom bed");r.stopSleeping();
+  h.assertTrue(approach.equals(r.blockPosition())&&l.noCollision(r,r.getBoundingBox()),"Wake on the actual clear entry side, not the cramped opposite corner");
+  var route=SettlerTravel.route(r,meal);h.assertTrue(route!=null&&route.canReach(),"Open floor route is available immediately after waking");
+  r.discard();h.succeed();
+ }
+ @GameTest(template="household", timeoutTicks=100)
+ public static void cradleRailIsNotWalkableFloorToFridge(GameTestHelper h){
+  var l=h.getLevel();var crib=h.absolutePos(new BlockPos(5,1,6));var start=h.absolutePos(new BlockPos(6,1,6));
+  var target=h.absolutePos(new BlockPos(3,1,7));
+  for(int x=2;x<=9;x++)for(int z=2;z<=9;z++){
+   var p=h.absolutePos(new BlockPos(x,1,z));l.setBlockAndUpdate(p.below(),Blocks.STONE.defaultBlockState());
+   l.setBlockAndUpdate(p,Blocks.AIR.defaultBlockState());l.setBlockAndUpdate(p.above(),Blocks.AIR.defaultBlockState());
+  }
+  l.setBlockAndUpdate(crib,Settlers.CRADLE.get().defaultBlockState());
+  var wardrobe=crib.south();var furniture=Settlers.WARDROBE.get().defaultBlockState();
+  l.setBlockAndUpdate(wardrobe,furniture);Settlers.WARDROBE.get().setPlacedBy(l,wardrobe,furniture,null,net.minecraft.world.item.ItemStack.EMPTY);
+  var r=Settlers.RESIDENT.get().create(l);h.assertTrue(r!=null,"Parent created");r.setNoAi(true);
+  r.moveTo(start.getX()+.2375,start.getY(),start.getZ()+.4968,0,0);l.addFreshEntity(r);r.setOnGround(true);
+  h.assertTrue(l.getBlockState(crib).getBlockPathType(l,crib,r)==net.minecraft.world.level.pathfinder.PathType.FENCE,
+      "Physical 10/16 rail is not a walkable cell or jumpable shortcut");
+  var route=SettlerTravel.route(r,target);h.assertTrue(route!=null&&route.canReach(),"Fridge approach reachable by a real detour");
+  for(int i=0;i<route.getNodeCount();i++){var n=route.getNode(i);
+   h.assertTrue(n.x!=crib.getX()||n.z!=crib.getZ(),"Never walk or jump over any part of a crib");}
+  r.discard();h.succeed();
+ }
+ @GameTest(template="household", timeoutTicks=100)
  public static void ticketHandoffInvalidatesOldCopies(GameTestHelper h){
   var key=new ShowTickets.Key(java.util.UUID.randomUUID(),30000,false,1,2);
   var ticket=new ShowTickets.Ticket(key,java.util.UUID.randomUUID());
