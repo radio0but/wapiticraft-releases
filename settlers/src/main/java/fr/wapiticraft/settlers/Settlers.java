@@ -158,6 +158,7 @@ public final class Settlers {
         bus.addListener(EncoreHall::offer);
         bus.addListener(ShopNetwork::register);
         bus.addListener(CivicNetwork::register);
+        bus.addListener(CradleReservationNetwork::register);
         bus.addListener(YuleSeason::registerNetwork);
         bus.addListener(SettlerConversation::register);
         bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) -> {
@@ -168,6 +169,7 @@ public final class Settlers {
         NeoForge.EVENT_BUS.addListener(ShowTickets::watch);
         NeoForge.EVENT_BUS.addListener(ShowTickets::leave);
         NeoForge.EVENT_BUS.addListener(CivicNetwork::pick);
+        NeoForge.EVENT_BUS.addListener(CradleReservationNetwork::pick);
         NeoForge.EVENT_BUS.addListener(CivicFunerals::tick);
         NeoForge.EVENT_BUS.addListener(Resident::civicJoin);
         NeoForge.EVENT_BUS.addListener(SettlerMonsterTargeting::tick);

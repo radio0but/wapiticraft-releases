@@ -52,6 +52,7 @@ public final class ShopPreview {
         selection=update; level=mc.level; until=level.getGameTime()+6000;
         if (!returning) height=update.height();
         if (update.count()==3) mc.setScreen(new ShopConfirmScreen(update,height));
+        else if (mc.screen instanceof ShopConfirmScreen) mc.setScreen(null);
     }
 
     static void send(int action,int value) {
@@ -60,11 +61,13 @@ public final class ShopPreview {
     static void height(int value) { height=value; }
 
     @SubscribeEvent public static void keyboard(InputEvent.Key event) {
-        // Escape in the review screen returns to the preview; Escape in the world discards it.
+        // Escape in the review screen returns to the preview; in the world it
+        // undoes one picked point. Only an empty draft is cancelled.
         var mc=Minecraft.getInstance();
         if (active() && (mc.screen==null || mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen)
                 && event.getAction()==GLFW.GLFW_PRESS && event.getKey()==GLFW.GLFW_KEY_ESCAPE) {
-            send(ShopNetwork.CANCEL,0); clear();
+            if (selection.count()>0) send(ShopNetwork.UNDO,height);
+            else { send(ShopNetwork.CANCEL,0); clear(); }
             if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
         }
     }
@@ -75,7 +78,7 @@ public final class ShopPreview {
         var gui=event.getGuiGraphics();
         int x=gui.guiWidth()/2, y=gui.guiHeight()-56;
         gui.drawCenteredString(mc.font,ShopScreen.key("hint."+selection.count()),x,y,0xffffdfa8);
-        gui.drawCenteredString(mc.font,ShopScreen.key("hint.cancel"),x,y+12,0xffd0d0d0);
+        gui.drawCenteredString(mc.font,ShopScreen.key(selection.count()>0?"hint.undo":"hint.cancel"),x,y+12,0xffd0d0d0);
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {

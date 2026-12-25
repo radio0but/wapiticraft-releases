@@ -11,7 +11,7 @@ final class ResidentProfileTags {
 
     static CompoundTag save(ResidentProfile profile) {
         var tag=new CompoundTag();
-        tag.putInt("Version",1);
+        tag.putInt("Version",2);
         tag.putString("Given",profile.givenName());
         tag.putString("Family",profile.familyName());
         tag.putString("Gender",profile.gender().name());
@@ -20,6 +20,7 @@ final class ResidentProfileTags {
         tag.putString("Interest",profile.interest().name());
         var genes=profile.genes();
         tag.putIntArray("Genes",new int[]{genes.skin(),genes.naturalHair(),genes.eyes(),genes.face(),genes.frame()});
+        tag.putIntArray("AgingGenes",genes.aging().alleles());
         tag.putIntArray("Traits",profile.personality().traits());
         tag.putInt("Look",profile.look().packed());
         putId(tag,"ParentA",profile.parentA());
@@ -32,6 +33,9 @@ final class ResidentProfileTags {
         ResidentProfile fallback=ResidentProfile.founder(resident);
         if (tag.isEmpty()) return fallback;
         int[] genes=tag.getIntArray("Genes"), traits=tag.getIntArray("Traits");
+        int[] aging=tag.getIntArray("AgingGenes");
+        // Legacy residents have no historic health alleles: seed once from their own UUID, preserving other genes.
+        AgingGenes ageGenes=aging.length==4?new AgingGenes(aging[0],aging[1],aging[2],aging[3]):fallback.genes().aging();
         UUID a=id(tag,"ParentA",resident), b=id(tag,"ParentB",resident), surname=id(tag,"SurnameParent",resident);
         if (a!=null && a.equals(b)) b=null;
         if (surname!=null && !surname.equals(a) && !surname.equals(b)) surname=null;
@@ -39,7 +43,7 @@ final class ResidentProfileTags {
             name(tag,"Given",fallback.givenName()), name(tag,"Family",fallback.familyName()),
             value(tag,"Gender",fallback.gender(),Gender.class),value(tag,"Sex",fallback.sex(),Sex.class),
             value(tag,"Orientation",fallback.orientation(),Orientation.class),
-            genes.length==5 ? new Genes(genes[0],genes[1],genes[2],genes[3],genes[4]) : fallback.genes(),
+            genes.length==5 ? new Genes(genes[0],genes[1],genes[2],genes[3],genes[4],ageGenes) : fallback.genes(),
             traits.length==6 ? new Temperament(traits[0],traits[1],traits[2],traits[3],traits[4],traits[5]) : fallback.personality(),
             value(tag,"Interest",fallback.interest(),Interest.class),
             tag.contains("Look",Tag.TAG_INT) && tag.getInt("Look")>=0 ? Look.unpack(tag.getInt("Look")) : fallback.look(),

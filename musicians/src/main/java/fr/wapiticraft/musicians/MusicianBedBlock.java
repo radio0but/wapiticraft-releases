@@ -45,7 +45,7 @@ public final class MusicianBedBlock extends HorizontalDirectionalBlock {
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Direction facing = context.getHorizontalDirection().getOpposite();
+        Direction facing = context.getHorizontalDirection();
         BlockPos foot = context.getClickedPos();
         BlockPos head = foot.relative(facing);
         Level level = context.getLevel();
@@ -121,7 +121,13 @@ public final class MusicianBedBlock extends HorizontalDirectionalBlock {
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        if (!state.is(newState.getBlock())) removeOtherHalf(level, pos, state);
+        if (!state.is(newState.getBlock())) {
+            if (level instanceof ServerLevel server) {
+                BlockPos head=state.getValue(PART)==BedPart.HEAD?pos:pos.relative(state.getValue(FACING));
+                MusicianNeeds.BedClaims.get(server).remove(MusicianNeeds.bedKey(server,head));
+            }
+            removeOtherHalf(level, pos, state);
+        }
         super.onRemove(state, level, pos, newState, moving);
     }
 
@@ -130,7 +136,8 @@ public final class MusicianBedBlock extends HorizontalDirectionalBlock {
                 ? state.getValue(FACING) : state.getValue(FACING).getOpposite();
         BlockPos otherPos = pos.relative(otherDirection);
         BlockState other = level.getBlockState(otherPos);
-        if (other.is(this) && other.getValue(PART) != state.getValue(PART)) {
+        if (other.is(this) && other.getValue(PART) != state.getValue(PART)
+                && other.getValue(FACING)==state.getValue(FACING)) {
             level.setBlock(otherPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | 512);
         }
     }

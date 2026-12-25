@@ -33,6 +33,7 @@ public final class SettlerRenderer extends HumanoidMobRenderer<Resident, PlayerM
         addLayer(new net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<>(this,
             new net.minecraft.client.model.HumanoidModel<Resident>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
             new net.minecraft.client.model.HumanoidModel<Resident>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),context.getModelManager()));
+        addLayer(new ElderAidLayer(this));
     }
 
     @Override public void render(Resident resident,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
@@ -79,6 +80,15 @@ public final class SettlerRenderer extends HumanoidMobRenderer<Resident, PlayerM
     @Override protected boolean shouldShowName(Resident resident) {
         return super.shouldShowName(resident) || (Minecraft.renderNames() && resident==this.entityRenderDispatcher.crosshairPickEntity
             && !resident.isInvisible() && this.entityRenderDispatcher.distanceToSqr(resident)<=64.0D);
+    }
+
+    @Override protected void scale(Resident resident,PoseStack pose,float partial) {
+        var stage=resident.lifeStage();
+        // Vanilla's young model already scales children; do not shrink that model twice.
+        if(stage==fr.wapiticraft.settlers.domain.ResidentAge.Stage.TEEN
+                ||stage==fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER)
+            pose.scale(stage.scale(),stage.scale(),stage.scale());
+        super.scale(resident,pose,partial);
     }
 
     @Override public ResourceLocation getTextureLocation(Resident resident) {

@@ -303,7 +303,7 @@ final class SettlerFamilies extends SavedData {
 
     private static boolean build(ServerLevel level,BlockPos pos,BlockPos head,UUID owner) {
         if(!available(level,pos)) return false;
-        var facing=level.getBlockState(head).getValue(SettlerBed.FACING);
+        var facing=CradleReservations.get(level).facingFor(level,head,pos,level.getBlockState(head).getValue(SettlerBed.FACING));
         if(!level.setBlock(pos,Settlers.CRADLE.get().defaultBlockState().setValue(SettlerCradle.FACING,facing),Block.UPDATE_ALL)) return false;
         if(level.getBlockEntity(pos) instanceof SettlerCradle.Claim data) { data.bind(owner);return true; }
         // This exact block was placed above by this call; don't leave an unbound prop.
@@ -336,6 +336,12 @@ final class SettlerFamilies extends SavedData {
     }
 
     private static BlockPos findCradle(ServerLevel level,BlockPos a,BlockPos b) {
+        return candidateCradle(level,a,b,CradleReservations.get(level).forPair(level,a,b));
+    }
+    static boolean validReservation(ServerLevel level,BlockPos a,BlockPos b,CradleReservations.Spot spot){
+        return spot!=null&&spot.pos().equals(candidateCradle(level,a,b,spot));
+    }
+    private static BlockPos candidateCradle(ServerLevel level,BlockPos a,BlockPos b,CradleReservations.Spot preferred) {
         if(a.getY()!=b.getY()) return null;
         var stepsA=bedAccess(level,a);var stepsB=bedAccess(level,b);
         if(stepsA.isEmpty()||stepsB.isEmpty()) return null;
@@ -353,9 +359,12 @@ final class SettlerFamilies extends SavedData {
                 // grid route can still squeeze a walking adult against the cradle's rail on a turn.
                 boolean keepsBedClear=bedParts.stream().noneMatch(part->Math.abs(part.getX()-p.getX())<=1
                     && Math.abs(part.getZ()-p.getZ())<=1);
-                if(keepsBedClear && Math.min(p.distSqr(a),p.distSqr(b))<=10 && before.contains(p) && available(level,p))
+                if(keepsBedClear && Math.min(p.distSqr(a),p.distSqr(b))<=10 && before.contains(p) && available(level,p)
+                    &&!CradleReservations.get(level).blockedByOther(level,p,a,b))
                     list.add(p);
             }
+        // An explicit reservation waits until BOTH places are safe. Automatic families retain the original placement path.
+        if(preferred!=null){if(!list.contains(preferred.pos())||!list.contains(preferred.foot()))return null;list.clear();list.add(preferred.pos());}
         list.sort(Comparator.comparingDouble((BlockPos pos)->pos.distSqr(a)+pos.distSqr(b)).thenComparingLong(BlockPos::asLong));
         for(var chosen:list) {
             var beyond=floor.connected(stepsA,chosen);

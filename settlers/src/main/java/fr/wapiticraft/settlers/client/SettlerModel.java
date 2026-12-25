@@ -6,9 +6,14 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
 final class SettlerModel extends PlayerModel<Resident> {
+    private boolean previouslyBent;
     SettlerModel(ModelPart root,boolean slim){super(root,slim);}
 
     @Override public void setupAnim(Resident r,float swing,float amount,float age,float yaw,float pitch){
+        // A model instance renders multiple residents. Reset the offsets left by the previous stoop.
+        if(previouslyBent){body.resetPose();head.resetPose();rightArm.resetPose();leftArm.resetPose();previouslyBent=false;}
+        // Teenagers retain family behaviour, but no longer use the baby-proportioned model.
+        young=r.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.CHILD;
         boolean seat=r.createSeatPosition()!=null;
         rightArmPose=r.isUsingItem()&&r.getMainHandItem().is(net.minecraft.world.item.Items.BOW)?net.minecraft.client.model.HumanoidModel.ArmPose.BOW_AND_ARROW:net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
         boolean previous=riding;
@@ -65,6 +70,22 @@ final class SettlerModel extends PlayerModel<Resident> {
             rightArm.zRot=leftArm.zRot=0;
             rightSleeve.copyFrom(rightArm);
             leftSleeve.copyFrom(leftArm);
+        }
+        if(r.hasBentBack()&&!r.isSleeping()&&!seat&&!r.isPassenger()){
+            // Rotate torso around hips, not the shoulders: no gap between torso and legs.
+            float bend=switch(r.bentBackSeverity()){case 1->.18F;case 2->.34F;default->.52F;};
+            float forward=Mth.sin(bend),rise=1F-Mth.cos(bend);
+            body.xRot+=bend;body.z-=12F*forward;body.y+=12F*rise;
+            head.xRot+=bend/3F;head.z-=12F*forward;head.y+=12F*rise;
+            rightArm.z-=10F*forward;leftArm.z-=10F*forward;
+            rightArm.y+=10F*rise;leftArm.y+=10F*rise;
+            if(ElderAidLayer.visible(r)){
+                rightArm.xRot=r.bentBackSeverity()==2?-.40F:-.58F;
+                rightArm.yRot=rightArm.zRot=0;
+                if(r.bentBackSeverity()==3){leftArm.xRot=-.58F;leftArm.yRot=leftArm.zRot=0;}
+            }
+            jacket.copyFrom(body);hat.copyFrom(head);rightSleeve.copyFrom(rightArm);leftSleeve.copyFrom(leftArm);
+            previouslyBent=true;
         }
     }
 }

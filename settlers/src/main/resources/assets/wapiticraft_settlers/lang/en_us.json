@@ -100,6 +100,8 @@
   "settlers.shop.hint.2": "3/3: Right-click the floor just inside the entrance.",
   "settlers.shop.hint.3": "Right-click the floor to confirm the zone.",
   "settlers.shop.hint.cancel": "Esc cancels the selection.",
+  "settlers.shop.hint.undo": "Esc undoes the last point.",
+  "settlers.shop.undo": "Undo last point",
   "settlers.shop.shelf.title": "Shop Shelf",
   "settlers.resident.talk.speaker": "%1$s: %2$s",
   "settlers.resident.talk.warm.intro.0": "Hey! Looking for something around here?",
@@ -858,5 +860,10 @@
   "settlers.ticket.gifted": "Ticket offered.",
   "settlers.ticket.gift_refused": "This resident cannot accept this ticket.",
   "settlers.ticket.returned": "Ticket returned.",
-  "settlers.ticket.return_refused": "This ticket cannot be returned to this printer (invalid ticket, wrong show, or full stock)."
+  "settlers.ticket.return_refused": "This ticket cannot be returned to this printer (invalid ticket, wrong show, or full stock).",
+  "settlers.cradle.reservation.preview": "Preview the nursery and its future extension",
+  "settlers.cradle.reservation.controls": "Right click floor: reserve  |  R: rotate  |  Esc: cancel  |  Delete: clear reservation",
+  "settlers.cradle.reservation.saved": "Nursery space reserved. The cradle will appear when a child is born.",
+  "settlers.cradle.reservation.invalid": "Choose two clear, reachable blocks near this double bed. No blocks have been changed.",
+  "settlers.cradle.reservation.cleared": "Nursery reservation cleared."
 }

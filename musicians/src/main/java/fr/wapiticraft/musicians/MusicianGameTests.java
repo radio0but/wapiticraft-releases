@@ -75,6 +75,7 @@ public final class MusicianGameTests {
         helper.succeed();
     }
 
+
     @GameTest(template = "empty")
     public static void fridgeAutomationFiltersAndExtracts(GameTestHelper helper) {
         FridgeBlockEntity fridge = new FridgeBlockEntity(BlockPos.ZERO, MusicianRegistry.FRIDGE.get().defaultBlockState());

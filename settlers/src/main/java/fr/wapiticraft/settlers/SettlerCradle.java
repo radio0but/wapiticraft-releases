@@ -26,19 +26,24 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class SettlerCradle extends BaseEntityBlock {
     static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING=BlockStateProperties.HORIZONTAL_FACING;
     static final net.minecraft.world.level.block.state.properties.BooleanProperty OCCUPIED=BlockStateProperties.OCCUPIED;
+    static final net.minecraft.world.level.block.state.properties.BooleanProperty TEEN_BED=
+        net.minecraft.world.level.block.state.properties.BooleanProperty.create("teen_bed");
+    static final net.minecraft.world.level.block.state.properties.BooleanProperty LONG_TEEN_BED=
+        net.minecraft.world.level.block.state.properties.BooleanProperty.create("long_teen_bed");
+    private static final VoxelShape TEEN_SHAPE=box(1,0,1,15,10,15);
     private static final MapCodec<SettlerCradle> CODEC=simpleCodec(SettlerCradle::new);
     private static final VoxelShape SHAPE=box(1,0,1,15,10,15);
 
     SettlerCradle(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(OCCUPIED,false));
+        registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(OCCUPIED,false).setValue(TEEN_BED,false).setValue(LONG_TEEN_BED,false));
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec(){return CODEC;}
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(FACING,OCCUPIED);}
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(FACING,OCCUPIED,TEEN_BED,LONG_TEEN_BED);}
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){return new Claim(pos,state);}
     @Override public RenderShape getRenderShape(BlockState state){return RenderShape.MODEL;}
-    @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){return SHAPE;}
+    @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){return state.getValue(TEEN_BED)?TEEN_SHAPE:SHAPE;}
     // The crib has a 10/16-block rail. Vanilla's default LAND path classification treats
     // partial collision as open floor, which sends adults into the rail indefinitely.
     // Classify it as a barrier, like a fence, so agents route around instead of climbing
@@ -51,14 +56,42 @@ final class SettlerCradle extends BaseEntityBlock {
         return false;
     }
 
+
     @Override protected BlockState updateShape(BlockState state,Direction d,BlockState next,LevelAccessor level,BlockPos pos,BlockPos neighbor) {
         if(d==Direction.DOWN&&!next.isFaceSturdy(level,neighbor,Direction.UP)) return Blocks.AIR.defaultBlockState();
+        if(d==state.getValue(FACING).getOpposite() && state.getValue(TEEN_BED))
+            state=state.setValue(LONG_TEEN_BED,next.isAir() && level.getBlockState(neighbor.below()).isFaceSturdy(level,neighbor.below(),Direction.UP)
+                &&(!(level instanceof ServerLevel server)||CradleReservations.get(server).canExtend(server,pos,neighbor)));
         return super.updateShape(state,d,next,level,pos,neighbor);
     }
 
     static boolean belongs(Level level,BlockPos pos,UUID child) {
         return level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof Claim data
             && child.equals(data.child);
+    }
+
+    /** Update only the child's actual registered prop, never a bed or block placed by a player. */
+    static void setTeenBed(ServerLevel level,BlockPos pos,UUID child,boolean teen){
+        if(!belongs(level,pos,child))return;
+        BlockState state=level.getBlockState(pos);
+        if(!state.is(Settlers.CRADLE.get()))return;
+        Direction facing=state.getValue(FACING);
+        boolean longBed=teen&&canExtend(level,pos,facing);
+        // At the transformation, try all four orientations. Later, don't turn an occupied bed.
+        if(teen&&!longBed&&(!state.getValue(TEEN_BED)||!state.getValue(OCCUPIED))){
+            for(Direction alternative:new Direction[]{facing.getClockWise(),facing.getCounterClockWise(),facing.getOpposite()}){
+                if(canExtend(level,pos,alternative)){facing=alternative;longBed=true;break;}
+            }
+        }
+        // The extra length is visual only; ownership, walkable approach and collision stay in the original block.
+        BlockState target=state.setValue(FACING,facing).setValue(TEEN_BED,teen).setValue(LONG_TEEN_BED,longBed);
+        if(target!=state)level.setBlock(pos,target,Block.UPDATE_ALL);
+    }
+
+    private static boolean canExtend(ServerLevel level,BlockPos pos,Direction facing){
+        BlockPos foot=pos.relative(facing.getOpposite());
+        return level.hasChunkAt(foot)&&level.isEmptyBlock(foot)&&CradleReservations.get(level).canExtend(level,pos,foot)
+            &&level.getBlockState(foot.below()).isFaceSturdy(level,foot.below(),Direction.UP);
     }
 
     @Override public boolean isBed(BlockState state,BlockGetter level,BlockPos pos,LivingEntity sleeper) {
