@@ -46,7 +46,7 @@ public final class Settlers {
     static final Supplier<YulePiece> YULE_PIECE = BLOCKS.register("yule_decoration",()->new YulePiece(
         BlockBehaviour.Properties.of().strength(.3F).sound(SoundType.WOOD).noOcclusion().lightLevel(s->s.getValue(YulePiece.STYLE)==4?15:s.getValue(YulePiece.STYLE)>=2?10:0)
             .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
-    static final Supplier<Item> YULE_PLAN = ITEMS.register("yule_site_plan",()->new YuleSitePlan(new Item.Properties().stacksTo(1)));
+    static final Supplier<Item> CENTER_PLAN = ITEMS.register("yule_site_plan",()->new TownCenterPlan(new Item.Properties().stacksTo(1)));
     public static final Supplier<Item> YULE_PARCEL = ITEMS.register("yule_gift_parcel",()->new Item(new Item.Properties().stacksTo(16)));
     static final Supplier<Item> YULE_DECOR = ITEMS.register("yule_decoration",()->new YuleDecorItem(YULE_PIECE.get(),new Item.Properties()));
     static final Supplier<SettlementFlag> BLOCK = BLOCKS.register("settlement_flag", SettlementFlag::new);
@@ -182,7 +182,7 @@ public final class Settlers {
         NeoForge.EVENT_BUS.addListener(YuleWeather::afterWeather);
         NeoForge.EVENT_BUS.addListener(YuleSeason::login);
         NeoForge.EVENT_BUS.addListener(YuleSeason::dimension);
-        NeoForge.EVENT_BUS.addListener(YuleTrees::tick);
+        NeoForge.EVENT_BUS.addListener(TownCenters::tick);
         NeoForge.EVENT_BUS.addListener(YuleLooseDecor::tick);
         NeoForge.EVENT_BUS.addListener(YuleParties::tick);
         NeoForge.EVENT_BUS.addListener(YuleVisitors::tick);
@@ -196,8 +196,9 @@ public final class Settlers {
     private static void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey().equals(COLLECTION)) {
             event.accept(FLAG.get());
+            event.accept(CENTER_PLAN.get());
             if(net.neoforged.fml.loading.FMLEnvironment.dist==net.neoforged.api.distmarker.Dist.CLIENT
-                    &&fr.wapiticraft.settlers.client.YuleClient.active()){event.accept(YULE_PLAN.get());event.accept(YULE_DECOR.get());event.accept(YULE_PARCEL.get());}
+                    &&fr.wapiticraft.settlers.client.YuleClient.active()){event.accept(YULE_DECOR.get());event.accept(YULE_PARCEL.get());}
             event.accept(CIVIC_PANEL_ITEM.get());
             event.accept(EMPTY_FRAME.get());event.accept(PORTRAIT_BRUSH.get());
             event.accept(SETTLER_SPAWN_EGG.get());

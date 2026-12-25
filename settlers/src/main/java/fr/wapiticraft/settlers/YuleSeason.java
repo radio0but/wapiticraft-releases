@@ -75,7 +75,7 @@ final class YuleSeason {
     private static void notifyPlayer(ServerPlayer p,int season) {
         var tag=p.getPersistentData();
         boolean prompt=season!=OFF && p.serverLevel().dimensionType().hasSkyLight()
-            && !YuleTrees.get(p.serverLevel()).hasSite()
+            && !TownCenters.get(p.serverLevel()).hasSite()
             && (!tag.contains("WapitiYuleNoticeSeason")||tag.getInt("WapitiYuleNoticeSeason")!=season);
         if(prompt)tag.putInt("WapitiYuleNoticeSeason",season);
         PacketDistributor.sendToPlayer(p,new SeasonView(season!=OFF,prompt));

@@ -75,6 +75,62 @@ public final class WidowedHomeGameTests {
         h.succeed();
     }
 
+    @GameTest(template="household",batch="town_center_migration",timeoutTicks=100)
+    public static void oldYuleTreeBecomesPermanentTownCenter(GameTestHelper h){
+        var l=h.getLevel();var server=l.getServer();var source=server.createCommandSourceStack();
+        server.getCommands().performPrefixedCommand(source,"settlers yule date 2026-12-25");
+        var footprint=new fr.wapiticraft.settlers.domain.YuleFootprint(h.absolutePos(new BlockPos(3,1,3)).getX(),h.absolutePos(new BlockPos(3,1,3)).getZ(),3);
+        var base=new BlockPos(footprint.centerX(),h.absolutePos(new BlockPos(3,1,3)).getY(),footprint.centerZ());
+        var old=new CompoundTag();old.putLong("Base",base.asLong());old.putInt("MinX",footprint.minX());old.putInt("MinZ",footprint.minZ());old.putInt("Width",3);
+        old.putInt("Season",2026);old.putInt("Cursor",3);old.putBoolean("Clearing",false);old.putBoolean("Quiet",false);
+        var bits=new java.util.BitSet();bits.set(0,3);old.putLongArray("Placed",bits.toLongArray());
+        var rows=new net.minecraft.nbt.ListTag();rows.add(old);var legacy=new CompoundTag();legacy.put("Sites",rows);
+        var centers=TownCenters.load(legacy,l.registryAccess());
+        h.assertTrue(centers.hasSite()&&centers.centers().size()==1&&centers.centers().getFirst().base().equals(base)
+            &&centers.centers().getFirst().footprint().equals(footprint),"Existing coordinates and square migrate unchanged");
+        var same=centers.save(new CompoundTag(),l.registryAccess()).getList("Sites",10).getCompound(0);
+        h.assertTrue(same.getInt("Season")==2026&&same.getInt("Cursor")==3&&Arrays.equals(same.getLongArray("Placed"),bits.toLongArray())
+            &&same.getString("EventKind").equals("yule"),"Partially built legacy tree keeps exact bit positions and build cursor");
+        var driver=new YuleTreeConstruction();var blue=driver.design(3);
+        for(int i=0;i<3;i++)l.setBlockAndUpdate(blue.get(i).at(base),driver.block(blue.get(i).style()));
+        var replacement=blue.get(1).at(base);l.setBlockAndUpdate(replacement,Blocks.STONE.defaultBlockState());
+        centers.reconcileSeason(l);
+        h.assertTrue(l.getBlockState(blue.get(0).at(base)).equals(driver.block(blue.get(0).style())),"Do not remove current-season construction");
+        server.getCommands().performPrefixedCommand(source,"settlers yule date 2027-01-04");
+        h.assertTrue(YuleSeason.current(server).isEmpty(),"Yule has ended");
+        centers.reconcileSeason(l);
+        h.assertTrue(l.isEmptyBlock(blue.get(0).at(base))&&l.isEmptyBlock(blue.get(2).at(base)),"Only original construction pieces are removed");
+        h.assertTrue(l.getBlockState(replacement).is(Blocks.STONE),"Player replacement preserved");
+        h.assertTrue(centers.hasSite()&&centers.centers().getFirst().footprint().equals(footprint),"Center persists through off-season");
+        var clean=centers.save(new CompoundTag(),l.registryAccess()).getList("Sites",10).getCompound(0);
+        h.assertTrue(clean.getInt("Cursor")==0&&clean.getLongArray("Placed").length==0,"Old tree removed without deleting the center");
+        var later=TownCenters.load(centers.save(new CompoundTag(),l.registryAccess()),l.registryAccess());
+        h.assertTrue(later.centers().equals(centers.centers()),"Permanent center survives a second reload");
+        // Future event kinds are not understood by this version; keep their records intact.
+        var unknown=old.copy();unknown.putString("EventKind","future_event");var more=new net.minecraft.nbt.ListTag();more.add(unknown);
+        var future=new CompoundTag();future.put("Sites",more);
+        h.assertTrue(TownCenters.load(future,l.registryAccess()).save(new CompoundTag(),l.registryAccess()).getList("Sites",10).getCompound(0).equals(unknown),"Unknown event records are preserved rather than erased");
+        server.getCommands().performPrefixedCommand(source,"settlers yule real");
+        h.succeed();
+    }
+    @GameTest(template="household",batch="town_center_designation",timeoutTicks=100)
+    public static void townCenterCanBeDesignatedOutsideYule(GameTestHelper h){
+        var l=h.getLevel();var server=l.getServer();var source=server.createCommandSourceStack();
+        server.getCommands().performPrefixedCommand(source,"settlers yule date 2027-02-10");
+        h.assertTrue(YuleSeason.current(server).isEmpty(),"Not Yule");
+        for(int x=2;x<=6;x++)for(int z=2;z<=6;z++)for(int y=0;y<=2;y++)h.setBlock(new BlockPos(x,y,z),y==0?Blocks.STONE:Blocks.AIR);
+        var origin=h.absolutePos(new BlockPos(3,1,3));var footprint=new fr.wapiticraft.settlers.domain.YuleFootprint(origin.getX(),origin.getZ(),3);
+        var centers=new TownCenters();
+        h.assertTrue(centers.designate(l,origin.getY(),footprint,p->true).equals("site_saved"),"A flat town center is valid even in February");
+        h.assertTrue(centers.centers().getFirst().footprint().equals(footprint),"Permanent footprint stored");
+        h.assertTrue(centers.designate(l,origin.getY(),footprint,p->true).equals("site_saved")&&centers.centers().size()==1,"Reselecting center never creates a duplicate");
+        h.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(Settlers.CENTER_PLAN.get()).getPath().equals("yule_site_plan"),"Existing inventory item ID remains compatible");
+        var roundTrip=TownCenters.load(centers.save(new CompoundTag(),l.registryAccess()),l.registryAccess());
+        h.assertTrue(roundTrip.centers().equals(centers.centers()),"Off-season plan persists without generated decorations");
+        server.getCommands().performPrefixedCommand(source,"settlers yule real");
+        h.succeed();
+    }
+
     @GameTest(template="household", timeoutTicks=100)
     public static void yuleWeatherClearsStormAndRestoresVanillaCycle(GameTestHelper h) {
         var level=h.getLevel();

@@ -77,7 +77,7 @@ final class YuleExchanges {
             for(var spot:places.values())used.add(spot.aim());
             for(var r:residents.values()){
                 if(places.containsKey(r.getUUID())||YuleParties.get(l).forGuest(r)!=null)continue;
-                var spots=YuleTrees.get(l).meeting(l,r.blockPosition(),season);
+                var spots=TownCenters.get(l).meeting(l,r.blockPosition(),season);
                 var target=spots.stream().filter(a->!used.contains(a.aim())).findFirst().orElse(null);
                 if(target!=null){places.put(r.getUUID(),target);used.add(target.aim());startingStock.put(r.getUUID(),stock(l,r));}
             }

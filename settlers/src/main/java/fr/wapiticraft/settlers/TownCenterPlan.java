@@ -9,17 +9,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import fr.wapiticraft.settlers.domain.YuleFootprint;
-final class YuleSitePlan extends Item {
+final class TownCenterPlan extends Item {
     private static final WeakHashMap<Player,GlobalPos> CORNERS=new WeakHashMap<>();
-    YuleSitePlan(Properties p) { super(p); }
+    TownCenterPlan(Properties p) { super(p); }
     @Override public InteractionResult useOn(UseOnContext c) {
         var player=c.getPlayer();
         if(player==null) return InteractionResult.PASS;
         if(c.getLevel() instanceof ServerLevel level){
-            if(YuleSeason.current(level.getServer()).isEmpty()){
-                CORNERS.remove(player);
-                player.displayClientMessage(Component.translatable("settlers.yule.inactive"),true);return InteractionResult.FAIL;
-            }
             if(c.getClickedFace()!=net.minecraft.core.Direction.UP)return InteractionResult.PASS;
             var at=c.getClickedPos().above();
             if(!level.mayInteract(player,at)||!player.mayUseItemAt(at,c.getClickedFace(),c.getItemInHand()))return InteractionResult.FAIL;
@@ -33,7 +29,7 @@ final class YuleSitePlan extends Item {
                 player.displayClientMessage(Component.translatable("settlers.yule.site_level"),true);return InteractionResult.FAIL;
             }
             var area=YuleFootprint.between(first.pos().getX(),first.pos().getZ(),at.getX(),at.getZ());
-            YuleTrees trees=YuleTrees.get(level);
+            TownCenters trees=TownCenters.get(level);
             String result=trees.designate(level,at.getY(),area,p->level.mayInteract(player,p)&&player.mayUseItemAt(p,c.getClickedFace(),c.getItemInHand()));
             player.displayClientMessage(Component.translatable("settlers.yule."+result,area.width(),area.width()),true);
             if(result.equals("site_saved")){

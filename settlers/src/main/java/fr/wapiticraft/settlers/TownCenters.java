@@ -11,56 +11,49 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 
-final class YuleTrees extends SavedData {
-    private static final Factory<YuleTrees> FACTORY=new Factory<>(YuleTrees::new,YuleTrees::load);
+final class TownCenters extends SavedData {
+    private static final Factory<TownCenters> FACTORY=new Factory<>(TownCenters::new,TownCenters::load);
     private static final int MAX_SITES=128;
     private static final double WATCH_SQ=32*32;
-    private record Piece(int x,int y,int z,int style){
+    record Piece(int x,int y,int z,int style){
         BlockPos at(BlockPos root){return root.offset(x,y,z);}
     }
-    private static final Map<Integer,List<Piece>> DESIGNS=new HashMap<>();
-    private static List<Piece> design(int width){return DESIGNS.computeIfAbsent(width,YuleTrees::generate);}
-    private static List<Piece> generate(int width){
-        var list=new ArrayList<Piece>();
-        int height=new YuleFootprint(0,0,width).height();
-        int radius=(width-1)/2,low=-radius,high=width-radius-1;
-        for(int y=0;y<height;y++)list.add(new Piece(0,y,0,y==height-1?4:y<2?0:1));
-        for(int y=2;y<height-2;y++){
-            double progress=(double)(y-2)/(height-4);
-            double envelope=(width/2.0)*(1.0-progress)*.97;
-            int limit=(int)Math.ceil(envelope);
-            for(int x=Math.max(low,-limit);x<=Math.min(high,limit);x++)
-            for(int z=Math.max(low,-limit);z<=Math.min(high,limit);z++){
-                if(x==0&&z==0)continue;
-                double radial=Math.sqrt(x*x+z*z);
-                if(radial>envelope)continue;
-                boolean outside=radial+.67>=envelope;
-                int hue=Math.floorMod(x*37+z*17+y*13,11);
-                int style=(outside&&hue<4&&y<height-3)?(hue==0?3:2):1;
-                list.add(new Piece(x,y,z,style));
-            }
-        }
-        list.sort(Comparator.comparingInt(Piece::y).thenComparingInt(v->Math.abs(v.x)+Math.abs(v.z)));
-        return List.copyOf(list);
+    /** A seasonal builder supplies a calendar and a stable, ordered blueprint. */
+    interface SeasonalConstruction {
+        String id();
+        OptionalInt season(net.minecraft.server.MinecraftServer server);
+        List<Piece> design(int width);
+        net.minecraft.world.level.block.state.BlockState block(int style);
     }
-    private static final class Tree {
+    private static final SeasonalConstruction YULE=new YuleTreeConstruction();
+    private static final List<SeasonalConstruction> CONSTRUCTIONS=List.of(YULE);
+    private static SeasonalConstruction active(ServerLevel level){
+        return CONSTRUCTIONS.stream().filter(c->c.season(level.getServer()).isPresent()).findFirst().orElse(null);
+    }
+    record Center(BlockPos base,YuleFootprint footprint){}
+    private static final class Site {
         final BlockPos base;
         final YuleFootprint area;
-        final List<Piece> design;
-        long outlineUntil;
+        SeasonalConstruction construction;
+        List<Piece> design;
+        long outlineUntil, clearingSince=-1;
         int season=-1, cursor;
         boolean clearing, quiet;
         final BitSet placed = new BitSet();
         UUID worker;
         long lease;
-        Tree(BlockPos base,YuleFootprint area){this.base=base.immutable();this.area=area;this.design=YuleTrees.design(area.width());}
+        Site(BlockPos base,YuleFootprint area){this.base=base.immutable();this.area=area;use(YULE);}
+        void use(SeasonalConstruction driver){construction=driver;design=driver.design(area.width());}
     }
     record Job(BlockPos base,BlockPos cell,BlockPos approach,int index,boolean remove,int style){}
-    private final Map<BlockPos,Tree> sites=new LinkedHashMap<>();
-    static YuleTrees get(ServerLevel l){return l.getDataStorage().computeIfAbsent(FACTORY,"wapiticraft_yule_trees");}
-    boolean hasSite(){return !sites.isEmpty();}
+    private final Map<BlockPos,Site> sites=new LinkedHashMap<>();
+    private final Map<BlockPos,CompoundTag> unknownSites=new LinkedHashMap<>();
+    // Retain the old SavedData key so installed worlds migrate automatically, including partial trees.
+    static TownCenters get(ServerLevel l){return l.getDataStorage().computeIfAbsent(FACTORY,"wapiticraft_yule_trees");}
+    List<Center> centers(){return sites.values().stream().map(t->new Center(t.base,t.area)).toList();}
+    boolean hasSite(){return !sites.isEmpty()||!unknownSites.isEmpty();}
     List<YuleExchanges.Place> meeting(ServerLevel l,BlockPos from,int year){
-        var tree=sites.values().stream().filter(t->t.season==year&&!t.clearing&&t.placed.cardinality()>=t.design.size()/2
+        var tree=sites.values().stream().filter(t->t.construction==YULE&&t.season==year&&!t.clearing&&t.placed.cardinality()>=t.design.size()/2
             &&t.base.closerThan(from,SettlerTravel.RADIUS)&&l.hasChunkAt(t.base))
             .min(Comparator.comparingDouble(t->t.base.distSqr(from))).orElse(null);
         if(tree==null)return List.of();
@@ -78,24 +71,25 @@ final class YuleTrees extends SavedData {
     String designate(ServerLevel l,int y,YuleFootprint area,Predicate<BlockPos> canEdit){
         if(area.width()<YuleFootprint.MIN)return "site_size";
         BlockPos base=new BlockPos(area.centerX(),y,area.centerZ());
-        Tree existing=sites.get(base);
+        Site existing=sites.get(base);
         if(existing!=null&&existing.area.equals(area)){
             existing.outlineUntil=l.getGameTime()+180;outline(l,existing);return "site_saved";
         }
-        if(sites.size()>=MAX_SITES||sites.values().stream().anyMatch(t->t.base.distSqr(base)<
+        if(sites.size()+unknownSites.size()>=MAX_SITES||unknownSites.containsKey(base)||sites.values().stream().anyMatch(t->t.base.distSqr(base)<
             Math.pow((t.area.width()+area.width())/2.0+6,2)))return "site_spacing";
         for(int x=0;x<area.width();x++)for(int z=0;z<area.width();z++){
             var p=new BlockPos(area.minX()+x,y,area.minZ()+z);
             if(!valid(l,p)||!canEdit.test(p)||!canEdit.test(p.below())||!l.getBlockState(p).isAir()
                 ||!l.getBlockState(p.below()).isFaceSturdy(l,p.below(),Direction.UP))return "site_blocked";
         }
-        for(var piece:design(area.width())){
+        var seasonal=active(l);
+        if(seasonal!=null)for(var piece:seasonal.design(area.width())){
             var p=piece.at(base); if(!valid(l,p)||!canEdit.test(p)||!l.getBlockState(p).isAir())return "site_blocked";
         }
-        var tree=new Tree(base,area);tree.outlineUntil=l.getGameTime()+240;
+        var tree=new Site(base,area);tree.outlineUntil=l.getGameTime()+240;
         sites.put(base.immutable(),tree);outline(l,tree);setDirty();return "site_saved";
     }
-    private static void outline(ServerLevel l,Tree t){
+    private static void outline(ServerLevel l,Site t){
         var a=t.area;
         var color=new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(.19f,1f,.56f),1.28f);
         double lowX=a.minX()+.08,lowZ=a.minZ()+.08,side=a.width()-.16,y=t.base.getY()+.12;
@@ -112,10 +106,10 @@ final class YuleTrees extends SavedData {
     private static boolean valid(ServerLevel l,BlockPos p){
         return l.isInWorldBounds(p)&&l.getWorldBorder().isWithinBounds(p)&&l.hasChunkAt(p);
     }
-    private static boolean watching(ServerLevel l,Tree t){
+    private static boolean watching(ServerLevel l,Site t){
         return l.players().stream().anyMatch(p->p.isAlive()&&p.distanceToSqr(t.base.getCenter())<=WATCH_SQ);
     }
-    private int next(ServerLevel l,Tree t,boolean removing){
+    private int next(ServerLevel l,Site t,boolean removing){
         if(removing)return t.placed.length()-1;
         if(t.cursor>=t.design.size())return -1;
         // Wait instead of constructing around a block added after designating the area.
@@ -123,14 +117,18 @@ final class YuleTrees extends SavedData {
         return valid(l,p)&&l.getBlockState(p).isAir()?t.cursor:-1;
     }
     Job find(ServerLevel l,Resident r){
-        int season=YuleSeason.current(l.getServer()).orElse(-1);
+        var seasonal=active(l);
         var candidates=sites.values().stream().filter(t->t.base.distSqr(r.blockPosition())<=24*24)
             .sorted(Comparator.comparingDouble(t->t.base.distSqr(r.blockPosition()))).toList();
         for(var t:candidates){
             if(t.quiet||!watching(l,t)||t.worker!=null&&!t.worker.equals(r.getUUID())&&t.lease>l.getGameTime())continue;
-            boolean removing=!t.placed.isEmpty()&&(t.clearing||t.season!=season);
-            if(!removing&&season<0)continue;
-            if(!removing&&t.season!=season){t.season=season;t.cursor=0;setDirty();}
+            int oldSeason=t.construction.season(l.getServer()).orElse(-1);
+            boolean removing=!t.placed.isEmpty()&&(t.clearing||t.season!=oldSeason||seasonal!=t.construction);
+            if(!removing&&seasonal==null)continue;
+            if(!removing){
+                int season=seasonal.season(l.getServer()).orElseThrow();
+                if(t.season!=season||t.construction!=seasonal){t.use(seasonal);t.season=season;t.cursor=0;setDirty();}
+            }
             int i=next(l,t,removing);if(i<0)continue;
             var piece=t.design.get(i);var cell=piece.at(t.base);if(!valid(l,cell))continue;
             BlockPos best=null;double dist=Double.MAX_VALUE;
@@ -156,8 +154,8 @@ final class YuleTrees extends SavedData {
     }
     void step(ServerLevel l,Resident r,Job j){
         var t=sites.get(j.base);if(t==null||!r.getUUID().equals(t.worker)||!watching(l,t)||!valid(l,j.cell))return;
-        int season=YuleSeason.current(l.getServer()).orElse(-1);
-        boolean removing=!t.placed.isEmpty()&&(t.clearing||t.season!=season);
+        int season=t.construction.season(l.getServer()).orElse(-1);
+        boolean removing=!t.placed.isEmpty()&&(t.clearing||t.season!=season||active(l)!=t.construction);
         if(removing!=j.remove||next(l,t,removing)!=j.index||!removing&&season!=t.season)return;
         int batch=Math.clamp(t.area.width()/2+1,2,8);
         for(int count=0;count<batch;count++){
@@ -165,11 +163,11 @@ final class YuleTrees extends SavedData {
             var piece=t.design.get(i);var at=piece.at(t.base);
             if(!valid(l,at))break;
             if(removing){t.clearing=true;remove(l,t,i);}
-            else if(l.getBlockState(at).isAir()&&l.setBlock(at,YulePiece.event(piece.style),Block.UPDATE_ALL)){
+            else if(l.getBlockState(at).isAir()&&l.setBlock(at,t.construction.block(piece.style),Block.UPDATE_ALL)){
                 t.placed.set(i);t.cursor++;
             } else break;
         }
-        if(!removing&&r.getPersistentData().getLong("WapitiYuleTreeCheer")!=Math.floorDiv(l.getDayTime(),24000L)+1L){
+        if(!removing&&t.construction==YULE&&r.getPersistentData().getLong("WapitiYuleTreeCheer")!=Math.floorDiv(l.getDayTime(),24000L)+1L){
             r.getPersistentData().putLong("WapitiYuleTreeCheer",Math.floorDiv(l.getDayTime(),24000L)+1L);
             r.interest().yuleCheer(12);
         }
@@ -177,23 +175,32 @@ final class YuleTrees extends SavedData {
         l.sendParticles(ParticleTypes.HAPPY_VILLAGER,j.cell.getX()+.5,j.cell.getY()+.5,j.cell.getZ()+.5,3,.22,.22,.22,.01);
         finish(t);setDirty();
     }
-    private void remove(ServerLevel l,Tree t,int i){
+    private void remove(ServerLevel l,Site t,int i){
         var p=t.design.get(i);var at=p.at(t.base);
-        if(l.getBlockState(at).equals(YulePiece.event(p.style)))l.removeBlock(at,false);
+        if(l.getBlockState(at).equals(t.construction.block(p.style)))l.removeBlock(at,false);
         t.placed.clear(i);
     }
-    private void finish(Tree t){if(t.clearing&&t.placed.isEmpty()){t.clearing=false;t.quiet=false;t.season=-1;t.cursor=0;}}
+    private void finish(Site t){if(t.clearing&&t.placed.isEmpty()){t.clearing=false;t.quiet=false;t.season=-1;t.cursor=0;t.clearingSince=-1;}}
     static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event){
         var server=event.getServer();
         if(server.getTickCount()%6==0)for(var level:server.getAllLevels()){
             var trees=get(level);
             for(var t:trees.sites.values())if(t.outlineUntil>level.getGameTime()&&watching(level,t))outline(level,t);
         }
-        if(server.getTickCount()%20==0)for(var level:server.getAllLevels())get(level).finishUnobserved(level);
+        if(server.getTickCount()%20==0)for(var level:server.getAllLevels())get(level).reconcileSeason(level);
     }
-    private void finishUnobserved(ServerLevel l){
+    void reconcileSeason(ServerLevel l){
         for(var t:sites.values()){
-            if(!t.clearing||!t.quiet&&watching(l,t))continue;
+            // Mark old constructions for cleanup even if the town was unwatched at the season boundary.
+            if(!t.placed.isEmpty()&&(t.season!=t.construction.season(l.getServer()).orElse(-1)||active(l)!=t.construction)){
+                if(!t.clearing){t.clearing=true;t.clearingSince=l.getGameTime();setDirty();}
+                if(t.clearingSince<0)t.clearingSince=l.getGameTime();
+            }
+            if(!t.clearing)continue;
+            // Let visible settlers dismantle it first; with no worker, do bounded quiet cleanup.
+            boolean waitingForVisibleWorker=!t.quiet&&watching(l,t)&&(t.worker!=null&&t.lease>l.getGameTime()
+                ||t.clearingSince<0||l.getGameTime()-t.clearingSince<1200);
+            if(waitingForVisibleWorker)continue;
             boolean changed=!t.quiet; t.quiet=true;
             for(int i=t.placed.length()-1;i>=0;i=t.placed.previousSetBit(i-1)){
                 if(valid(l,t.design.get(i).at(t.base))){remove(l,t,i);changed=true;}
@@ -201,14 +208,21 @@ final class YuleTrees extends SavedData {
             finish(t);if(changed)setDirty();
         }
     }
-    private static YuleTrees load(CompoundTag tag,HolderLookup.Provider provider){
-        var out=new YuleTrees();
+    static TownCenters load(CompoundTag tag,HolderLookup.Provider provider){
+        var out=new TownCenters();
         for(var raw:tag.getList("Sites",Tag.TAG_COMPOUND)){
-            if(out.sites.size()>=MAX_SITES)break;
+            if(out.sites.size()+out.unknownSites.size()>=MAX_SITES)break;
             var data=(CompoundTag)raw;var base=BlockPos.of(data.getLong("Base"));
             if(!data.contains("Width"))continue; // pre-release test snapshots are deliberately not migrated.
             var area=new YuleFootprint(data.getInt("MinX"),data.getInt("MinZ"),Math.clamp(data.getInt("Width"),3,15));
-            var t=new Tree(base,area);
+            var t=new Site(base,area);
+            // Missing event kind is the legacy Yule tree format. Never recalculate the old footprint.
+            var event=data.getString("EventKind");
+            if(!event.isEmpty()){
+                var driver=CONSTRUCTIONS.stream().filter(c->c.id().equals(event)).findFirst().orElse(null);
+                if(driver==null){out.unknownSites.put(base,data.copy());continue;}
+                t.use(driver);
+            }
             t.season=data.getInt("Season");t.cursor=Math.clamp(data.getInt("Cursor"),0,t.design.size());
             t.clearing=data.getBoolean("Clearing");t.quiet=data.getBoolean("Quiet");
             var bits=BitSet.valueOf(data.getLongArray("Placed"));t.placed.or(bits.get(0,t.design.size()));
@@ -219,9 +233,10 @@ final class YuleTrees extends SavedData {
     @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider provider){
         var list=new ListTag();
         for(var t:sites.values()){
-            var d=new CompoundTag();d.putLong("Base",t.base.asLong());d.putInt("Season",t.season);
+            var d=new CompoundTag();d.putLong("Base",t.base.asLong());d.putInt("Season",t.season);d.putString("EventKind",t.construction.id());
             d.putInt("Cursor",t.cursor);d.putInt("MinX",t.area.minX());d.putInt("MinZ",t.area.minZ());d.putInt("Width",t.area.width());d.putBoolean("Clearing",t.clearing);d.putBoolean("Quiet",t.quiet);d.putLongArray("Placed",t.placed.toLongArray());list.add(d);
         }
+        for(var unknown:unknownSites.values())list.add(unknown.copy());
         tag.put("Sites",list);return tag;
     }
 }
