@@ -27,7 +27,7 @@ final class ElderCareGoal extends Goal {
     private Path path;
     private BlockPos target;
     private Step step;
-    private long retry,deadline,nextFollow;
+    private long retry,deadline,missionDeadline,nextFollow;
     private boolean done,claimed;
     ElderCareGoal(Resident helper){this.helper=helper;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
 
@@ -41,7 +41,8 @@ final class ElderCareGoal extends Goal {
         if(!eligibleStage(helper)||!helper.isAlive()||helper.isSleeping()||helper.isPassenger()||helper.isTalking()
             ||helper.isInWaterOrBubble()||helper.getTarget()!=null||helper.hunger().points()<11||helper.interest().migrant()
             ||SettlerBedGoal.bedtime(l)||helper.homeCareActive(l))return false;
-        if(helper.lifeStage()==ResidentAge.Stage.TEEN)return helper.childhood()!=null&&!helper.joiningCradle();
+        if(helper.lifeStage()==ResidentAge.Stage.TEEN)return helper.childhood()!=null
+            &&helper.childhood().home().dimension().equals(l.dimension())&&!helper.joiningCradle();
         var families=SettlerFamilies.get(l);
         if(families.isGuardian(l,helper)||families.childUrgent(l,helper))return false;
         var own=helper.homeLife().fridge(l,helper);
@@ -118,7 +119,7 @@ final class ElderCareGoal extends Goal {
     }
     @Override public void start(){
         var l=(ServerLevel)helper.level();
-        claimed=parentValid(l)&&parent.claimElderCare(helper,l);done=!claimed;
+        claimed=parentValid(l)&&parent.claimElderCare(helper,l);done=!claimed;missionDeadline=l.getGameTime()+3600;
         if(!done)startLeg(l);
     }
     private void startLeg(ServerLevel l){
@@ -128,7 +129,7 @@ final class ElderCareGoal extends Goal {
     }
     @Override public boolean requiresUpdateEveryTick(){return true;}
     @Override public boolean canContinueToUse(){
-        return helper.level() instanceof ServerLevel l&&!done&&claimed&&available(l)&&parentValid(l)&&l.getGameTime()<deadline
+        return helper.level() instanceof ServerLevel l&&!done&&claimed&&available(l)&&parentValid(l)&&l.getGameTime()<deadline&&l.getGameTime()<missionDeadline
             &&parent.renewElderCare(helper,l,step==Step.ESCORT);
     }
     @Override public void tick(){

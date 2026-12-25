@@ -671,8 +671,12 @@ public final class WidowedHomeGameTests {
                 h.assertTrue(fridge.foodCount()>=4,"Adult child physically brings four groceries; helper goals="+helper.activeGoalsForDiagnostics()+" position="+helper.blockPosition()+" basket="+helper.homeLife().foodCarried()+" shelf="+shelf.portions(ResidentMeals::edible));
                 h.assertTrue(shelf.portions(ResidentMeals::edible)+fridge.foodCount()+helper.homeLife().foodCarried()==8,"No creation or loss of food: shelf="+shelf.portions(ResidentMeals::edible)+" fridge="+fridge.foodCount()+" basket="+helper.homeLife().foodCarried()+" parent hunger="+elder.hunger().points()+" helper hunger="+helper.hunger().points());
                 h.assertTrue(elder.homeCareActive(l),"Severely impaired elder can prefer home after real delivery");
+                var restored=Settlers.RESIDENT.get().create(l);restored.load(elder.saveWithoutId(new CompoundTag()));
+                restored.setUUID(elder.getUUID());
+                h.assertTrue(restored.homeCareActive(l),"A recent actual delivery survives reload while real stock exists");
+
                 while(!fridge.takeFood().isEmpty()){}
-                h.assertTrue(!elder.homeCareActive(l),"Empty fridge restores autonomous behavior");
+                h.assertTrue(!elder.homeCareActive(l)&&!restored.homeCareActive(l),"Empty fridge restores autonomous behavior, including after reload");
                 elder.discard();helper.discard();
             });
         });

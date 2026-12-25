@@ -422,7 +422,7 @@ public final class Resident extends PathfinderMob {
             &&level.getEntity(elderCareHelper) instanceof Resident helper&&helper.isAlive()
             &&distanceToSqr(helper)<=100;
     }
-    void elderSupplied(ServerLevel level){elderSuppliedUntil=level.getGameTime()+6000;}
+    void elderSupplied(ServerLevel level){elderSuppliedUntil=level.getGameTime()+ResidentAge.DAY;}
     boolean homeCareActive(ServerLevel level){
         if(!needsEscort()||level.getGameTime()>=elderSuppliedUntil||hunger.urgent())return false;
         var fridge=homeLife.fridge(level,this);
@@ -673,6 +673,7 @@ public final class Resident extends PathfinderMob {
         tag.put("LifeStory",lifeStory.save());
         tag.put("ShopLife", shopLife.save(registryAccess()));
         tag.put("HomeLife",homeLife.save(registryAccess()));
+        if(elderSuppliedUntil>0)tag.putLong("ElderSuppliedUntil",elderSuppliedUntil);
         tag.putLong("CivicEpoch",civicEpoch);
         var attended=new net.minecraft.nbt.ListTag();
         for(var uid:mourned){var row=new CompoundTag();row.putUUID("ID",uid);attended.add(row);}
@@ -715,7 +716,7 @@ public final class Resident extends PathfinderMob {
         if(!CombatEquipment.weapon(sheathedSword))sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
         combatEquipment.load(this,tag.getCompound("SettlerCombatEquipment"));
         nearbyThreat=null;nextDefenseScan=0;
-        elderCareHelper=null;elderCareLease=0;elderSuppliedUntil=0;elderEscortRequested=false;
+        elderCareHelper=null;elderCareLease=0;elderSuppliedUntil=Math.clamp(tag.getLong("ElderSuppliedUntil"),0,level().getGameTime()+ResidentAge.DAY);elderEscortRequested=false;
         villageAnchor = tag.contains("VillageAnchor", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("VillageAnchor")) : null;
         lifeStory.load(tag.getCompound("LifeStory"));
         shopLife.load(tag.getCompound("ShopLife"), registryAccess());
