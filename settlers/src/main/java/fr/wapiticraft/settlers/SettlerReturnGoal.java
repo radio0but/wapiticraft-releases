@@ -71,7 +71,7 @@ final class SettlerReturnGoal extends Goal {
     }
 
     @Override public void start(){
-        done=false;deadline=r.level().getGameTime()+SettlerTravel.timeBudget(path,580,.99);
+        done=false;deadline=r.level().getGameTime()+SettlerTravel.timeBudget(r,path,580,.99);
         r.getNavigation().moveTo(path,r.hunger().urgent()?1.10:.99);
     }
     @Override public boolean canContinueToUse(){

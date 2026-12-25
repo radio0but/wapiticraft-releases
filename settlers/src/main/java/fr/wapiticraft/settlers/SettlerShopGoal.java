@@ -124,7 +124,7 @@ final class SettlerShopGoal extends Goal {
 
     @Override public void start() {
         double pace=urgentOnly?1.15D:.85D;
-        deadline = resident.level().getGameTime() + SettlerTravel.timeBudget(path, 400, pace);
+        deadline = resident.level().getGameTime() + SettlerTravel.timeBudget(resident,path, 400, pace);
         done = false;
         display = null;
         if (DEBUG) trace("starting "+shop.name()+", entry "+destination);
@@ -249,7 +249,7 @@ final class SettlerShopGoal extends Goal {
             if (desired != null && desired.canReach() && destinations.contains(desired.getTarget())) {
                 display = candidate;
                 destination = desired.getTarget();
-                deadline = Math.max(deadline, level.getGameTime() + 150);
+                deadline = Math.max(deadline, level.getGameTime() + SettlerTravel.timeBudget(resident,desired,150,urgentOnly?1.05D:.80D));
                 resident.getNavigation().moveTo(desired, urgentOnly?1.05D:.80D);
                 return;
             }

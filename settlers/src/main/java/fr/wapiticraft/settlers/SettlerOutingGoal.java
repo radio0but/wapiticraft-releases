@@ -146,7 +146,7 @@ final class SettlerOutingGoal extends Goal {
     @Override public void start(){
         var level=(ServerLevel)r.level();
         seated=false;served=false;done=false;mount=null;watched=0;ovationEnd=0;
-        deadline=level.getGameTime()+SettlerTravel.timeBudget(path,500,pace(.91));
+        deadline=level.getGameTime()+SettlerTravel.timeBudget(r,path,500,pace(.91));
         if(chair!=null&&!VenueDirectory.get(level).reserve(chair,r.getUUID(),level.getGameTime())){done=true;return;}
         if(path!=null)r.getNavigation().moveTo(path,pace(.91));
         tick();
@@ -197,8 +197,8 @@ final class SettlerOutingGoal extends Goal {
         }
         if(entry){
             entry=false;
-            deadline=Math.max(deadline,now+220);
             if(!insidePath(level,place,chair!=null?chair:counter.getBlockPos(),chair!=null)){done=true;return;}
+            deadline=Math.max(deadline,now+SettlerTravel.timeBudget(r,path,220,pace(.85)));
             if(path!=null)r.getNavigation().moveTo(path,pace(.85));
             return;
         }

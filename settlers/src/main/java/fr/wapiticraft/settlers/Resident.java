@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -52,6 +53,7 @@ public final class Resident extends PathfinderMob {
     private static final EntityDataAccessor<Integer> LIFE_STAGE=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> AGING_EXPRESSION=SynchedEntityData.defineId(Resident.class,EntityDataSerializers.INT);
     private static final ResidentAge.Stage[] LIFE_STAGES=ResidentAge.Stage.values();
+    private static final ResourceLocation ELDER_MOBILITY=ResourceLocation.fromNamespaceAndPath(Settlers.ID,"elder_mobility");
     private net.minecraft.world.item.ItemStack sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
     private final CombatEquipment combatEquipment=new CombatEquipment();
     private long nextDefenseScan;
@@ -231,11 +233,28 @@ public final class Resident extends PathfinderMob {
         if(entityData.get(LIFE_STAGE)==stage.ordinal())return false;
         entityData.set(LIFE_STAGE,stage.ordinal());
         if(identity!=null){entityData.set(LOOK,visibleLook(identity));entityData.set(AGING_EXPRESSION,identity.genes().aging().visibleExpression(stage));}
+        syncMobility();
         return true;
     }
     public boolean hasBentBack(){return entityData!=null&&(entityData.get(AGING_EXPRESSION)&1)!=0;}
     public int bentBackSeverity(){return entityData==null?0:(entityData.get(AGING_EXPRESSION)>>>2)&3;}
     public boolean hasOrientationDifficulty(){return entityData!=null&&(entityData.get(AGING_EXPRESSION)&2)!=0;}
+    /** Physical speed follows inherited visible posture, not a random per-day penalty. */
+    static double mobilityScale(int severity){
+        return switch(Math.clamp(severity,0,3)){case 1 -> .88;case 2 -> .72;case 3 -> .56;default -> 1.0;};
+    }
+    double mobilityScale(){return lifeStage()==ResidentAge.Stage.ELDER?mobilityScale(bentBackSeverity()):1.0;}
+    private void syncMobility(){
+        if(level().isClientSide)return;
+        var speed=getAttribute(Attributes.MOVEMENT_SPEED);
+        if(speed==null)return;
+        double amount=mobilityScale()-1.0;
+        var old=speed.getModifier(ELDER_MOBILITY);
+        if(old!=null&&Double.compare(old.amount(),amount)==0)return;
+        if(old!=null)speed.removeModifier(ELDER_MOBILITY);
+        if(amount!=0)speed.addTransientModifier(new AttributeModifier(ELDER_MOBILITY,amount,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
     private int visibleLook(ResidentProfile identity){
         return (life!=null&&life.stage()==ResidentAge.Stage.ELDER?identity.look().elderly():identity.look()).packed();
     }
@@ -487,6 +506,7 @@ public final class Resident extends PathfinderMob {
             entityData.set(LOOK,visibleLook(profile));
             entityData.set(AGING_EXPRESSION,profile.genes().aging().visibleExpression(lifeStage()));
             entityData.set(PROFILE_NAME,profile.fullName());
+            syncMobility();
         }
     }
 
@@ -693,7 +713,7 @@ public final class Resident extends PathfinderMob {
         joiningCradle=childhood!=null&&tag.getBoolean("SettlerJoiningCradle");
         if (!level().isClientSide && tag.contains("ResidentProfile",Tag.TAG_COMPOUND))
             applyProfile(ResidentProfileTags.read(tag.getCompound("ResidentProfile"),getUUID()));
-        else {identity=null;entityData.set(AGING_EXPRESSION,0);}
+        else {identity=null;entityData.set(AGING_EXPRESSION,0);syncMobility();}
     }
 
     /** A background activity only: doors, floating and returning to bed take priority. */

@@ -614,6 +614,29 @@ public final class WidowedHomeGameTests {
                 "Six oriented places have six separate approaches, including the two middle chairs");
         });
     }
+    @GameTest(template="household",batch="elder_mobility",timeoutTicks=100)
+    public static void elderMobilityAllDegreesAreActualAndPersisted(GameTestHelper h) {
+        var l=h.getLevel();
+        var attribute=net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED;
+        for(int severity=0;severity<4;severity++){
+            var r=Settlers.RESIDENT.get().create(l);
+            var tag=r.saveWithoutId(new CompoundTag());
+            var profile=ResidentProfileTags.save(r.profile());
+            profile.putIntArray("AgingGenes",new int[]{3,severity,0,0});
+            tag.put("ResidentProfile",profile);
+            var time=new CompoundTag();time.putInt("CradleDays",3);time.putInt("LifespanDays",27);time.putLong("Ticks",4L*24000);
+            tag.put("SettlerAge",time);r.load(tag);
+            h.assertTrue(r.lifeStage()==fr.wapiticraft.settlers.domain.ResidentAge.Stage.ADULT
+                &&Math.abs(r.getAttributeValue(attribute)-.25)<.00001,"Alleles remain dormant in adulthood");
+            r.advanceAge(18L*24000-r.age().ticks());
+            double expected=.25*Resident.mobilityScale(severity);
+            h.assertTrue(r.bentBackSeverity()==severity&&Math.abs(r.getAttributeValue(attribute)-expected)<.00001,"Inherited severity "+severity+" changes actual movement");
+            var restored=Settlers.RESIDENT.get().create(l);restored.load(r.saveWithoutId(new CompoundTag()));
+            h.assertTrue(Math.abs(restored.getAttributeValue(attribute)-expected)<.00001,"Mobility persists without duplicate modifier: "+severity);
+        }
+        h.succeed();
+    }
+
     @GameTest(template="household",batch="age_transition",timeoutTicks=100)
     public static void familyChildTeenAdultElderTransitionsPreserveOwnershipAndGenes(GameTestHelper h) {
         var level=h.getLevel();var server=level.getServer();
@@ -709,7 +732,14 @@ public final class WidowedHomeGameTests {
             int expression=genes.aging().expression(fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER);
             h.assertTrue(child.hasBentBack()==((expression&1)!=0)&&child.hasOrientationDifficulty()==((expression&2)!=0),"Elder phenotype follows inherited alleles exactly");
             h.assertTrue(child.bentBackSeverity()==genes.aging().postureSeverity(fr.wapiticraft.settlers.domain.ResidentAge.Stage.ELDER),"Visible severity matches inherited gene dosage");
+            h.assertTrue(Resident.mobilityScale(0)==1.0&&Resident.mobilityScale(1)<1.0
+                &&Resident.mobilityScale(2)<Resident.mobilityScale(1)&&Resident.mobilityScale(3)<Resident.mobilityScale(2),"Inherited mobility severity is progressively slower");
+            double speed=child.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            h.assertTrue(Math.abs(speed-.25*Resident.mobilityScale(child.bentBackSeverity()))<.00001,"Elder movement attribute actually slows with gene expression");
+            h.assertTrue(SettlerTravel.timeBudget(child,null,150,.8)==(long)Math.ceil(150/child.mobilityScale()),"Route deadline accounts for actual speed");
+
             var elderRestored=Settlers.RESIDENT.get().create(level);elderRestored.load(child.saveWithoutId(new CompoundTag()));
+            h.assertTrue(Math.abs(elderRestored.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)-speed)<.00001,"Transient mobility modifier re-derived on load");
             h.assertTrue(elderRestored.profile().genes().equals(genes)&&elderRestored.hasBentBack()==child.hasBentBack()&&elderRestored.hasOrientationDifficulty()==child.hasOrientationDifficulty()&&elderRestored.bentBackSeverity()==child.bentBackSeverity(),"Elder genes and phenotype survive save/load without reroll");
             host.stopSleeping();mate.stopSleeping();
             h.succeed();

@@ -66,7 +66,7 @@ final class SettlerHomeGoal extends Goal {
         stock=s;guard=false;return true;
     }
     @Override public void start(){
-        until=r.level().getGameTime()+SettlerTravel.timeBudget(path,guard?65:260,survivalOnly?1.05:.88);
+        until=r.level().getGameTime()+SettlerTravel.timeBudget(r,path,guard?65:260,survivalOnly?1.05:.88);
         if(path!=null)r.getNavigation().moveTo(path,survivalOnly?1.05:.88);
         else r.getNavigation().stop();
         tick();

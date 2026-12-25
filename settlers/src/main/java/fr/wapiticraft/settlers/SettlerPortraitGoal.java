@@ -22,7 +22,7 @@ final class SettlerPortraitGoal extends Goal {
         return path!=null||ResidentHome.close(r,target.approach())&&ResidentHome.sameSideOfWall(level,r,target.approach());
     }
     @Override public void start(){
-        done=false;until=r.level().getGameTime()+SettlerTravel.timeBudget(path,160,.82);
+        done=false;until=r.level().getGameTime()+SettlerTravel.timeBudget(r,path,160,.82);
         if(path!=null)r.getNavigation().moveTo(path,.82);else r.getNavigation().stop();
     }
     @Override public boolean canContinueToUse(){return !done&&available()&&r.level().getGameTime()<until;}

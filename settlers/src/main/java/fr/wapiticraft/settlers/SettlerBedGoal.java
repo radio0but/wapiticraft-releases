@@ -147,7 +147,7 @@ final class SettlerBedGoal extends Goal {
     }
 
     @Override public void start() {
-        deadline = resident.level().getGameTime() + SettlerTravel.timeBudget(path, 220, .90D);
+        deadline = resident.level().getGameTime() + SettlerTravel.timeBudget(resident,path, 220, .90D);
         resident.getNavigation().moveTo(path, 0.90D);
         tick();
     }

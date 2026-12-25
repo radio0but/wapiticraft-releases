@@ -43,7 +43,7 @@ final class SettlerCradleGoal extends Goal {
         target=path.getTarget();return true;
     }
     @Override public void start(){
-        deadline=child.level().getGameTime()+SettlerTravel.timeBudget(path,200,.80);
+        deadline=child.level().getGameTime()+SettlerTravel.timeBudget(child,path,200,.80);
         if(path!=null) child.getNavigation().moveTo(path,.80);
         tick();
     }

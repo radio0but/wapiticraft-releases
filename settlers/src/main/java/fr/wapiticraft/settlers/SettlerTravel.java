@@ -25,12 +25,14 @@ final class SettlerTravel {
             ? navigation.plan(level, targets) : null;
     }
 
-    static long timeBudget(Path path, int minimum, double speed) {
-        if (path == null) return minimum;
+    static long timeBudget(Resident resident, Path path, int minimum, double speed) {
+        // Slower elders need longer to traverse the same physical route, not false UNREACHABLE outcomes.
+        double factor=resident.mobilityScale();
+        if (path == null) return (long)Math.ceil(minimum/factor);
         double length = 0;
         for (int i = 1; i < path.getNodeCount(); i++)
             length += path.getNode(i - 1).distanceTo(path.getNode(i));
-        return Math.max(minimum, Math.min(2400L, 160L + (long)Math.ceil(length * 10.0 / speed)));
+        return (long)Math.ceil(Math.max(minimum, Math.min(2400L, 160L + (long)Math.ceil(length * 10.0 / speed)))/factor);
     }
 
     static final class Navigation extends GroundPathNavigation {
