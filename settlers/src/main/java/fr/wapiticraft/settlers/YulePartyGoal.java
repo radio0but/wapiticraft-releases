@@ -24,6 +24,11 @@ final class YulePartyGoal extends Goal {
         retry=l.getGameTime()+25;
         party=YuleParties.get(l).forGuest(r);
         if(party==null||(place=party.guests.get(r.getUUID()))==null)return false;
+        // Remaining at home must not exclude elders from a gathering in their own household.
+        if(r.homeCareActive(l)){
+            var fridge=r.homeLife().fridge(l,r);
+            if(party.isDiningOut()||fridge==null||!fridge.getBlockPos().equals(party.fridge))return false;
+        }
         arrived=false;done=false;leavingNursery=false;entry=false;rose=false;
         if(party.isDiningOut()){
             if(!(l.getBlockEntity(party.venue) instanceof ShopMarker shop))return false;

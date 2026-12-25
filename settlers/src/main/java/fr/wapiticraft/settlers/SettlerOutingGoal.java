@@ -35,7 +35,7 @@ final class SettlerOutingGoal extends Goal {
 
     @Override public boolean canUse(){
         if(!(r.level() instanceof ServerLevel level)||(!familyOnly&&r.isBaby())||r.isSleeping()
-            ||r.isInWaterOrBubble()||r.isPassenger()||r.isTalking()||level.getGameTime()<retry)return false;
+            ||r.isInWaterOrBubble()||r.isPassenger()||r.isTalking()||level.getGameTime()<retry||r.homeCareActive(level))return false;
         family=null;
         if(familyOnly){
             retry=level.getGameTime()+16+Math.floorMod(r.getId(),11);

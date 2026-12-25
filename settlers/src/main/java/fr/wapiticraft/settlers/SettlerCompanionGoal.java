@@ -18,7 +18,7 @@ final class SettlerCompanionGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(!(resident.level() instanceof ServerLevel level)||!available(resident)||resident.hunger().urgent()) return false;
+        if(!(resident.level() instanceof ServerLevel level)||!available(resident)||resident.hunger().urgent()||resident.homeCareActive(level)) return false;
         if(SettlerFamilies.get(level).nurseryOf(level,resident)!=null)return false;
         var other=SettlerCouples.get(level).nearbyPartner(resident,level);
         if(other==null||!available(other)) return false;

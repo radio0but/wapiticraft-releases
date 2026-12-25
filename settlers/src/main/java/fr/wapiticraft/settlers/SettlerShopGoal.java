@@ -53,12 +53,17 @@ final class SettlerShopGoal extends Goal {
         var families=SettlerFamilies.get(level);
         boolean urgent=resident.hunger().urgent();
         boolean childEmergency=families.childUrgent(level,resident);
+        if(!urgent&&!childEmergency&&resident.homeCareActive(level))return false;
         if(childEmergency&&!urgent){
             var fridge=home.fridge(level,resident);
             if(home.foodCarried()>0||fridge!=null&&fridge.foodCount()>0)return false;
         }
-        boolean grocery=(home.reserveNeedsFood(level,resident)||urgent&&home.foodCarried()==0)
-            &&(urgent||life.due(ShopCategory.GROCER,now)||families.childUrgent(level,resident));
+        // Without storage, an otherwise full resident must not buy and immediately waste a meal.
+        // A parent who actually carries food for a hungry child is a separate, valid need.
+        boolean canUseGroceries=home.fridge(level,resident)!=null||resident.hunger().hungry()
+            ||childEmergency||families.carryToChild(level,resident);
+        boolean grocery=canUseGroceries&&(home.reserveNeedsFood(level,resident)||urgent&&home.foodCarried()==0)
+            &&(urgent||life.due(ShopCategory.GROCER,now)||childEmergency);
         if(families.isGuardian(level,resident))
             // Keep a guardian home ordinarily, but do not sacrifice the caregiver to starvation.
             return (families.canFetchAsSurvivor(level,resident)||urgent&&home.foodCarried()==0)&&grocery&&choose(level,ShopCategory.GROCER,now);
@@ -136,6 +141,8 @@ final class SettlerShopGoal extends Goal {
         if (!(resident.level() instanceof ServerLevel level) || done || resident.isBaby() || resident.isSleeping() || resident.isPassenger() || resident.isInWater()
                 || level.getGameTime() >= deadline || shop == null || !shop.enabled()) return false;
         var family=SettlerFamilies.get(level);
+        if(intent==ShopCategory.GROCER&&resident.homeLife().fridge(level,resident)==null&&!resident.hunger().hungry()
+            &&!family.childUrgent(level,resident)&&!family.carryToChild(level,resident))return false;
         if(family.isGuardian(level,resident)&&!(intent==ShopCategory.GROCER&&(family.canFetchAsSurvivor(level,resident)||resident.hunger().urgent()&&resident.homeLife().foodCarried()==0)))return false;
         if (intent != ShopCategory.GROCER && (resident.hunger().urgent()||family.childUrgent(level,resident))) return false;
         if (!shoppingHour(level) && !(intent==ShopCategory.GROCER&&(resident.hunger().urgent()||family.childUrgent(level,resident)))) return false;

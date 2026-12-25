@@ -13,7 +13,7 @@ final class YuleTreeMeetingGoal extends Goal {
     private YuleExchanges.Place place;
     YuleTreeMeetingGoal(Resident r){this.r=r;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
     @Override public boolean canUse(){
-        if(!(r.level() instanceof ServerLevel l)||!YuleParties.available(r)||r.isPassenger()||l.getGameTime()<retry)return false;
+        if(!(r.level() instanceof ServerLevel l)||r.homeCareActive(l)||!YuleParties.available(r)||r.isPassenger()||l.getGameTime()<retry)return false;
         retry=l.getGameTime()+38;place=YuleExchanges.place(l,r);
         if(place==null)return false;
         path=ResidentHome.exactPath(r,Set.of(place.aim()));

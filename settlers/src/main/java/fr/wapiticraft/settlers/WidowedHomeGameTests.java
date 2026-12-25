@@ -614,6 +614,109 @@ public final class WidowedHomeGameTests {
                 "Six oriented places have six separate approaches, including the two middle chairs");
         });
     }
+    private static void elderCareAge(Resident r,boolean elder){
+        var saved=r.saveWithoutId(new CompoundTag());
+        var profile=ResidentProfileTags.save(r.profile());
+        profile.putIntArray("AgingGenes",new int[]{3,3,3,3});saved.put("ResidentProfile",profile);
+        var age=new CompoundTag();age.putInt("CradleDays",3);age.putInt("LifespanDays",27);
+        age.putLong("Ticks",(elder?18L:4L)*24000);saved.put("SettlerAge",age);r.load(saved);
+    }
+    private static HouseholdStock elderCareFridge(GameTestHelper h,Resident parent){
+        var l=h.getLevel();var home=bed(h,2,2);
+        h.assertTrue(SettlerBeds.get(l).claim(l,home,parent.getUUID()),"An elder owns their own bed");
+        var pos=new BlockPos(1,1,0);
+        var state=Settlers.HOUSE_FRIDGE.get().defaultBlockState().setValue(HomeFurniture.FACING,Direction.SOUTH);
+        h.setBlock(pos,state);Settlers.HOUSE_FRIDGE.get().setPlacedBy(l,h.absolutePos(pos),state,null,ItemStack.EMPTY);
+        return (HouseholdStock)l.getBlockEntity(h.absolutePos(pos));
+    }
+    private static void careParent(Resident helper,Resident parent){
+        var n=helper.saveWithoutId(new CompoundTag());var p=ResidentProfileTags.save(helper.profile());
+        p.putUUID("ParentA",parent.getUUID());p.remove("ParentB");n.put("ResidentProfile",p);helper.load(n);
+    }
+    @GameTest(template="household",batch="elder_care_grocery",timeoutTicks=1000)
+    public static void elderCareActuallyShopsAndDelivers(GameTestHelper h){
+        var l=h.getLevel();l.setDayTime(1000);
+        for(int x=0;x<10;x++)for(int z=0;z<8;z++)for(int y=0;y<3;y++)
+            h.setBlock(new BlockPos(x,y,z),y==0?Blocks.STONE:Blocks.AIR);
+        var elder=adult(h,"Elder grocery parent",new BlockPos(1,1,1),false);
+        elderCareAge(elder,true);
+        var fridge=elderCareFridge(h,elder);
+        var helper=adult(h,"Elder grocery adult child",new BlockPos(5,1,3),false);careParent(helper,elder);
+        var stranger=adult(h,"Unrelated resident",new BlockPos(1,1,1),false);
+        stranger.homeLife().addFood(new ItemStack(Items.BREAD));
+        h.assertTrue(stranger.homeLife().deliverCare(l,stranger,elder,fridge,h.absolutePos(new BlockPos(1,1,1)))==0
+            &&stranger.homeLife().foodCarried()==1&&fridge.foodCount()==0,"No outsider may deliver through the family care transaction");
+        stranger.discard();
+        var marker=new BlockPos(9,1,1);var shelfAt=new BlockPos(8,1,3);
+        h.setBlock(marker,Settlers.SHOP_MARKER.get());h.setBlock(shelfAt,Settlers.SHOP_DISPLAY.get());
+        var shop=(ShopMarker)l.getBlockEntity(h.absolutePos(marker));
+        var shelf=(ShopDisplay)l.getBlockEntity(h.absolutePos(shelfAt));
+        ShopDirectory.get(l).register(shop.getBlockPos(),false);ShopDirectory.get(l).register(shelf.getBlockPos(),true);
+        h.assertTrue(shop.commit("Care grocery",ShopCategory.GROCER,h.absolutePos(new BlockPos(6,1,1)),h.absolutePos(new BlockPos(9,1,5)),h.absolutePos(new BlockPos(6,1,3)),2).isBlank(),"Grocery is configured");
+        h.assertTrue(shelf.inventory().insertItem(0,new ItemStack(Items.BREAD,8),false).isEmpty(),"Eight actual items in store");
+        h.runAfterDelay(8,()->{
+            elder.homeLife().invalidate();h.assertTrue(elder.homeLife().fridge(l,elder)==fridge&&fridge.accepts(l,elder),"Elder's real household fridge");
+            h.assertTrue(!elder.homeCareActive(l),"Empty fridge never makes elder dependent");
+            helper.setNoAi(false);
+            int[] last={-1,-1,-1};
+            h.succeedWhen(()->{
+                int[] current={shelf.portions(ResidentMeals::edible),fridge.foodCount(),helper.homeLife().foodCarried()};
+                if(!java.util.Arrays.equals(last,current)){
+                    System.arraycopy(current,0,last,0,3);
+                    com.mojang.logging.LogUtils.getLogger().info("CARE_QA inventory {} helper {} goals {} elder {} goals {} nearby {}",
+                        java.util.Arrays.toString(current),helper.blockPosition(),helper.activeGoalsForDiagnostics(),elder.blockPosition(),elder.activeGoalsForDiagnostics(),
+                        l.getEntitiesOfClass(Resident.class,helper.getBoundingBox().inflate(30),r->r.isAlive()).stream()
+                            .map(r->r.getName().getString()+":"+r.blockPosition()+":"+r.activeGoalsForDiagnostics()).toList());
+                }
+                h.assertTrue(fridge.foodCount()>=4,"Adult child physically brings four groceries; helper goals="+helper.activeGoalsForDiagnostics()+" position="+helper.blockPosition()+" basket="+helper.homeLife().foodCarried()+" shelf="+shelf.portions(ResidentMeals::edible));
+                h.assertTrue(shelf.portions(ResidentMeals::edible)+fridge.foodCount()+helper.homeLife().foodCarried()==8,"No creation or loss of food: shelf="+shelf.portions(ResidentMeals::edible)+" fridge="+fridge.foodCount()+" basket="+helper.homeLife().foodCarried()+" parent hunger="+elder.hunger().points()+" helper hunger="+helper.hunger().points());
+                h.assertTrue(elder.homeCareActive(l),"Severely impaired elder can prefer home after real delivery");
+                while(!fridge.takeFood().isEmpty()){}
+                h.assertTrue(!elder.homeCareActive(l),"Empty fridge restores autonomous behavior");
+                elder.discard();helper.discard();
+            });
+        });
+    }
+    @GameTest(template="household",batch="elder_care_escort",timeoutTicks=1000)
+    public static void adultChildEscortsElderHome(GameTestHelper h){
+        var l=h.getLevel();l.setDayTime(1000);
+        for(int x=0;x<10;x++)for(int z=0;z<8;z++)for(int y=0;y<3;y++)h.setBlock(new BlockPos(x,y,z),y==0?Blocks.STONE:Blocks.AIR);
+        var elder=adult(h,"Elder outside home",new BlockPos(7,1,6),false);elderCareAge(elder,true);
+        var fridge=elderCareFridge(h,elder);
+        var helper=adult(h,"Escorting child",new BlockPos(6,1,6),false);careParent(helper,elder);
+        for(int i=0;i<4;i++)helper.homeLife().addFood(new ItemStack(Items.BREAD));
+        h.runAfterDelay(8,()->{
+            elder.homeLife().invalidate();helper.setNoAi(false);elder.setNoAi(false);
+            h.succeedWhen(()->{
+                h.assertTrue(elder.blockPosition().closerThan(fridge.getBlockPos(),3.0)&&fridge.foodCount()>0,
+                    "Both residents walk home and child delivers food; parent="+elder.blockPosition()+" goals="+elder.activeGoalsForDiagnostics()+" helper="+helper.blockPosition()+" goals="+helper.activeGoalsForDiagnostics());
+                h.assertTrue(fridge.foodCount()+helper.homeLife().foodCarried()<=4,"Only actual carried food reached the home");
+                elder.discard();helper.discard();
+            });
+        });
+    }
+    @GameTest(template="household",batch="elder_care_teen",timeoutTicks=1000)
+    public static void teenChildCanHelpOwnElderParent(GameTestHelper h){
+        var l=h.getLevel();l.setDayTime(1000);
+        for(int x=0;x<10;x++)for(int z=0;z<8;z++)for(int y=0;y<3;y++)h.setBlock(new BlockPos(x,y,z),y==0?Blocks.STONE:Blocks.AIR);
+        var elder=adult(h,"Teen care parent",new BlockPos(1,1,1),false);elderCareAge(elder,true);
+        var fridge=elderCareFridge(h,elder);
+        var helper=adult(h,"Teen helper",new BlockPos(4,1,3),false);careParent(helper,elder);
+        var crib=h.absolutePos(new BlockPos(4,1,4));
+        helper.startChildhood(new SettlerChildhood(net.minecraft.core.GlobalPos.of(l.dimension(),crib)));
+        h.assertTrue(!ElderCareGoal.eligibleStage(helper),"Small child is not a caregiver");
+        helper.advanceAge(helper.age().teenStartTicks());
+        h.assertTrue(ElderCareGoal.eligibleStage(helper)&&helper.isBaby(),"Adolescent is eligible but remains dependent");
+        for(int i=0;i<4;i++)helper.homeLife().addFood(new ItemStack(Items.BREAD));
+        h.runAfterDelay(8,()->{
+            elder.homeLife().invalidate();helper.setNoAi(false);
+            h.succeedWhen(()->{
+                h.assertTrue(fridge.foodCount()==4&&helper.homeLife().foodCarried()==0,"Teen walks to parent's fridge and transfers four real food items; position="+helper.blockPosition()+" goals="+helper.activeGoalsForDiagnostics());
+                elder.discard();helper.discard();
+            });
+        });
+    }
+
     @GameTest(template="household",batch="elder_mobility",timeoutTicks=100)
     public static void elderMobilityAllDegreesAreActualAndPersisted(GameTestHelper h) {
         var l=h.getLevel();

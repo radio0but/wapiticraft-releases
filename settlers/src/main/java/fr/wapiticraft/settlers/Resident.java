@@ -398,6 +398,36 @@ public final class Resident extends PathfinderMob {
     }
     private final LifeStory lifeStory=new LifeStory();
     LifeStory lifeStory(){return lifeStory;}
+    private UUID elderCareHelper;
+    private long elderCareLease,elderSuppliedUntil;
+    private boolean elderEscortRequested;
+    boolean needsElderCare(){return lifeStage()==ResidentAge.Stage.ELDER&&(bentBackSeverity()>=2||hasOrientationDifficulty());}
+    boolean needsEscort(){return lifeStage()==ResidentAge.Stage.ELDER&&(bentBackSeverity()>=3||hasOrientationDifficulty());}
+    boolean elderCareAvailable(Resident helper,ServerLevel level){
+        return elderCareHelper==null||elderCareHelper.equals(helper.getUUID())||level.getGameTime()>=elderCareLease;
+    }
+    boolean claimElderCare(Resident helper,ServerLevel level){
+        if(!needsElderCare()||!elderCareAvailable(helper,level))return false;
+        elderCareHelper=helper.getUUID();elderCareLease=level.getGameTime()+100;elderEscortRequested=false;return true;
+    }
+    boolean renewElderCare(Resident helper,ServerLevel level,boolean escort){
+        if(!helper.getUUID().equals(elderCareHelper)||level.getGameTime()>=elderCareLease)return false;
+        elderCareLease=level.getGameTime()+100;elderEscortRequested=escort;return true;
+    }
+    void releaseElderCare(Resident helper){
+        if(helper.getUUID().equals(elderCareHelper)){elderCareHelper=null;elderCareLease=0;elderEscortRequested=false;}
+    }
+    boolean escortedHome(ServerLevel level){
+        return elderEscortRequested&&elderCareHelper!=null&&level.getGameTime()<elderCareLease
+            &&level.getEntity(elderCareHelper) instanceof Resident helper&&helper.isAlive()
+            &&distanceToSqr(helper)<=100;
+    }
+    void elderSupplied(ServerLevel level){elderSuppliedUntil=level.getGameTime()+6000;}
+    boolean homeCareActive(ServerLevel level){
+        if(!needsEscort()||level.getGameTime()>=elderSuppliedUntil||hunger.urgent())return false;
+        var fridge=homeLife.fridge(level,this);
+        return fridge!=null&&fridge.accepts(level,this)&&fridge.foodCount()>0;
+    }
     private final ResidentHome homeLife=new ResidentHome();
     ResidentHome homeLife(){return homeLife;}
     private final ResidentShopLife shopLife = new ResidentShopLife();
@@ -549,6 +579,8 @@ public final class Resident extends PathfinderMob {
         goalSelector.addGoal(4, new SettlerAdoptionGoal(this));
         goalSelector.addGoal(4, new SettlerCradleGoal(this));
         goalSelector.addGoal(4, new SettlerBedGoal(this));
+        goalSelector.addGoal(5, new ElderHomeGoal(this));
+        goalSelector.addGoal(5, new ElderCareGoal(this));
         goalSelector.addGoal(5, new SettlerReturnGoal(this));
         goalSelector.addGoal(4, new YulePartyGoal(this));
         goalSelector.addGoal(5, new YuleTreeMeetingGoal(this));
@@ -604,7 +636,7 @@ public final class Resident extends PathfinderMob {
             }
             // The vanilla damage source does not have the player's Peaceful/half-heart floor.
             // Shopping has already ticked, so a meal on this tick can prevent the damage.
-            if(!isBaby())homeLife.emergencyFood(level,this);
+            if(!isBaby()||lifeStage()==ResidentAge.Stage.TEEN)homeLife.emergencyFood(level,this);
             if (hunger.tick()) hurt(level.damageSources().starve(), 1.0F);
             if (!isAlive()) return;
             interest.tick(this,level);
@@ -683,6 +715,7 @@ public final class Resident extends PathfinderMob {
         if(!CombatEquipment.weapon(sheathedSword))sheathedSword=net.minecraft.world.item.ItemStack.EMPTY;
         combatEquipment.load(this,tag.getCompound("SettlerCombatEquipment"));
         nearbyThreat=null;nextDefenseScan=0;
+        elderCareHelper=null;elderCareLease=0;elderSuppliedUntil=0;elderEscortRequested=false;
         villageAnchor = tag.contains("VillageAnchor", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("VillageAnchor")) : null;
         lifeStory.load(tag.getCompound("LifeStory"));
         shopLife.load(tag.getCompound("ShopLife"), registryAccess());
@@ -724,12 +757,13 @@ public final class Resident extends PathfinderMob {
         @Override public boolean canUse() {
             // Defer only optional leisure, never food, family, shelter or defense goals.
             return !Resident.this.isSleeping() && !interest.migrant()
+                && !(level() instanceof ServerLevel l&&homeCareActive(l))
                 && !(identity!=null&&identity.genes().aging().hesitatesDuringLeisure(lifeStage(),age().ticks(),getUUID().hashCode()))
                 && super.canUse();
         }
 
         @Override public boolean canContinueToUse() {
-            return !Resident.this.isSleeping() && !interest.migrant() && super.canContinueToUse();
+            return !Resident.this.isSleeping() && !interest.migrant() && !(level() instanceof ServerLevel l&&homeCareActive(l)) && super.canContinueToUse();
         }
 
         @Override protected Vec3 getPosition() {

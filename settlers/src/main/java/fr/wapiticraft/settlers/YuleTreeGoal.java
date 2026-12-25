@@ -15,7 +15,7 @@ final class YuleTreeGoal extends Goal {
         return r.isAlive()&&!r.isBaby()&&!r.isSleeping()&&!r.isPassenger()&&!r.hunger().urgent()&&!r.interest().migrant();
     }
     @Override public boolean canUse(){
-        if(!(r.level() instanceof ServerLevel l)||!ready()||l.getGameTime()<next||SettlerBedGoal.bedtime(l))return false;
+        if(!(r.level() instanceof ServerLevel l)||!ready()||r.homeCareActive(l)||l.getGameTime()<next||SettlerBedGoal.bedtime(l))return false;
         next=l.getGameTime()+22+r.getRandom().nextInt(14);
         job=YuleTrees.get(l).find(l,r);
         if(job==null)return false;

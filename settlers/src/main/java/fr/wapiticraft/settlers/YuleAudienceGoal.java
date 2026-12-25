@@ -16,7 +16,7 @@ final class YuleAudienceGoal extends Goal {
     private long retry;
     YuleAudienceGoal(Resident r){this.r=r;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
     @Override public boolean canUse(){
-        if(!(r.level() instanceof ServerLevel l)||!YuleParties.available(r)||r.isPassenger()||l.getGameTime()<retry)return false;
+        if(!(r.level() instanceof ServerLevel l)||r.homeCareActive(l)||!YuleParties.available(r)||r.isPassenger()||l.getGameTime()<retry)return false;
         show=YuleVisitors.watch(l,r);
         if(show==null)return false;
         retry=l.getGameTime()+25;

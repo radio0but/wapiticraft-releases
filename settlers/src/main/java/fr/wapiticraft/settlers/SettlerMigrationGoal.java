@@ -17,7 +17,7 @@ final class SettlerMigrationGoal extends Goal {
     SettlerMigrationGoal(Resident r){this.r=r;setFlags(EnumSet.of(Flag.MOVE));}
     @Override public boolean canUse(){
         if(!(r.level() instanceof ServerLevel s)||!s.dimensionType().natural()||r.isBaby()||r.isInWaterOrBubble()
-                ||r.isSleeping()||r.isPassenger()||r.isTalking()||s.getGameTime()<next)return false;
+                ||r.isSleeping()||r.isPassenger()||r.isTalking()||r.homeCareActive(s)||s.getGameTime()<next)return false;
         next=s.getGameTime()+55+Math.floorMod(r.getId(),17);
         var interests=r.interest();
         if(!interests.migrant()){

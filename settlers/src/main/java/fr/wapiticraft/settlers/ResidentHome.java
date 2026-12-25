@@ -104,6 +104,24 @@ final class ResidentHome {
         food.add(one.copyWithCount(1));return true;
     }
     int foodCarried(){return food.size();}
+    /** Only a present relative may gift real items from the portable basket. No direct stock creation. */
+    int deliverCare(ServerLevel level,Resident helper,Resident parent,HouseholdStock target,BlockPos approach){
+        if(!valid(level,target)||!target.accepts(level,parent)||!ElderCareGoal.isChildOf(level,helper,parent)
+            ||!approaches(level,target.getBlockPos(),true).contains(approach)||!close(helper,approach)
+            ||!sameSideOfWall(level,helper,approach))return 0;
+        int delivered=0;
+        while(delivered<4&&!food.isEmpty()&&target.deposit(helper,food.getFirst())){
+            food.removeFirst();delivered++;
+        }
+        if(delivered>0)parent.elderSupplied(level);
+        return delivered;
+    }
+    boolean offerCareMeal(ServerLevel level,Resident helper,Resident parent){
+        if(food.isEmpty()||!parent.isAlive()||!parent.hunger().hungry()||!ElderCareGoal.isChildOf(level,helper,parent)
+            ||helper.distanceToSqr(parent)>6.25||!sameSideOfWall(level,helper,parent.blockPosition()))return false;
+        parent.homeLife().eat(level,parent,food.removeFirst());return true;
+    }
+
     void setGoods(ItemStack item,boolean consumable){goods=item.copyWithCount(CombatEquipment.arrow(item)?Math.min(item.getCount(),8):1);this.consumable=consumable;}
     boolean hasGoods(){return !goods.isEmpty();}
     boolean canBuyGear(ServerLevel level,Resident r){
