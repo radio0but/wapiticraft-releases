@@ -148,6 +148,11 @@ final class SettlerFamilies extends SavedData {
         var other=SettlerCouples.get(level).nearbyPartner(r,level);
         if(other==null)return solo(level,r)&&hasDependent(level,r.getUUID())?9:HouseholdStock.CAPACITY;
         if(hasDependent(level,r.getUUID())||!r.age().fertile()||!other.age().fertile())return 9;
+        // A new household can inherit an almost-full fridge with neither current
+        // parent recorded. Reserving the final slot for each other would leave
+        // both at CAPACITY-1 indefinitely. Let the first actual deposit start
+        // the ledger; then reserve the remaining slot for the missing partner.
+        if(!fridge.contributed(r.getUUID())&&!fridge.contributed(other.getUUID()))return HouseholdStock.CAPACITY;
         return HouseholdStock.CAPACITY-(fridge.contributed(other.getUUID())?0:1);
     }
 
