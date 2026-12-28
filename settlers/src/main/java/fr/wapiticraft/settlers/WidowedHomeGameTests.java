@@ -132,6 +132,54 @@ public final class WidowedHomeGameTests {
         h.succeed();
     }
 
+    @GameTest(template="household",batch="town_center_garden",timeoutTicks=100)
+    public static void townGardenFitsAndSurvivesUntilYule(GameTestHelper h){
+        var l=h.getLevel();var server=l.getServer();var source=server.createCommandSourceStack();
+        var garden=new GardenConstruction();
+        for(int width=3;width<=15;width++){
+            var cells=new HashSet<BlockPos>();
+            int low=-(width-1)/2,high=width+low-1;
+            for(var piece:garden.design(width)){
+                h.assertTrue(piece.x()>=low&&piece.x()<=high&&piece.z()>=low&&piece.z()<=high,"No garden piece outside footprint");
+                h.assertTrue(cells.add(piece.at(BlockPos.ZERO)),"No duplicate block");
+                if(piece.y()==1)h.assertTrue(cells.contains(piece.at(BlockPos.ZERO).below()),"Planter support precedes pot");
+            }
+            h.assertTrue(!cells.contains(BlockPos.ZERO),"Central path remains open");
+        }
+        var base=h.absolutePos(new BlockPos(4,1,4));
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++){
+            l.setBlockAndUpdate(base.offset(x,-1,z),Blocks.STONE.defaultBlockState());
+            l.setBlockAndUpdate(base.offset(x,0,z),Blocks.AIR.defaultBlockState());
+            l.setBlockAndUpdate(base.offset(x,1,z),Blocks.AIR.defaultBlockState());
+        }
+        server.getCommands().performPrefixedCommand(source,"settlers yule date 2027-01-04");
+        var design=garden.design(5);var bits=new BitSet();
+        for(int i=0;i<design.size();i++){
+            var piece=design.get(i);var pos=piece.at(base);
+            h.assertTrue(garden.block(piece.style()).canSurvive(l,pos),"Garden fits a flat stone square");
+            l.setBlockAndUpdate(pos,garden.block(piece.style()));bits.set(i);
+        }
+        var row=new CompoundTag();row.putLong("Base",base.asLong());row.putInt("MinX",base.getX()-2);row.putInt("MinZ",base.getZ()-2);row.putInt("Width",5);
+        row.putString("EventKind","garden");row.putInt("Season",0);row.putInt("Cursor",design.size());row.putLongArray("Placed",bits.toLongArray());
+        var rows=new net.minecraft.nbt.ListTag();rows.add(row);var saved=new CompoundTag();saved.put("Sites",rows);
+        var centers=TownCenters.load(saved,l.registryAccess());
+        centers.reconcileSeason(l);
+        var first=design.getFirst();h.assertTrue(l.getBlockState(first.at(base)).equals(garden.block(first.style())),"Garden stays in off-season");
+        server.getCommands().performPrefixedCommand(source,"settlers yule date 2027-07-01");
+        centers.reconcileSeason(l);
+        h.assertTrue(l.getBlockState(first.at(base)).equals(garden.block(first.style())),"Garden is not rebuilt in summer");
+        // A player replacement must not be deleted at the seasonal transition.
+        var last=design.getLast();var protectedPos=last.at(base);l.setBlockAndUpdate(protectedPos,Blocks.GOLD_BLOCK.defaultBlockState());
+        server.getCommands().performPrefixedCommand(source,"settlers yule date 2027-12-20");
+        centers.reconcileSeason(l);
+        h.assertTrue(l.getBlockState(protectedPos).is(Blocks.GOLD_BLOCK),"Player's replacement survives");
+        for(var piece:design)if(!piece.at(base).equals(protectedPos))h.assertTrue(l.isEmptyBlock(piece.at(base)),"Garden pieces removed for Yule");
+        var next=centers.save(new CompoundTag(),l.registryAccess()).getList("Sites",10).getCompound(0);
+        h.assertTrue(next.getLongArray("Placed").length==0&&next.getInt("Cursor")==0&&centers.centers().size()==1,"Center survives transition, no stale pieces");
+        server.getCommands().performPrefixedCommand(source,"settlers yule real");
+        h.succeed();
+    }
+
     @GameTest(template="household", timeoutTicks=100)
     public static void yuleWeatherClearsStormAndRestoresVanillaCycle(GameTestHelper h) {
         var level=h.getLevel();

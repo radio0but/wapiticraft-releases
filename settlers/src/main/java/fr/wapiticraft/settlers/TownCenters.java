@@ -26,7 +26,7 @@ final class TownCenters extends SavedData {
         net.minecraft.world.level.block.state.BlockState block(int style);
     }
     private static final SeasonalConstruction YULE=new YuleTreeConstruction();
-    private static final List<SeasonalConstruction> CONSTRUCTIONS=List.of(YULE);
+    private static final List<SeasonalConstruction> CONSTRUCTIONS=List.of(YULE,new GardenConstruction());
     private static SeasonalConstruction active(ServerLevel level){
         return CONSTRUCTIONS.stream().filter(c->c.season(level.getServer()).isPresent()).findFirst().orElse(null);
     }
@@ -163,7 +163,8 @@ final class TownCenters extends SavedData {
             var piece=t.design.get(i);var at=piece.at(t.base);
             if(!valid(l,at))break;
             if(removing){t.clearing=true;remove(l,t,i);}
-            else if(l.getBlockState(at).isAir()&&l.setBlock(at,t.construction.block(piece.style),Block.UPDATE_ALL)){
+            else if(l.getBlockState(at).isAir()&&t.construction.block(piece.style).canSurvive(l,at)
+                &&l.setBlock(at,t.construction.block(piece.style),Block.UPDATE_ALL)){
                 t.placed.set(i);t.cursor++;
             } else break;
         }

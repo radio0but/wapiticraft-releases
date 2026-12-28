@@ -270,9 +270,16 @@ public final class Resident extends PathfinderMob {
         if(YULE_BUILD_PIECE.equals(accessor)&&level().isClientSide){
             yuleLiftStart=tickCount;
             int style=entityData.get(YULE_BUILD_PIECE);
-            yulePieceProp=style<0?net.minecraft.world.item.ItemStack.EMPTY:Settlers.YULE_DECOR.get().getDefaultInstance();
-            if(style>=0)yulePieceProp.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
-                new net.minecraft.world.item.component.CustomModelData(9700+style));
+            if(style>=GardenConstruction.FIRST_STYLE){
+                var block=GardenConstruction.material(style).getBlock();
+                // Pots with flowers have no block item; show the pot as a harmless visual prop.
+                yulePieceProp=block.asItem()==net.minecraft.world.item.Items.AIR
+                    ?net.minecraft.world.item.Items.FLOWER_POT.getDefaultInstance():block.asItem().getDefaultInstance();
+            }else{
+                yulePieceProp=style<0?net.minecraft.world.item.ItemStack.EMPTY:Settlers.YULE_DECOR.get().getDefaultInstance();
+                if(style>=0)yulePieceProp.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                    new net.minecraft.world.item.component.CustomModelData(9700+style));
+            }
         }
     }
 
