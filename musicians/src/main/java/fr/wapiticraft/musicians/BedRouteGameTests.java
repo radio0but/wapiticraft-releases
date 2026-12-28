@@ -80,6 +80,14 @@ public final class BedRouteGameTests {
                 System.out.println("BED_ROUTE_QA PASS "+elapsed+" ticks to "+bed);
                 m.discard();h.succeed();return;
             }
+            // Exercise the real navigation recomputation while a long
+            // bedtime route remains active. Vanilla ordinarily discards its
+            // path and asks createPath(target, reachRange) again.
+            if(!blocked&&elapsed==40&&!m.getNavigation().isDone()){
+                m.getNavigation().recomputePath();
+                var path=m.getNavigation().getPath();
+                h.assertTrue(path!=null&&path.canReach(),"Bedtime replanning must preserve a reachable destination");
+            }
             if(blocked&&elapsed>=180){
                 h.assertTrue(m.blockPosition().getX()<h.absolutePos(new BlockPos(16,0,0)).getX(),"Never crossed sealed wall");
                 m.discard();h.succeed();return;
