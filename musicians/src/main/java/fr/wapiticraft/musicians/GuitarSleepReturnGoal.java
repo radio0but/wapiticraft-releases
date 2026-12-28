@@ -188,7 +188,9 @@ final class GuitarSleepReturnGoal extends Goal {
                 bedNavigationDiagnostics = "selected approach lost path after scan; " + lastBedApproachScan;
                 return;
             }
-            boolean accepted = musician.getNavigation().moveTo(bedApproachPath, 1.0D);
+            boolean accepted = musician.getNavigation() instanceof ShowPathNavigation bedNavigation
+                    ? bedNavigation.moveToBedPath(bedApproachPath)
+                    : musician.getNavigation().moveTo(bedApproachPath, 1.0D);
             nextBedPathRetryAt = now + BED_PATH_RETRY_TICKS;
             bedNavigationDiagnostics = "approach=" + bedApproach + ", pathEnd="
                     + bedApproachPath.getNodePos(bedApproachPath.getNodeCount() - 1)
@@ -302,6 +304,10 @@ final class GuitarSleepReturnGoal extends Goal {
     }
 
     private Path pathToApproach(ServerLevel level, BlockPos candidate) {
+        if (musician.getNavigation() instanceof ShowPathNavigation bedNavigation) {
+            Path exact = bedNavigation.findBedPath(candidate, 0);
+            return exact != null ? exact : bedNavigation.findBedPath(candidate, 1);
+        }
         Path exact = musician.getNavigation().createPath(candidate, 0);
         if (exact != null && exact.canReach()) return exact;
         // A target within one walkable node is sufficient: sleep begins from
