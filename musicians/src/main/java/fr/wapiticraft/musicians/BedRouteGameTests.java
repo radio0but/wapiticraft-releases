@@ -88,6 +88,25 @@ public final class BedRouteGameTests {
                 waitNightRequest(h,m,bed,blocked,ticks+1);return;
             }
             System.out.println("BED_ROUTE_QA night request active="+m.position());
+            if (m.blockPosition().getY() == h.absolutePos(new BlockPos(7,7,10)).getY()) {
+                // Read-only navigation diagnostics in the synthetic upstairs fixture.
+                var nav=m.getNavigation();
+                nav.stop();
+                for (int mult:new int[]{4,8}) {
+                    nav.setMaxVisitedNodesMultiplier(mult);
+                    for (BlockPos target:new BlockPos[]{new BlockPos(21,7,8),new BlockPos(22,7,8),
+                            new BlockPos(23,6,8),new BlockPos(24,5,8),new BlockPos(27,2,8),
+                            new BlockPos(28,1,8),new BlockPos(8,1,5)}) {
+                        var path=nav.createPath(h.absolutePos(target),0,64);
+                        System.out.println("BED_ROUTE_QA PROBE mult="+mult+" target="+target
+                                +" reach="+(path!=null&&path.canReach())+" nodes="+(path==null?0:path.getNodeCount())
+                                +" end="+(path==null||path.getEndNode()==null?null:h.relativePos(path.getEndNode().asBlockPos())));
+                    }
+                }
+                nav.resetMaxVisitedNodesMultiplier();
+                nav.stop();
+            }
+
             observe(h,m,h.absolutePos(bed),m.position(),0,blocked);
         });
     }
