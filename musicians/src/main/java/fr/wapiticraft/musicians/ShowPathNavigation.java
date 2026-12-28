@@ -14,7 +14,9 @@ final class ShowPathNavigation extends GroundPathNavigation {
     // A bed within the village restriction can still require a long staircase
     // detour. Keep this budget local to assigned-bed return; never globally
     // expand every navigation goal or use a partial route to claim sleep.
-    private static final float BED_RANGE = 64;
+    // Vanilla's explored walked-distance can exceed the final route length
+    // on an upstairs detour. A synthetic 37-node route first reached at 96.
+    private static final float BED_RANGE = 96;
     private static final float BED_NODE_MULTIPLIER = 4;
     private BlockPos bedPathTarget;
     private boolean followingShowPath;

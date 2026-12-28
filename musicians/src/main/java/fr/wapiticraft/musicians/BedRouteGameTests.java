@@ -88,25 +88,6 @@ public final class BedRouteGameTests {
                 waitNightRequest(h,m,bed,blocked,ticks+1);return;
             }
             System.out.println("BED_ROUTE_QA night request active="+m.position());
-            if (m.blockPosition().getY() == h.absolutePos(new BlockPos(7,7,10)).getY()) {
-                // Read-only navigation diagnostics in the synthetic upstairs fixture.
-                var nav=m.getNavigation();
-                nav.stop();
-                for (int range:new int[]{64,96,128}) {
-                    nav.setMaxVisitedNodesMultiplier(4);
-                    for (BlockPos target:new BlockPos[]{new BlockPos(21,7,8),new BlockPos(22,7,8),
-                            new BlockPos(23,6,8),new BlockPos(24,5,8),new BlockPos(27,2,8),
-                            new BlockPos(28,1,8),new BlockPos(27,1,5),new BlockPos(22,1,5),new BlockPos(18,1,5),new BlockPos(14,1,5),new BlockPos(10,1,5),new BlockPos(8,1,5)}) {
-                        var path=nav.createPath(h.absolutePos(target),0,range);
-                        System.out.println("BED_ROUTE_QA PROBE range="+range+" target="+target
-                                +" reach="+(path!=null&&path.canReach())+" nodes="+(path==null?0:path.getNodeCount())
-                                +" end="+(path==null||path.getEndNode()==null?null:h.relativePos(path.getEndNode().asBlockPos())));
-                    }
-                }
-                nav.resetMaxVisitedNodesMultiplier();
-                nav.stop();
-            }
-
             observe(h,m,h.absolutePos(bed),m.position(),0,blocked);
         });
     }
@@ -125,10 +106,12 @@ public final class BedRouteGameTests {
             // Exercise the real navigation recomputation while a long
             // bedtime route remains active. Vanilla ordinarily discards its
             // path and asks createPath(target, reachRange) again.
-            if(!blocked&&elapsed==40&&!m.getNavigation().isDone()){
+            if(!blocked&&elapsed==40){
+                h.assertTrue(!m.getNavigation().isDone(),"Long bedtime route still active for recomputation");
                 m.getNavigation().recomputePath();
                 var path=m.getNavigation().getPath();
                 h.assertTrue(path!=null&&path.canReach(),"Bedtime replanning must preserve a reachable destination");
+                System.out.println("BED_ROUTE_QA recompute PASS nodes="+path.getNodeCount());
             }
             if(blocked&&elapsed>=180){
                 h.assertTrue(m.blockPosition().getX()<h.absolutePos(new BlockPos(16,0,0)).getX(),"Never crossed sealed wall");
