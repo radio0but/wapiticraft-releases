@@ -75,8 +75,19 @@ public final class BedRouteGameTests {
             }
             System.out.println("BED_ROUTE_QA grounded="+m.position()+" after="+ticks);
             h.getLevel().setDayTime(13000L);
+            waitNightRequest(h,m,bed,blocked,0);
+        });
+    }
+    private static void waitNightRequest(GameTestHelper h,MusicianEntity m,BlockPos bed,boolean blocked,int ticks) {
+        h.runAfterDelay(1,()->{
+            // isDay depends on sky darkening recalculated during a world tick.
+            // The first test to set night must not assert before that update.
             MusicianNeeds.tickNeeds(m,h.getLevel());
-            h.assertTrue(MusicianNeeds.sleepReturnRequested(m),"Nighttime assigned bed request active");
+            if(!MusicianNeeds.sleepReturnRequested(m)){
+                if(ticks>=20){h.fail("Fixture did not establish nighttime assigned bed request");return;}
+                waitNightRequest(h,m,bed,blocked,ticks+1);return;
+            }
+            System.out.println("BED_ROUTE_QA night request active="+m.position());
             observe(h,m,h.absolutePos(bed),m.position(),0,blocked);
         });
     }
@@ -112,7 +123,7 @@ public final class BedRouteGameTests {
         });
     }
 
-    @GameTest(template="room",timeoutTicks=560)
+    @GameTest(template="room",timeoutTicks=590)
     public static void deskToDistantAssignedBed(GameTestHelper h){
         room(h);
         h.setBlock(new BlockPos(3,1,8),MusicianRegistry.PRODUCER_DESK.get());
@@ -120,7 +131,7 @@ public final class BedRouteGameTests {
         var m=setup(h,start,foot,centre);if(m!=null)begin(h,m,foot.east(),false);
     }
 
-    @GameTest(template="room",timeoutTicks=560)
+    @GameTest(template="room",timeoutTicks=590)
     public static void upstairsDetourToGroundFloorAssignedBed(GameTestHelper h){
         room(h);
         // Full 6-block height; the only safe descent is the 3-wide staircase
@@ -132,7 +143,7 @@ public final class BedRouteGameTests {
         var m=setup(h,start,foot,centre);if(m!=null)begin(h,m,foot.east(),false);
     }
 
-    @GameTest(template="room",timeoutTicks=290)
+    @GameTest(template="room",timeoutTicks=320)
     public static void solidWallStillBlocksDistantBed(GameTestHelper h){
         room(h);
         for(int y=1;y<=9;y++)for(int z=1;z<=16;z++)h.setBlock(new BlockPos(16,y,z),Blocks.STONE);
