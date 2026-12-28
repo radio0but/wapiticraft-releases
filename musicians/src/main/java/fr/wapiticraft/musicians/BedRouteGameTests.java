@@ -46,7 +46,7 @@ public final class BedRouteGameTests {
         var musician=MusicianRegistry.MUSICIAN.get().create(level);
         if(musician==null){h.fail("Could not create fixture musician");return null;}
         var tag=new CompoundTag();tag.putBoolean("Recruited",true);musician.readAdditionalSaveData(tag);
-        BlockPos startAbs=h.absolutePos(start);musician.moveTo(startAbs.getX()+.5,startAbs.getY(),startAbs.getZ()+.5,0,0);
+        BlockPos startAbs=h.absolutePos(start);musician.moveTo(startAbs.getX()+.5,startAbs.getY()+.25,startAbs.getZ()+.5,0,0);
         musician.restrictTo(h.absolutePos(centre),16);musician.setNoAi(true);musician.setNoGravity(false);
         var needs=new CompoundTag();needs.putInt("Food",20);needs.putInt("Rest",20);
         musician.getPersistentData().put("WapiticraftNeeds",needs);
@@ -59,10 +59,22 @@ public final class BedRouteGameTests {
         return musician;
     }
     private static void begin(GameTestHelper h,MusicianEntity m,BlockPos bed,boolean blocked) {
-        h.runAfterDelay(3,()->{
-            h.assertTrue(m.onGround(),"Musician must start grounded");
+        // NoAI entities may not execute ordinary travel physics. Enable AI
+        // before requiring a grounded state and let the quarter-block spawn
+        // drop settle naturally, without setting the onGround flag.
+        m.setNoAi(false);
+        waitGrounded(h,m,bed,blocked,0);
+    }
+    private static void waitGrounded(GameTestHelper h,MusicianEntity m,BlockPos bed,boolean blocked,int ticks) {
+        h.runAfterDelay(1,()->{
+            if(!m.onGround()){
+                if(ticks>=30){
+                    h.fail("Fixture grounding failed at "+m.position()+" floor="+h.getLevel().getBlockState(m.blockPosition().below()));return;
+                }
+                waitGrounded(h,m,bed,blocked,ticks+1);return;
+            }
+            System.out.println("BED_ROUTE_QA grounded="+m.position()+" after="+ticks);
             h.getLevel().setDayTime(13000L);
-            m.setNoAi(false);
             MusicianNeeds.tickNeeds(m,h.getLevel());
             h.assertTrue(MusicianNeeds.sleepReturnRequested(m),"Nighttime assigned bed request active");
             observe(h,m,h.absolutePos(bed),m.position(),0,blocked);
@@ -100,7 +112,7 @@ public final class BedRouteGameTests {
         });
     }
 
-    @GameTest(template="room",timeoutTicks=520)
+    @GameTest(template="room",timeoutTicks=560)
     public static void deskToDistantAssignedBed(GameTestHelper h){
         room(h);
         h.setBlock(new BlockPos(3,1,8),MusicianRegistry.PRODUCER_DESK.get());
@@ -108,7 +120,7 @@ public final class BedRouteGameTests {
         var m=setup(h,start,foot,centre);if(m!=null)begin(h,m,foot.east(),false);
     }
 
-    @GameTest(template="room",timeoutTicks=520)
+    @GameTest(template="room",timeoutTicks=560)
     public static void upstairsDetourToGroundFloorAssignedBed(GameTestHelper h){
         room(h);
         // Full 6-block height; the only safe descent is the 3-wide staircase
@@ -120,7 +132,7 @@ public final class BedRouteGameTests {
         var m=setup(h,start,foot,centre);if(m!=null)begin(h,m,foot.east(),false);
     }
 
-    @GameTest(template="room",timeoutTicks=260)
+    @GameTest(template="room",timeoutTicks=290)
     public static void solidWallStillBlocksDistantBed(GameTestHelper h){
         room(h);
         for(int y=1;y<=9;y++)for(int z=1;z<=16;z++)h.setBlock(new BlockPos(16,y,z),Blocks.STONE);
