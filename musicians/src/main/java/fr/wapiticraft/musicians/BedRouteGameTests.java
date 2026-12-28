@@ -92,13 +92,13 @@ public final class BedRouteGameTests {
                 // Read-only navigation diagnostics in the synthetic upstairs fixture.
                 var nav=m.getNavigation();
                 nav.stop();
-                for (int mult:new int[]{4,8}) {
-                    nav.setMaxVisitedNodesMultiplier(mult);
+                for (int range:new int[]{64,96,128}) {
+                    nav.setMaxVisitedNodesMultiplier(4);
                     for (BlockPos target:new BlockPos[]{new BlockPos(21,7,8),new BlockPos(22,7,8),
                             new BlockPos(23,6,8),new BlockPos(24,5,8),new BlockPos(27,2,8),
-                            new BlockPos(28,1,8),new BlockPos(8,1,5)}) {
-                        var path=nav.createPath(h.absolutePos(target),0,64);
-                        System.out.println("BED_ROUTE_QA PROBE mult="+mult+" target="+target
+                            new BlockPos(28,1,8),new BlockPos(27,1,5),new BlockPos(22,1,5),new BlockPos(18,1,5),new BlockPos(14,1,5),new BlockPos(10,1,5),new BlockPos(8,1,5)}) {
+                        var path=nav.createPath(h.absolutePos(target),0,range);
+                        System.out.println("BED_ROUTE_QA PROBE range="+range+" target="+target
                                 +" reach="+(path!=null&&path.canReach())+" nodes="+(path==null?0:path.getNodeCount())
                                 +" end="+(path==null||path.getEndNode()==null?null:h.relativePos(path.getEndNode().asBlockPos())));
                     }
