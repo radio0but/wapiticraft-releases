@@ -1,0 +1,59 @@
+name: Publish approved Generations release
+on:
+  push:
+    branches: [release/publish-generations-20261229]
+permissions:
+  contents: write
+  actions: read
+  attestations: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: verified-public-source-build
+          path: verified
+          github-token: ${{ github.token }}
+          run-id: 52453233770
+      - name: Verify exact approved source and attested JARs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd verified
+          grep -qx 'Commit: 9f0017b8986b4b3886bc98cc38edf5223a0f51e7' build-info.txt
+          sha256sum -c SHA256SUMS
+          cat <<'SUMS' | sha256sum -c -
+          bb9097adeaf219b941e4de58e3a15811f8f39db691239bdd6a9c400246808cb1  wapiticraft_musicians-0.1.0.jar
+          ce04dc24667ca90784a717b0ef9488ebfd48b0b85c3c849d9df26252d2ded639  wapiticraft_settlers-0.1.0.jar
+          f12ff897268af884df3f3fcd60364e07e0464b3c259e5d3f259a1f34e9dc7da3  source-9f0017b8986b4b3886bc98cc38edf5223a0f51e7.tar.gz
+          7c75560da3df84170f07d860a8466531bccf873bb013c59691e44e8d8fb047e9  SHA256SUMS
+          90d588b2b961525a6050e80202b4661e28def6b70a9a0d3d423fd6024c2fd0ca  build-info.txt
+          SUMS
+          for f in wapiticraft_musicians-0.1.0.jar wapiticraft_settlers-0.1.0.jar source-*.tar.gz SHA256SUMS build-info.txt; do
+            gh attestation verify "$f" --repo radio0but/wapiticraft-releases --signer-workflow radio0but/wapiticraft-releases/.github/workflows/reproducible-release.yml --source-ref refs/heads/main
+          done
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd verified
+          repo=radio0but/wapiticraft-releases
+          tag=generations-20261229
+          if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then echo "Release already exists; refusing to overwrite"; exit 1; fi
+          sha256sum wapiticraft_musicians-0.1.0.jar wapiticraft_settlers-0.1.0.jar source-*.tar.gz SHA256SUMS build-info.txt > SHA256SUMS-release.txt
+          cat > /tmp/generations-notes.md <<'NOTES'
+          ## Générations — Settlers 0.1.8 / Musicians 0.1.6
+          Les quatre âges de vie, les lits d'adolescents, les traits héréditaires, l'aide familiale et les centres-villes permanents avec jardins et bancs après Yule. Réserves de nourriture et trajets des musiciens vers leur lit améliorés. Sauvegardez vos mondes avant la mise à jour.
+
+          ## Generations — Settlers 0.1.8 / Musicians 0.1.6
+          Four life stages, adolescent beds, inherited traits, family care and permanent Town Centers with gardens and benches after Yule. Improved family food reserves and musicians' paths to assigned beds. Back up your worlds before updating.
+
+          Minecraft 1.21.1 / NeoForge. Toolkit 0.2.36 and Instruments 0.2.1 remain unchanged. CurseForge versions and packs will follow after approval. / Toolkit et Instruments inchangés; CurseForge et modpacks suivront après approbation.
+
+          The two JARs, AGPL source, original CI manifest and build record are verified against the exact public source commit 9f0017b8986b4b3886bc98cc38edf5223a0f51e7 and [GitHub provenance](https://github.com/radio0but/wapiticraft-releases/attestations/88206326). The release-only checksum list covers the assets below; the original CI manifest also lists the unchanged modules. / Les JARs, la source AGPL, le manifeste CI original et le rapport de compilation sont attestés. Le manifeste de distribution couvre uniquement les fichiers publiés ici.
+          NOTES
+          gh release create "$tag" wapiticraft_musicians-0.1.0.jar wapiticraft_settlers-0.1.0.jar source-*.tar.gz SHA256SUMS build-info.txt SHA256SUMS-release.txt --repo "$repo" --target 9f0017b8986b4b3886bc98cc38edf5223a0f51e7 --title 'Générations / Generations — 2026-12-29' --notes-file /tmp/generations-notes.md
